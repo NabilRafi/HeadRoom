@@ -1,0 +1,45 @@
+# SchedPilot: Benchmarking Method
+
+The grade depends on a convincing, honest before/after. Follow this exactly.
+
+## Machine setup (record all of it in `bench/results/<run>/env.json`)
+- Kernel (`uname -r`), CPU model, core/thread count, RAM, VM or bare metal, desktop session (X11/Wayland).
+- Architecture (`uname -m`) and virtualization (`systemd-detect-virt`); for a VM also the host
+  (e.g. "MacBook Air M2, UTM, 4 vCPU, 8 GB").
+- CPU governor set to `performance` if available (`cpupower frequency-set -g performance`); note if not.
+  Inside a VM there is usually no governor: skip it and say so.
+- On a Mac host: plugged in, heavy host apps closed, no sleep, same VM settings for every run.
+  In the report, state that numbers come from a VM and compare only runs from the same VM.
+- Close browsers and other heavy apps. Same machine, same power source (laptop on AC) for every run.
+- Turn off our daemon between runs; check nothing from a previous run is still alive.
+
+## Scenarios (`bench/scenarios.yaml`)
+| Name | Background load | Interactive probe |
+|---|---|---|
+| idle | none | latprobe 5 ms period, 0.5 ms work |
+| loaded | stressgen cpu, workers = 2 x nCPU | same |
+| mixed | stressgen mixed (CPU + file I/O) | same |
+| compile | `make -j$(nproc)` of a fixed project version (e.g. a pinned tag of a mid-size C project) | same |
+| real-app (demo only) | stressgen cpu | a real app, e.g. scrolling in Firefox, or `glxgears` FPS |
+
+## Modes
+`default` (daemon off), `optimized` (daemon on), ablations (`nice-only`, `+batch`, `+affinity`,
+`+cgroup`), and `scx` (stretch).
+
+## Procedure per run
+1. Start background load. 2. Start latprobe. 3. Start daemon (if mode needs it).
+4. Warm-up 5 s (discarded). 5. Measure 60 s. 6. Stop all, `waitpid` everything, cool-down 5 s.
+Alternate modes (A B A B ...), at least 5 runs per mode per scenario.
+
+## Metrics
+- **Latency**: wake-up lateness of latprobe in microseconds: p50, p95, p99, p99.9, max; plus share
+  of "missed frames" (lateness > 1 period).
+- **Throughput**: stressgen work units per second (sum over workers), or compile wall time.
+- **Overhead**: daemon CPU % (`getrusage`), syscalls per second (count in daemon).
+- **Reaction time**: time from stressgen start to all workers classified BATCH.
+
+## Reporting
+- Report median of runs and min-max or 95% CI as error bars. Never cherry-pick the best run.
+- Headline sentence format: "Under a 2xCPU background load, SchedPilot cut p99 interactive latency
+  from X ms to Y ms (Z% lower) while background throughput fell by W%."
+- Keep every raw CSV. Figures are generated only by `bench/plot.py` from those CSVs.
