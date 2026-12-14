@@ -56,3 +56,38 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
   - Phase 4: moving every INTERACTIVE process out of its systemd scope touches most of the desktop;
     consider moving only the processes whose group actually matters.
 - Next step: Phase 0 (environment scripts, Makefile, skeleton).
+
+### 2026-12-14: Phase 0, environment and skeleton (in progress: waiting for the VM)
+- Done (written, **not yet run on Linux**, so no PLAN box is ticked):
+  - `scripts/check_env.sh`: OK/WARN/FAIL report of distro, kernel (EEVDF or not), arch, virt,
+    CPUs, RAM, cgroup v2 + `cpu`, schedstat actually counting, PSI, X11 session (via logind),
+    sched_ext, CPU governor, tools and privilege; exit status 1 on a missing must-have.
+  - `scripts/install_deps.sh` + `requirements.txt`: apt packages, `.venv` with
+    `--system-site-packages`, import check.
+  - `Makefile` (`all`, `test`, `clean`, `format`, `format-check`; `-std=c11 -O2 -g -Wall -Wextra
+    -Werror -Wshadow -Wstrict-prototypes -D_GNU_SOURCE`), `.clang-format`, `.gitignore`, MIT
+    `LICENSE`.
+  - C skeleton per ARCHITECTURE: `include/sp_types.h` (section 3 types), `include/sp_sched_attr.h`
+    (struct + 56-byte static assert), 11 empty daemon modules, `daemon/main.c` (`--help`,
+    `--version`), tool stubs.
+  - First real test, `tests/test_sched_attr.c`: our struct against `<linux/sched/types.h>` field
+    by field, plus a read-only `sched_getattr` round trip on the running kernel.
+  - `scripts/vm.sh`: edit on the Mac, build and test in the VM over SSH (bash 3.2 / rsync 2.6.9).
+- Checked on the Mac only (not the acceptance test): `bash -n` on all scripts; Apple clang
+  `-fsyntax-only` with the project's warning flags on `daemon/` and `tools/` (the static assert
+  holds on x86_64); `check_env.sh` refuses macOS with exit 1; `vm.sh` usage and failure paths.
+- Not done / stubs: every daemon module except `main.c` is an empty skeleton (Phases 1 to 5);
+  `latprobe` and `stressgen` are stubs (Phase 2); `make format` not run yet (clang-format lives in
+  the VM).
+- Numbers measured (with CSV path): none.
+- Problems and fixes:
+  - No Linux on the host Mac: `scripts/vm.sh` keeps editing on the Mac and runs builds in the VM.
+  - `check_env.sh` runs over SSH, where the session type is a tty: it asks logind (`loginctl`)
+    for graphical sessions instead of reading `XDG_SESSION_TYPE`.
+  - "schedstat exists" is not enough: the file reads `0 0 0` when the kernel collects no scheduler
+    statistics, so `check_env.sh` requires a non-zero timeslice count.
+  - `<linux/sched/types.h>` and `<sched.h>` can clash, so `test_sched_attr.c` avoids `<sched.h>`
+    and calls `SYS_sched_getscheduler` directly.
+- Next step: VM set up with SSH -> `scripts/vm.sh run scripts/check_env.sh` -> user runs
+  `scripts/install_deps.sh` in the VM -> `make && make test` -> `make format` -> fresh-clone
+  acceptance test -> tick Phase 0.
