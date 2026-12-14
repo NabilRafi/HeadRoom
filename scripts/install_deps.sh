@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/install_deps.sh: install everything SchedPilot needs on Ubuntu 24.04 (amd64 or arm64).
+# scripts/install_deps.sh: install everything Headroom needs on Ubuntu 24.04 (amd64 or arm64).
 #
 # Run it as your normal user from anywhere in the repo; it uses sudo only for apt.
 #  1. apt: compiler and build tools, clang-format (make format), valgrind (leak checks),

@@ -1,6 +1,6 @@
-# SchedPilot Makefile (GNU Make). Everything is built into build/.
+# Headroom Makefile (GNU Make). Everything is built into build/.
 #
-#   make               daemon (build/schedpilotd), tools (build/<tool>) and tests
+#   make               daemon (build/headroomd), tools (build/<tool>) and tests
 #   make test          build and run the C unit tests (tests/test_*.c), fail if any fails
 #   make format        clang-format all C sources in place
 #   make format-check  report sources that clang-format would change (changes nothing)
@@ -25,7 +25,7 @@ BUILD := build
 LIB_SRCS  := $(filter-out daemon/main.c,$(wildcard daemon/*.c))
 LIB_OBJS  := $(LIB_SRCS:%.c=$(BUILD)/%.o)
 LIB       := $(BUILD)/libsp.a
-DAEMON    := $(BUILD)/schedpilotd
+DAEMON    := $(BUILD)/headroomd
 TOOL_SRCS := $(wildcard tools/*.c)
 TOOLS     := $(TOOL_SRCS:tools/%.c=$(BUILD)/%)
 TEST_SRCS := $(wildcard tests/test_*.c)

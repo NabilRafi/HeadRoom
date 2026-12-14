@@ -4,7 +4,7 @@
  *
  * Phase 0 skeleton: implemented in Phase 3.
  */
-#ifndef SP_PROCTABLE_H
-#define SP_PROCTABLE_H
+#ifndef HR_PROCTABLE_H
+#define HR_PROCTABLE_H
 
-#endif /* SP_PROCTABLE_H */
+#endif /* HR_PROCTABLE_H */

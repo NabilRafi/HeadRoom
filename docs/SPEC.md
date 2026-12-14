@@ -1,4 +1,4 @@
-# SchedPilot: Project Specification
+# Headroom: Project Specification
 
 ## 1. Problem
 Linux's default scheduler (EEVDF since kernel 6.6, previously CFS) gives every runnable task a
@@ -68,7 +68,7 @@ If a target is missed, report the real number and explain why in the report.
     3 times within 5 s becomes a *spawner*: it gets the BATCH row itself, so the children it forks
     from then on start demoted (nice, policy, affinity and cgroup are inherited across `fork()`,
     Ch3). It is restored after 5 s without a new credit.
-  Thresholds live in `config/schedpilot.conf`, not hard-coded.
+  Thresholds live in `config/headroom.conf`, not hard-coded.
 - **F3 Foreground detection.** On X11, read `_NET_ACTIVE_WINDOW` and `_NET_WM_PID` (via a small
   helper or python-xlib in the GUI that passes the PID to the daemon). On Wayland, fall back to
   manual "mark as foreground" from the GUI. The foreground process and its children/threads are
@@ -95,7 +95,7 @@ If a target is missed, report the real number and explain why in the report.
     threads of the process at once.
   - **Never touched:** PID 1, kernel threads, the daemon itself and its ancestors (the shell,
     sudo/pkexec and GUI that started it), the GUI, any thread currently on SCHED_FIFO, SCHED_RR or
-    SCHED_DEADLINE, and the deny list in `config/schedpilot.conf`. The default deny list covers the
+    SCHED_DEADLINE, and the deny list in `config/headroom.conf`. The default deny list covers the
     display server, window manager, desktop shell and panel, audio server, systemd, D-Bus, polkit
     and sshd (e.g. `Xorg`, `xfwm4`, `xfce4-panel`, `gnome-shell`, `pipewire*`, `wireplumber`,
     `systemd*`, `dbus-*`, `polkitd`, `sshd`).
@@ -103,25 +103,25 @@ If a target is missed, report the real number and explain why in the report.
     SIGINT/SIGTERM/SIGHUP and when the optimizer is switched off (see CLAUDE.md safety rules). A
     process forked by a process the daemon changed starts with the changed settings, so its
     originals are taken from its parent's saved originals.
-  - **cgroups.** Groups live under `/sys/fs/cgroup/schedpilot/{fg,interactive,io,batch}` (not
+  - **cgroups.** Groups live under `/sys/fs/cgroup/headroom/{fg,interactive,io,batch}` (not
     `*.slice`, which is systemd's naming for its own units); processes are moved by writing their
     PID to `cgroup.procs`. On restore, if the original cgroup is gone (systemd deletes a scope's
     cgroup once it is empty) or refuses the process (cgroup v2 "no internal processes" rule), the
     process is moved to the root cgroup and the daemon logs it. If cgroup setup fails, keep working
     with nice/policy/affinity only and say so.
-- **F5 Daemon** `schedpilotd`: multithreaded C (sampler, classifier+policy, IPC threads) with a
+- **F5 Daemon** `headroomd`: multithreaded C (sampler, classifier+policy, IPC threads) with a
   bounded producer-consumer ring buffer guarded by a mutex and two condition variables (Ch6).
   Flags: `--dry-run`, `--period-ms N`, `--no-cgroup`, `--reserve-core`, `--fg PID`, `--dump`,
   `--json`, `--verbose`, `--config PATH`, `--restore`. Clean shutdown restores everything.
   - Only one instance runs at a time (`flock` on a lock file next to the state file).
   - While running, the daemon keeps its table of saved originals in a state file
-    (`/run/schedpilot/state`, or `$XDG_RUNTIME_DIR/schedpilot/state` in user mode), rewritten
+    (`/run/headroom/state`, or `$XDG_RUNTIME_DIR/headroom/state` in user mode), rewritten
     atomically (write a temp file, then `rename`) whenever it changes. After a crash or `kill -9`,
-    `schedpilotd --restore` reads it and undoes every change whose (pid, starttime) still matches.
+    `headroomd --restore` reads it and undoes every change whose (pid, starttime) still matches.
     A normal start that finds a leftover state file runs this restore first.
 - **F6 IPC.** Daemon writes one JSON object per sample to stdout (pipe to the GUI) and reads simple
   line commands on stdin (`enable`, `disable`, `fg <pid>`, `period <ms>`, `quit`). Optional Unix
-  socket at `/run/schedpilot.sock` for running headless.
+  socket at `/run/headroom.sock` for running headless.
 - **F7 Measurement tools** (C, in `tools/`):
   - `latprobe`: an "interactive" stand-in. Its main thread (it has no other threads, so the
     per-process `/proc` counters describe it exactly) wakes every 5 ms with
@@ -146,7 +146,7 @@ Windows/macOS support, multi-user policy.
 
 ### Stretch goal (only after phases 0 to 8 are done)
 **sched_ext scheduler** `scx_pilot` (BPF): a minimal kernel scheduler, loaded at runtime, that keeps
-a BPF map of PID -> class filled by `schedpilotd`, and dispatches FOREGROUND/INTERACTIVE tasks from
+a BPF map of PID -> class filled by `headroomd`, and dispatches FOREGROUND/INTERACTIVE tasks from
 a high-priority dispatch queue before BATCH tasks. Benchmarked with the same harness as a third
 mode ("default vs user-space optimizer vs sched_ext"). Needs kernel >= 6.12; Ubuntu 25.04+ or a
 mainline kernel.
@@ -157,7 +157,7 @@ mainline kernel.
 | `open`/`openat`, `read`, `close`, `getdents64` (via `opendir`/`readdir`) | sampler, procfs and cgroupfs |
 | `write` | cgroup files, IPC |
 | `setpriority`, `getpriority` | policy engine, nice |
-| `sched_setattr`, `sched_getattr` (via `syscall()`, wrapped as `sp_sched_setattr`/`sp_sched_getattr`) | policy engine, SCHED_BATCH, saving and restoring policies |
+| `sched_setattr`, `sched_getattr` (via `syscall()`, wrapped as `hr_sched_setattr`/`hr_sched_getattr`) | policy engine, SCHED_BATCH, saving and restoring policies |
 | `sched_setaffinity`, `sched_getaffinity` | policy engine, saving affinity, core reservation (optional) |
 | `clock_gettime`, `clock_nanosleep` | sampler timing, latprobe |
 | `fork`, `execve`, `waitpid`, `pipe`, `dup2`, `kill` | stressgen, GUI launching daemon |

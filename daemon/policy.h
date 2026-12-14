@@ -5,7 +5,7 @@
  *
  * Phase 0 skeleton: implemented in Phase 4.
  */
-#ifndef SP_POLICY_H
-#define SP_POLICY_H
+#ifndef HR_POLICY_H
+#define HR_POLICY_H
 
-#endif /* SP_POLICY_H */
+#endif /* HR_POLICY_H */

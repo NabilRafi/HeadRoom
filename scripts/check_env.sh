@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/check_env.sh: is this machine ready to build, run and benchmark SchedPilot?
+# scripts/check_env.sh: is this machine ready to build, run and benchmark Headroom?
 #
 # One line per check:
 #   FAIL  a must-have is missing (the script exits with status 1)
@@ -200,9 +200,9 @@ check_privilege() {
 }
 
 main() {
-    echo "SchedPilot environment check ($(date '+%Y-%m-%d %H:%M'))"
+    echo "Headroom environment check ($(date '+%Y-%m-%d %H:%M'))"
     if [ "$(uname -s)" != "Linux" ]; then
-        fail "os" "$(uname -s): SchedPilot needs Linux (procfs, sched_setattr, cgroup v2)"
+        fail "os" "$(uname -s): Headroom needs Linux (procfs, sched_setattr, cgroup v2)"
         echo "check_env: not Linux, stopping"
         exit 1
     fi

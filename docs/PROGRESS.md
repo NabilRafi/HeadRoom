@@ -1,4 +1,4 @@
-# SchedPilot: Progress Log
+# Headroom: Progress Log
 
 Claude Code appends an entry at the end of every phase or session. Newest at the bottom.
 These "Problems and fixes" notes become the "Challenges and solutions" part of the report.
@@ -35,14 +35,14 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
      or audio server when they wake under load. Fix: IDLE is a label only; default deny list;
      threads already on a real-time policy are never touched.
   5. cgroup moves fight systemd: an emptied scope's cgroup is deleted, and parent slices refuse
-     processes ("no internal processes"). Fix: `/sys/fs/cgroup/schedpilot`, restore falls back to
+     processes ("no internal processes"). Fix: `/sys/fs/cgroup/headroom`, restore falls back to
      the root cgroup with a log line, tested in `verify_restore.sh`.
   6. Short jobs (`cc1` in `make -j`) finished before they could be classified. Fix: the first
      label is given at once (newborns are judged on their counters since `fork()`), and
      "spawner" parents get the BATCH row so their children inherit it through `fork()`.
   7. The overhead target (< 1% = 2 ms per 200 ms tick) contradicted Phase 1's 15 ms per sample.
      Fix: incremental reads (`status` only for processes that ran), 2 ms steady-state target.
-  8. glibc >= 2.41 defines `struct sched_attr` (clash) -> `struct sp_sched_attr`; `--fg PID` in
+  8. glibc >= 2.41 defines `struct sched_attr` (clash) -> `struct hr_sched_attr`; `--fg PID` in
      Phase 3 because stdin commands only arrive in Phase 5; the live demo writes its CSV under
      `bench/results/`; crash recovery with a state file and `--restore`.
   - Environment: the host Mac is an Intel i5-5257U (2 cores / 4 threads) with 8 GB RAM, so the VM
@@ -67,12 +67,17 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
   - `Makefile` (`all`, `test`, `clean`, `format`, `format-check`; `-std=c11 -O2 -g -Wall -Wextra
     -Werror -Wshadow -Wstrict-prototypes -D_GNU_SOURCE`), `.clang-format`, `.gitignore`, MIT
     `LICENSE`.
-  - C skeleton per ARCHITECTURE: `include/sp_types.h` (section 3 types), `include/sp_sched_attr.h`
+  - C skeleton per ARCHITECTURE: `include/hr_types.h` (section 3 types), `include/hr_sched_attr.h`
     (struct + 56-byte static assert), 11 empty daemon modules, `daemon/main.c` (`--help`,
     `--version`), tool stubs.
   - First real test, `tests/test_sched_attr.c`: our struct against `<linux/sched/types.h>` field
     by field, plus a read-only `sched_getattr` round trip on the running kernel.
   - `scripts/vm.sh`: edit on the Mac, build and test in the VM over SSH (bash 3.2 / rsync 2.6.9).
+  - Project renamed from SchedPilot to **Headroom** (the user's choice; the repo name follows):
+    daemon `headroomd`, GUI package `headroom_gui`, `config/headroom.conf`, cgroups under
+    `/sys/fs/cgroup/headroom`, state in `/run/headroom/`, C prefix `sp_` -> `hr_`, VM alias
+    `headroom-vm`. Commits before the rename, and the kit files kept outside git, still say
+    SchedPilot.
 - Checked on the Mac only (not the acceptance test): `bash -n` on all scripts; Apple clang
   `-fsyntax-only` with the project's warning flags on `daemon/` and `tools/` (the static assert
   holds on x86_64); `check_env.sh` refuses macOS with exit 1; `vm.sh` usage and failure paths.
@@ -88,6 +93,7 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
     statistics, so `check_env.sh` requires a non-zero timeslice count.
   - `<linux/sched/types.h>` and `<sched.h>` can clash, so `test_sched_attr.c` avoids `<sched.h>`
     and calls `SYS_sched_getscheduler` directly.
-- Next step: VM set up with SSH -> `scripts/vm.sh run scripts/check_env.sh` -> user runs
-  `scripts/install_deps.sh` in the VM -> `make && make test` -> `make format` -> fresh-clone
-  acceptance test -> tick Phase 0.
+- Next step: user creates the empty GitHub repo `NabilRafi/headroom` and pushes once; VM set up
+  with SSH -> `scripts/vm.sh run scripts/check_env.sh` -> `scripts/install_deps.sh` in the VM
+  (needs sudo) -> `make && make test` -> `make format` -> fresh-clone acceptance test -> tick
+  Phase 0.

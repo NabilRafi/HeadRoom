@@ -1,6 +1,6 @@
-# CLAUDE.md: SchedPilot (CSE323 OS project)
+# CLAUDE.md: Headroom (CSE323 OS project)
 
-You are helping build **SchedPilot**, an adaptive, workload-aware CPU scheduler optimizer for Linux.
+You are helping build **Headroom**, an adaptive, workload-aware CPU scheduler optimizer for Linux.
 It is a graded university Operating Systems project (CSE323). Read this file fully at the start of
 every session, then read `docs/PROGRESS.md` to see where work stopped.
 
@@ -41,7 +41,7 @@ If a doc and the code disagree, stop and ask me which one is right. Do not silen
   All code must build and run on **both aarch64 and x86_64**:
   - no `-march=native`, no x86 intrinsics, no `rdtsc`, no inline asm; time only with `clock_gettime`;
   - never hard-code syscall numbers: use `SYS_*` from `<sys/syscall.h>` (numbers differ per arch);
-  - `struct sp_sched_attr` (our copy of the kernel's `struct sched_attr`) has the same layout on
+  - `struct hr_sched_attr` (our copy of the kernel's `struct sched_attr`) has the same layout on
     both, but check `sizeof == 56` with a static assert;
   - only use apt/pip packages that exist for arm64 (check with `apt-cache policy <pkg>`);
   - in a VM there is usually no `cpupower`/frequency governor; scripts must skip it gracefully;
@@ -59,14 +59,14 @@ If a doc and the code disagree, stop and ask me which one is right. Do not silen
   - record each process's original nice, policy and affinity before touching it, and restore them
     on exit, on SIGINT/SIGTERM, and when the optimizer is switched off;
   - never touch PID 1, kernel threads (`PF_KTHREAD` flag in `/proc/[pid]/stat` field 9, or parent
-    PID 2), itself, its GUI, or anything on the deny list in `config/schedpilot.conf`;
+    PID 2), itself, its GUI, or anything on the deny list in `config/headroom.conf`;
   - support `--dry-run` that logs what it would do without calling any setter syscall;
   - never raise a process to a real-time policy (SCHED_FIFO/SCHED_RR). Ever.
 - **Check every syscall return value.** On error, log `errno` with `strerror` and continue with the
   next process (processes exit all the time; `ESRCH` is normal, not fatal).
 - `sched_setattr`/`sched_getattr` have no wrapper in Ubuntu 24.04's glibc: call them through
-  `syscall(SYS_sched_setattr, ...)` with our own `struct sp_sched_attr` and
-  `sp_sched_setattr`/`sp_sched_getattr` wrappers in `include/sp_sched_attr.h` (prefixed because
+  `syscall(SYS_sched_setattr, ...)` with our own `struct hr_sched_attr` and
+  `hr_sched_setattr`/`hr_sched_getattr` wrappers in `include/hr_sched_attr.h` (prefixed because
   glibc >= 2.41 defines its own `struct sched_attr` and `sched_setattr`).
 - Privilege-aware: run without root in "user mode" (can only lower priority of own processes),
   with root (or CAP_SYS_NICE) in "full mode". Detect and report which mode is active.
@@ -92,12 +92,12 @@ If a doc and the code disagree, stop and ask me which one is right. Do not silen
 ```bash
 make                 # build daemon, tools and tests into build/
 make test            # run C unit tests
-sudo ./build/schedpilotd --dry-run --verbose   # run daemon without changing anything
-sudo ./build/schedpilotd                       # run daemon for real (full mode)
-./build/schedpilotd --dump                     # one-shot process table, no root needed
+sudo ./build/headroomd --dry-run --verbose     # run daemon without changing anything
+sudo ./build/headroomd                         # run daemon for real (full mode)
+./build/headroomd --dump                       # one-shot process table, no root needed
 python3 bench/run_bench.py --runs 5 --duration 60    # A/B benchmark, writes bench/results/
 python3 bench/plot.py bench/results/<run-id>         # make figures for README and report
-python3 -m schedpilot_gui                            # GUI (from gui/)
+python3 -m headroom_gui                              # GUI (from gui/)
 ```
 
 ## Things to avoid

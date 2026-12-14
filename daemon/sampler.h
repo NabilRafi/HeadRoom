@@ -5,7 +5,7 @@
  *
  * Phase 0 skeleton: implemented in Phase 1.
  */
-#ifndef SP_SAMPLER_H
-#define SP_SAMPLER_H
+#ifndef HR_SAMPLER_H
+#define HR_SAMPLER_H
 
-#endif /* SP_SAMPLER_H */
+#endif /* HR_SAMPLER_H */

@@ -1,4 +1,4 @@
-# C style for SchedPilot (clang-format 18, Ubuntu 24.04). Apply with `make format`.
+# C style for Headroom (clang-format 18, Ubuntu 24.04). Apply with `make format`.
 BasedOnStyle: LLVM
 IndentWidth: 4
 ColumnLimit: 100

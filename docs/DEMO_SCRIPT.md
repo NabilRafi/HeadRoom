@@ -4,7 +4,7 @@ Record with OBS at 1080p, X11 session, mic on. Practise twice. Show the GUI full
 
 | Time | Show | Say (roughly) |
 |---|---|---|
-| 0:00-0:15 | Title card: name, one-line pitch, your names | "SchedPilot makes Linux keep your foreground app smooth even when the CPU is maxed out." |
+| 0:00-0:15 | Title card: name, one-line pitch, your names | "Headroom makes Linux keep your foreground app smooth even when the CPU is maxed out." |
 | 0:15-0:35 | Terminal: start `stressgen` (2xCPU). Open a real app (Firefox scrolling a long page or `glxgears`), visibly stuttering | "Here the default scheduler treats this compile-like load the same as my app, so it stutters." |
 | 0:35-1:05 | GUI process table: workers turn BATCH (orange), app INTERACTIVE+FG (green), predicted bursts shown | "Every 200 ms we read each process's scheduling stats from /proc, predict its next CPU burst with exponential averaging, and classify it." |
 | 1:05-1:40 | Press Optimizer ON. Latency graph drops; real app smooth again. Show nice/policy/CPU columns change | "Now it calls setpriority and sched_setattr on every thread, and sets cgroup weights. Latency drops from X to Y ms." |

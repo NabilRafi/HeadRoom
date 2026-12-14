@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/vm.sh: edit on one machine (e.g. a Mac), build and test in a Linux VM over SSH.
-# A development helper only; SchedPilot itself never uses it.
+# A development helper only; Headroom itself never uses it.
 #
 #   scripts/vm.sh check                 test the SSH connection
 #   scripts/vm.sh push                  copy the working tree to the VM (rsync, removes stale files)
@@ -10,15 +10,15 @@
 #   scripts/vm.sh shell                 interactive shell in the VM's copy of the repo
 #
 # Settings (environment variables):
-#   SP_VM_HOST  ssh host, e.g. an alias from ~/.ssh/config         (default: schedpilot-vm)
-#   SP_VM_DIR   repo copy on the VM, relative to its home, no spaces (default: schedpilot)
+#   HR_VM_HOST  ssh host, e.g. an alias from ~/.ssh/config         (default: headroom-vm)
+#   HR_VM_DIR   repo copy on the VM, relative to its home, no spaces (default: headroom)
 # Needs key-based SSH login: it runs ssh in batch mode and never asks for a password.
 # Kept compatible with macOS's bash 3.2 and rsync 2.6.9.
 
 set -euo pipefail
 
-host=${SP_VM_HOST:-schedpilot-vm}
-dir=${SP_VM_DIR:-schedpilot}
+host=${HR_VM_HOST:-headroom-vm}
+dir=${HR_VM_DIR:-headroom}
 root=$(cd "$(dirname "$0")/.." && pwd)
 ssh_cmd="ssh -o BatchMode=yes -o ConnectTimeout=5"
 

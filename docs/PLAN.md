@@ -1,4 +1,4 @@
-# SchedPilot: Phased Plan
+# Headroom: Phased Plan
 
 Work **one phase per Claude Code session** (or more if needed). Each phase ends with:
 `make && make test` green, acceptance criteria ticked here, an entry in `docs/PROGRESS.md`, a commit.
@@ -36,7 +36,7 @@ Get the "before" numbers (phase 2) early: the whole project is judged on the bef
 - [ ] Thread aggregation: for a process with several threads that ran, sum `task/[tid]/schedstat`
       over all threads (and `status` over the threads that ran).
 - [ ] Read `/proc/stat` (per-CPU) and `/proc/pressure/cpu`.
-- [ ] `schedpilotd --dump [--json]` prints one table/snapshot and exits (no root needed).
+- [ ] `headroomd --dump [--json]` prints one table/snapshot and exits (no root needed).
 - [ ] Tests with fixture files, including a tricky comm like `(my) proc` and a long kernel thread name.
 **Accept:** `--dump` matches `ps -eo pid,comm,ni,cls,psr` for nice/policy/CPU on 10 random PIDs;
 a process whose main thread sleeps while 4 other threads spin shows run time summed over all its
@@ -58,13 +58,13 @@ is not, increase load or reduce probe period until it is, and document the chose
 ## Phase 3: Classifier and foreground detection
 - [ ] `classifier.c`: features, EMA, rules, first label and hysteresis exactly as ARCHITECTURE
       section 5; spawner credits; thresholds, deny list and `spawner_never` from
-      `config/schedpilot.conf`.
+      `config/headroom.conf`.
 - [ ] Unit tests with synthetic sample sequences: a CPU hog that shares its CPU with another hog
       (~50% CPU, preempted every ~3 ms, almost no voluntary switches) becomes BATCH; a process born
       within the last period is labelled on its first sample; a process that sleeps 95% stays
       INTERACTIVE; a flapping process does not change class; a parent credited by 3 short BATCH
       children within 5 s becomes a spawner, while a shell in `spawner_never` does not.
-- [ ] `gui/schedpilot_gui/fg_detect.py` (X11) and a tiny CLI `tools/fgwatch.py` that prints the
+- [ ] `gui/headroom_gui/fg_detect.py` (X11) and a tiny CLI `tools/fgwatch.py` that prints the
       active window PID; daemon accepts `--fg PID` and applies it to the whole thread group (the
       stdin `fg <pid>` command arrives with the IPC thread in Phase 5).
 - [ ] `--dump` and dry-run output show classes.
@@ -72,12 +72,12 @@ is not, increase load or reduce probe period until it is, and document the chose
 BATCH and latprobe INTERACTIVE within 2 s, and labels stay stable for 60 s.
 
 ## Phase 4: Policy engine (syscalls)
-- [ ] `sp_sched_attr.h`: wrappers `sp_sched_setattr`/`sp_sched_getattr` via `syscall()` around
-      `struct sp_sched_attr` (prefixed so they never clash with glibc >= 2.41's `sched_setattr`).
+- [ ] `hr_sched_attr.h`: wrappers `hr_sched_setattr`/`hr_sched_getattr` via `syscall()` around
+      `struct hr_sched_attr` (prefixed so they never clash with glibc >= 2.41's `sched_setattr`).
 - [ ] `policy.c`: save originals per thread, apply per-class row (nice, policy, affinity) to every
       thread (new threads picked up on later ticks), diff-based, restore single PID and restore
       all; children of changed processes take their parent's originals; spawners.
-- [ ] `cgroup.c`: create `/sys/fs/cgroup/schedpilot` + subgroups (fg, interactive, io, batch),
+- [ ] `cgroup.c`: create `/sys/fs/cgroup/headroom` + subgroups (fg, interactive, io, batch),
       enable `cpu` controller in `cgroup.subtree_control`, set `cpu.weight`, move PIDs, teardown.
       Restore falls back to the root cgroup (logged) when the original cgroup is gone or refuses
       the PID. Graceful fallback when cgroups are unavailable.
@@ -90,13 +90,13 @@ BATCH and latprobe INTERACTIVE within 2 s, and labels stay stable for 60 s.
 before/after `ps -eLo pid,lwp,ni,cls,psr` snapshots: identical for surviving processes and all
 their threads). It also covers a multithreaded process, a process whose original cgroup was
 removed during the run (it must end in the root cgroup, with a log line), and `kill -9` of the
-daemon followed by `schedpilotd --restore`.
+daemon followed by `headroomd --restore`.
 
 ## Phase 5: Multithreaded daemon and IPC
 - [ ] `ringbuf.c` bounded buffer with mutex + condvars, drop-oldest policy, unit test with 2 threads
       and 100k items (no loss when consumer keeps up, counted drops when it does not).
 - [ ] Sampler/policy/ipc threads as ARCHITECTURE section 4.
-- [ ] JSON line output and stdin commands; `/run/schedpilot.sock` optional.
+- [ ] JSON line output and stdin commands; `/run/headroom.sock` optional.
 - [ ] Overhead self-measurement with `getrusage(RUSAGE_SELF)` reported in each JSON line.
 **Accept:** runs 10 minutes under load with no crash, no leak (`valgrind --leak-check=full` on a
 2-minute run clean), overhead < 1% at 200 ms period; ThreadSanitizer build (`make tsan`) clean.
@@ -139,7 +139,7 @@ gap explained in PROGRESS.md.
       Ubuntu 24.04's kernel is too old: on a Mac, use a second VM with Ubuntu 25.04+ (arm64 on
       Apple Silicon; BPF and sched_ext work on arm64).
 - [ ] `scx/scx_pilot.bpf.c` + loader: two dispatch queues (fast for FG/INTERACTIVE, normal for rest),
-      BPF hash map pid -> class updated by schedpilotd through the `bpf()` syscall (libbpf).
+      BPF hash map pid -> class updated by headroomd through the `bpf()` syscall (libbpf).
       Built on the documented sched_ext API; cite the kernel docs and scx examples used as reference.
 - [ ] Watchdog awareness: if the BPF scheduler misbehaves, the kernel falls back to the default
       scheduler; document this safety property.

@@ -1,5 +1,5 @@
 <!-- Claude Code: fill every <...> with real values from bench/results/final. Delete this comment. -->
-# SchedPilot: keep your foreground app smooth under heavy load
+# Headroom: keep your foreground app smooth under heavy load
 
 > A workload-aware CPU scheduling optimizer for Linux. It watches every process, learns which ones
 > are interactive and which are heavy background jobs, and retunes the kernel scheduler live with
@@ -8,7 +8,7 @@
 ![Demo](docs/img/demo.gif)
 
 ## The headline result
-| Under 2x CPU background load | Default Linux (EEVDF) | SchedPilot | Change |
+| Under 2x CPU background load | Default Linux (EEVDF) | Headroom | Change |
 |---|---|---|---|
 | p99 interactive latency | <X> ms | <Y> ms | **-<Z>%** |
 | Missed frames (> 5 ms late) | <a>% | <b>% | <..> |
@@ -38,11 +38,11 @@ is tedious and goes stale as workloads change.
 
 ## Quick start
 ```bash
-git clone <repo> && cd schedpilot
+git clone <repo> && cd headroom
 ./scripts/check_env.sh && ./scripts/install_deps.sh
 make && make test
-sudo ./build/schedpilotd --dry-run --verbose   # see what it would do
-python3 -m schedpilot_gui                       # GUI, press "Run live demo"
+sudo ./build/headroomd --dry-run --verbose     # see what it would do
+python3 -m headroom_gui                         # GUI, press "Run live demo"
 ```
 
 ## Reproduce the benchmark

@@ -5,7 +5,7 @@
  *
  * Phase 0 skeleton: implemented in Phase 3.
  */
-#ifndef SP_CLASSIFIER_H
-#define SP_CLASSIFIER_H
+#ifndef HR_CLASSIFIER_H
+#define HR_CLASSIFIER_H
 
-#endif /* SP_CLASSIFIER_H */
+#endif /* HR_CLASSIFIER_H */

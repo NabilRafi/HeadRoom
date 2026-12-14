@@ -3,7 +3,7 @@
  *
  * Phase 0 skeleton: implemented in Phase 5.
  */
-#ifndef SP_IPC_H
-#define SP_IPC_H
+#ifndef HR_IPC_H
+#define HR_IPC_H
 
-#endif /* SP_IPC_H */
+#endif /* HR_IPC_H */

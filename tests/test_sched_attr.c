@@ -1,5 +1,5 @@
 /*
- * tests/test_sched_attr.c: struct sp_sched_attr must be exactly the kernel's struct sched_attr.
+ * tests/test_sched_attr.c: struct hr_sched_attr must be exactly the kernel's struct sched_attr.
  *
  * Ch5 link: the policy engine changes scheduling policy and nice with sched_setattr(2), which
  * reads this struct from our memory; a wrong field offset would set the wrong value. Checked two
@@ -18,7 +18,7 @@
 
 #include <linux/sched/types.h> /* the kernel's struct sched_attr, used only for comparison */
 
-#include "sp_sched_attr.h"
+#include "hr_sched_attr.h"
 #include "test.h"
 
 #ifndef SYS_sched_setattr
@@ -28,15 +28,15 @@
 /* Same offset and size as the kernel's field. */
 #define CHECK_FIELD(f)                                                                             \
     do {                                                                                           \
-        CHECK(offsetof(struct sp_sched_attr, f) == offsetof(struct sched_attr, f));                \
-        CHECK(sizeof(((struct sp_sched_attr *)0)->f) == sizeof(((struct sched_attr *)0)->f));      \
+        CHECK(offsetof(struct hr_sched_attr, f) == offsetof(struct sched_attr, f));                \
+        CHECK(sizeof(((struct hr_sched_attr *)0)->f) == sizeof(((struct sched_attr *)0)->f));      \
     } while (0)
 
 static void test_layout_matches_kernel_header(void)
 {
-    CHECK(sizeof(struct sp_sched_attr) == SP_SCHED_ATTR_SIZE_VER1);
-    CHECK(sizeof(struct sp_sched_attr) == sizeof(struct sched_attr));
-    CHECK(SP_SCHED_ATTR_SIZE_VER1 == SCHED_ATTR_SIZE_VER1);
+    CHECK(sizeof(struct hr_sched_attr) == HR_SCHED_ATTR_SIZE_VER1);
+    CHECK(sizeof(struct hr_sched_attr) == sizeof(struct sched_attr));
+    CHECK(HR_SCHED_ATTR_SIZE_VER1 == SCHED_ATTR_SIZE_VER1);
     CHECK_FIELD(size);
     CHECK_FIELD(sched_policy);
     CHECK_FIELD(sched_flags);
@@ -52,10 +52,10 @@ static void test_layout_matches_kernel_header(void)
 /* Read-only round trip through the running kernel, via the arch's own SYS_* numbers. */
 static void test_getattr_matches_running_kernel(void)
 {
-    struct sp_sched_attr attr = {0};
+    struct hr_sched_attr attr = {0};
     long rc = syscall(SYS_sched_getattr, 0, &attr, sizeof(attr), 0);
     CHECK(rc == 0);
-    CHECK(attr.size == SP_SCHED_ATTR_SIZE_VER1);
+    CHECK(attr.size == HR_SCHED_ATTR_SIZE_VER1);
 
     long policy = syscall(SYS_sched_getscheduler, 0);
     CHECK(policy >= 0);

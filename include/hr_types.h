@@ -1,13 +1,13 @@
 /*
- * include/sp_types.h: SchedPilot's core data types (docs/ARCHITECTURE.md section 3).
+ * include/hr_types.h: Headroom's core data types (docs/ARCHITECTURE.md section 3).
  *
  * Ch3 (processes): proc_sample_t is one reading of the scheduling part of a process's PCB, as the
  * kernel exposes it in /proc/[pid]/stat, schedstat and status.
  * Ch5 (CPU scheduling): proc_state_t keeps what the classifier needs between samples, such as
  * the exponential average of CPU bursts used for SJF-style prediction.
  */
-#ifndef SP_TYPES_H
-#define SP_TYPES_H
+#ifndef HR_TYPES_H
+#define HR_TYPES_H
 
 #include <sched.h> /* cpu_set_t (glibc exposes it with _GNU_SOURCE, set by the Makefile) */
 #include <stdbool.h>
@@ -15,16 +15,16 @@
 #include <sys/types.h> /* pid_t */
 
 /* Task flag for kernel threads (PF_KTHREAD in the kernel's include/linux/sched.h). */
-#define SP_PF_KTHREAD 0x00200000UL
+#define HR_PF_KTHREAD 0x00200000UL
 
 /* Workload classes (SPEC F2). FOREGROUND is a flag (proc_state_t.is_fg), not a class. */
 typedef enum {
-    SP_CLASS_UNKNOWN,
-    SP_CLASS_INTERACTIVE,
-    SP_CLASS_BATCH,
-    SP_CLASS_IO_BOUND,
-    SP_CLASS_IDLE
-} sp_class_t;
+    HR_CLASS_UNKNOWN,
+    HR_CLASS_INTERACTIVE,
+    HR_CLASS_BATCH,
+    HR_CLASS_IO_BOUND,
+    HR_CLASS_IDLE
+} hr_class_t;
 
 /* One raw reading of one process, like a slice of its PCB (Ch3). */
 typedef struct {
@@ -32,7 +32,7 @@ typedef struct {
     unsigned long long starttime;               /* clock ticks after boot; (pid, starttime) = id */
     char comm[16];                              /* copied with a limit: kthread names can be longer */
     char state;                                 /* R S D Z T ... (main thread) */
-    unsigned long flags;                        /* SP_PF_KTHREAD marks a kernel thread */
+    unsigned long flags;                        /* HR_PF_KTHREAD marks a kernel thread */
     int num_threads;                            /* field 20 of stat */
     unsigned long long utime, stime;            /* clock ticks, all threads */
     unsigned long long run_ns, wait_ns, slices; /* schedstat, summed over threads */
@@ -56,7 +56,7 @@ typedef struct {
     double cpu_share, run_share, vol_ratio, d_state_share;
     unsigned d_hist;             /* last 10 samples, 1 bit each: was it in state D? */
     unsigned idle_ticks;         /* consecutive samples below the IDLE threshold */
-    sp_class_t cls, pending_cls; /* hysteresis: committed class and candidate */
+    hr_class_t cls, pending_cls; /* hysteresis: committed class and candidate */
     int pending_count;           /* equal candidate readings so far (class changes only) */
     bool is_fg, touched, spawner;
     double credit_t[8]; /* ring of recent spawner credit times (CLOCK_MONOTONIC, s) */
@@ -73,4 +73,4 @@ typedef struct {
     } applied;
 } proc_state_t;
 
-#endif /* SP_TYPES_H */
+#endif /* HR_TYPES_H */

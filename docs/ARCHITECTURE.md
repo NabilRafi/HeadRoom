@@ -1,4 +1,4 @@
-# SchedPilot: Architecture
+# Headroom: Architecture
 
 ## 1. Big picture
 ```
@@ -8,7 +8,7 @@
  |   | spawns daemon via pkexec/sudo   | runs scenarios A/B, collects CSVs      |
  |   | stdin: commands                 |                                        |
  |   v stdout: JSON lines (pipe)       v                                        |
- |  +------------------- schedpilotd (C, pthreads) ------------------------+    |
+ |  +------------------- headroomd (C, pthreads) --------------------------+    |
  |  |  [sampler thread] --snapshots--> [ring buffer] --> [policy thread]   |    |
  |  |   reads /proc every period        mutex + 2 condvars   classify,     |    |
  |  |                                    (producer-consumer) apply,        |    |
@@ -27,12 +27,12 @@
 
 ## 2. Repository layout
 ```
-schedpilot/
+headroom/
   CLAUDE.md  README.md  Makefile  LICENSE  .clang-format  requirements.txt
-  config/schedpilot.conf          # thresholds, deny list, spawner_never, weights (key = value)
+  config/headroom.conf            # thresholds, deny list, spawner_never, weights (key = value)
   include/                        # public headers
-    sp_types.h                    # proc_sample_t, proc_state_t, class enum
-    sp_sched_attr.h               # struct sp_sched_attr + sp_sched_setattr/getattr wrappers
+    hr_types.h                    # proc_sample_t, proc_state_t, class enum
+    hr_sched_attr.h               # struct hr_sched_attr + hr_sched_setattr/getattr wrappers
                                   # (prefixed: glibc >= 2.41 defines its own struct sched_attr)
   daemon/
     main.c                        # args, signals, thread start/stop
@@ -62,7 +62,7 @@ schedpilot/
   bench/
     run_bench.py  plot.py  scenarios.yaml
     results/<timestamp>/...       # raw CSV + summary.json + figures
-  gui/schedpilot_gui/
+  gui/headroom_gui/
     __main__.py  app.py  daemon_client.py  models.py
     views/process_table.py  views/latency_plot.py  views/bench_view.py  views/system_panel.py
     fg_detect.py                  # X11 active window -> pid
@@ -72,8 +72,8 @@ schedpilot/
 
 ## 3. Core data structures
 ```c
-typedef enum { SP_CLASS_UNKNOWN, SP_CLASS_INTERACTIVE, SP_CLASS_BATCH,
-               SP_CLASS_IO_BOUND, SP_CLASS_IDLE } sp_class_t;
+typedef enum { HR_CLASS_UNKNOWN, HR_CLASS_INTERACTIVE, HR_CLASS_BATCH,
+               HR_CLASS_IO_BOUND, HR_CLASS_IDLE } hr_class_t;
 
 typedef struct {               /* one raw reading of one process, like a slice of its PCB */
     pid_t pid, ppid;
@@ -102,7 +102,7 @@ typedef struct {               /* what the daemon remembers between samples */
     double cpu_share, run_share, vol_ratio, d_state_share;
     unsigned d_hist;           /* last 10 samples, 1 bit each: was it in state D? */
     unsigned idle_ticks;       /* consecutive samples below the IDLE threshold */
-    sp_class_t cls, pending_cls; int pending_count;   /* hysteresis (class changes only) */
+    hr_class_t cls, pending_cls; int pending_count;   /* hysteresis (class changes only) */
     bool is_fg, touched, spawner;
     double credit_t[8]; int n_credits;                /* ring of recent spawner credits */
     struct { char *cgroup; thread_orig_t *threads; size_t n_threads; } original;
@@ -127,8 +127,8 @@ Signal handling: handlers only set `g_running = false`; all cleanup runs in main
 (async-signal-safe). Restore order: spawners first (so no more demoted children are forked); then
 for each touched process move it back to its original cgroup (root cgroup if that fails, logged)
 and restore affinity, policy and nice of each touched thread; then rescan `cgroup.procs` of the
-`schedpilot` groups for stragglers forked in the meantime and restore them from their parent's
-originals; finally remove the `schedpilot` groups and the state file.
+`headroom` groups for stragglers forked in the meantime and restore them from their parent's
+originals; finally remove the `headroom` groups and the state file.
 
 ## 5. Per-tick algorithm (policy thread)
 1. For each PID in snapshot: find or create its `proc_state_t`, keyed by (pid, starttime); skip if
@@ -156,7 +156,7 @@ originals; finally remove the `schedpilot` groups and the state file.
 8. If the optimizer is enabled and the target row differs from what is in effect (observed nice and
    policy of the main thread, tracked values for the other threads, threads not seen before): save
    originals (first time only; from the parent's saved originals if the daemon changed the parent),
-   then apply the row to every thread (`setpriority`; `sp_sched_setattr` always with the target nice,
+   then apply the row to every thread (`setpriority`; `hr_sched_setattr` always with the target nice,
    because it also sets nice; `sched_setaffinity`) and move the PID to its group. Threads on
    SCHED_FIFO/RR/DEADLINE are never touched. In `--dry-run`, log instead. Rewrite the state file if
    anything changed.
@@ -188,11 +188,11 @@ Errors go to stderr as `{"error":"...","errno":3,"pid":123}` so stdout stays par
   CAP_SYS_NICE unless RLIMIT_NICE allows it). So in user mode the daemon only demotes BATCH jobs
   (IDLE is a label only) and warns that restore is partial. This is a real OS constraint worth a
   paragraph in the report.
-- The lock and state file live in `/run/schedpilot/` in full mode and in
-  `$XDG_RUNTIME_DIR/schedpilot/` in user mode (both are tmpfs, so a reboot clears them, which is
+- The lock and state file live in `/run/headroom/` in full mode and in
+  `$XDG_RUNTIME_DIR/headroom/` in user mode (both are tmpfs, so a reboot clears them, which is
   right: after a reboot there is nothing left to restore).
 - GUI launches the daemon with `pkexec` (or the user starts it with sudo and the GUI attaches to
-  `/run/schedpilot.sock`).
+  `/run/headroom.sock`).
 
 ## 8. Design decisions to keep (and why)
 - **User-space first, kernel later**: safe to crash, easy to demo; sched_ext is the stretch.

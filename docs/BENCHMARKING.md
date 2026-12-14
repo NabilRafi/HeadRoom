@@ -1,4 +1,4 @@
-# SchedPilot: Benchmarking Method
+# Headroom: Benchmarking Method
 
 The grade depends on a convincing, honest before/after. Follow this exactly.
 
@@ -40,6 +40,6 @@ Alternate modes (A B A B ...), at least 5 runs per mode per scenario.
 
 ## Reporting
 - Report median of runs and min-max or 95% CI as error bars. Never cherry-pick the best run.
-- Headline sentence format: "Under a 2xCPU background load, SchedPilot cut p99 interactive latency
+- Headline sentence format: "Under a 2xCPU background load, Headroom cut p99 interactive latency
   from X ms to Y ms (Z% lower) while background throughput fell by W%."
 - Keep every raw CSV. Figures are generated only by `bench/plot.py` from those CSVs.

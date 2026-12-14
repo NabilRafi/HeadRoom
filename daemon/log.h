@@ -3,7 +3,7 @@
  *
  * Phase 0 skeleton: implemented in Phase 1.
  */
-#ifndef SP_LOG_H
-#define SP_LOG_H
+#ifndef HR_LOG_H
+#define HR_LOG_H
 
-#endif /* SP_LOG_H */
+#endif /* HR_LOG_H */

@@ -5,7 +5,7 @@
  *
  * Phase 0 skeleton: implemented in Phase 5.
  */
-#ifndef SP_RINGBUF_H
-#define SP_RINGBUF_H
+#ifndef HR_RINGBUF_H
+#define HR_RINGBUF_H
 
-#endif /* SP_RINGBUF_H */
+#endif /* HR_RINGBUF_H */
