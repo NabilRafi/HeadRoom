@@ -28,29 +28,37 @@
 ## 2. Repository layout
 ```
 schedpilot/
-  CLAUDE.md  README.md  Makefile  LICENSE
-  config/schedpilot.conf          # thresholds, deny list, weights (key = value)
+  CLAUDE.md  README.md  Makefile  LICENSE  .clang-format  requirements.txt
+  config/schedpilot.conf          # thresholds, deny list, spawner_never, weights (key = value)
   include/                        # public headers
     sp_types.h                    # proc_sample_t, proc_state_t, class enum
-    sp_sched_attr.h               # struct sched_attr + syscall wrappers
+    sp_sched_attr.h               # struct sp_sched_attr + sp_sched_setattr/getattr wrappers
+                                  # (prefixed: glibc >= 2.41 defines its own struct sched_attr)
   daemon/
     main.c                        # args, signals, thread start/stop
     sampler.c/.h                  # procfs readers (pure parsing split from I/O)
     procparse.c/.h                # parse stat/schedstat/status text -> struct (unit tested)
-    classifier.c/.h               # EMA, features, hysteresis (pure, unit tested)
-    policy.c/.h                   # syscall setters, save/restore table
-    cgroup.c/.h                   # cgroup v2 slice setup, move pid, teardown
+    classifier.c/.h               # EMA, features, hysteresis, spawner credits (pure, unit tested)
+    policy.c/.h                   # syscall setters, per-thread save/restore table
+    cgroup.c/.h                   # cgroup v2 group setup, move pid, root fallback, teardown
+    statefile.c/.h                # saved-originals state file for --restore (unit tested)
     ringbuf.c/.h                  # bounded buffer, mutex + condvars
-    proctable.c/.h                # hash map pid -> proc_state_t
+    proctable.c/.h                # hash map (pid, starttime) -> proc_state_t
     ipc.c/.h                      # JSON line writer, command reader
     config.c/.h                   # config file parser
     log.c/.h
   tools/
-    latprobe.c                    # interactive latency probe
+    latprobe.c                    # interactive latency probe (single-threaded)
     stressgen.c                   # deterministic CPU/IO background load
+    fgwatch.py                    # prints the PID of the active X11 window
+  scripts/
+    check_env.sh  install_deps.sh  verify_restore.sh
+    vm.sh                         # dev helper: edit on a host, build and test in a Linux VM over SSH
   tests/
     fixtures/proc/...             # captured /proc files for parser tests
-    test_procparse.c test_classifier.c test_ringbuf.c test_config.c
+    test.h                        # tiny CHECK() harness (no external framework)
+    test_sched_attr.c test_procparse.c test_classifier.c test_ringbuf.c test_config.c
+    test_statefile.c
   bench/
     run_bench.py  plot.py  scenarios.yaml
     results/<timestamp>/...       # raw CSV + summary.json + figures
@@ -67,24 +75,37 @@ schedpilot/
 typedef enum { SP_CLASS_UNKNOWN, SP_CLASS_INTERACTIVE, SP_CLASS_BATCH,
                SP_CLASS_IO_BOUND, SP_CLASS_IDLE } sp_class_t;
 
-typedef struct {               /* one raw reading of one task, like a slice of its PCB */
+typedef struct {               /* one raw reading of one process, like a slice of its PCB */
     pid_t pid, ppid;
-    char comm[16];
-    char state;                /* R S D Z T ... */
+    unsigned long long starttime;               /* clock ticks after boot; (pid, starttime) = identity */
+    char comm[16];             /* copied with a limit: kernel thread names can be longer */
+    char state;                /* R S D Z T ... (main thread) */
     unsigned long flags;       /* PF_KTHREAD = 0x00200000 */
-    unsigned long long utime, stime;          /* clock ticks */
-    unsigned long long run_ns, wait_ns, slices; /* schedstat */
-    unsigned long long vol_cs, nonvol_cs;
-    int nice, policy, processor;
+    int num_threads;
+    unsigned long long utime, stime;            /* clock ticks, all threads */
+    unsigned long long run_ns, wait_ns, slices; /* schedstat, summed over threads */
+    unsigned long long vol_cs, nonvol_cs;       /* status, summed over threads */
+    int nice, policy, processor;                /* main thread */
+    bool detailed;             /* schedstat/status were read this tick */
 } proc_sample_t;
 
+typedef struct {               /* saved originals of one thread the daemon changed */
+    pid_t tid;
+    int nice, policy;
+    cpu_set_t affinity;
+} thread_orig_t;
+
 typedef struct {               /* what the daemon remembers between samples */
-    proc_sample_t last;
-    double tau_burst_ms;       /* Ch5 exponential average */
-    double cpu_share, vol_ratio, d_state_share;
-    sp_class_t cls, pending_cls; int pending_count;   /* hysteresis */
-    bool is_fg, touched;
-    struct { int nice, policy; cpu_set_t affinity; char cgroup[256]; } original;
+    proc_sample_t last;        /* last detailed reading ... */
+    double last_t;             /* ... and when it was taken (CLOCK_MONOTONIC, s) */
+    double tau_burst_ms;       /* Ch5 exponential average of the CPU burst */
+    double cpu_share, run_share, vol_ratio, d_state_share;
+    unsigned d_hist;           /* last 10 samples, 1 bit each: was it in state D? */
+    unsigned idle_ticks;       /* consecutive samples below the IDLE threshold */
+    sp_class_t cls, pending_cls; int pending_count;   /* hysteresis (class changes only) */
+    bool is_fg, touched, spawner;
+    double credit_t[8]; int n_credits;                /* ring of recent spawner credits */
+    struct { char *cgroup; thread_orig_t *threads; size_t n_threads; } original;
     struct { int nice, policy; bool affinity_limited; const char *group; } applied;
 } proc_state_t;
 ```
@@ -103,43 +124,73 @@ If the consumer falls behind, the producer drops the oldest snapshot (counted an
 so sampling never blocks. This is the classic bounded-buffer problem; say so in comments and report.
 
 Signal handling: handlers only set `g_running = false`; all cleanup runs in main after joins
-(async-signal-safe). Restore order: move PIDs back to original cgroups, restore affinity, policy, nice,
-then remove the `schedpilot.slice` groups.
+(async-signal-safe). Restore order: spawners first (so no more demoted children are forked); then
+for each touched process move it back to its original cgroup (root cgroup if that fails, logged)
+and restore affinity, policy and nice of each touched thread; then rescan `cgroup.procs` of the
+`schedpilot` groups for stragglers forked in the meantime and restore them from their parent's
+originals; finally remove the `schedpilot` groups and the state file.
 
 ## 5. Per-tick algorithm (policy thread)
-1. For each PID in snapshot: find or create `proc_state_t`; skip if denied (PID 1, kthread, self,
-   GUI PID, deny list).
-2. Compute deltas against `last`: `d_run`, `d_slices`, `d_vol`, `d_nonvol`, CPU share =
-   `d_run / (period_ns)`. Burst `t = d_run / max(d_slices,1)`.
-3. `tau = a*t + (1-a)*tau`.
-4. Candidate class from rules (thresholds from config, defaults):
+1. For each PID in snapshot: find or create its `proc_state_t`, keyed by (pid, starttime); skip if
+   denied (PID 1, kthread, self, the daemon's ancestors, GUI PID, deny list).
+2. Compute deltas against `last` over `dt` = time since `last` was read (not the nominal period):
+   `d_run`, `d_wait`, `d_vol`, `d_nonvol`. A process born less than one period ago uses its counters
+   as they are: they start at zero at `fork()`.
+3. Features: `cpu_share = d_run / dt`; `run_share = (d_run + d_wait) / dt`; burst
+   `t = d_run / max(d_vol, 1)` (CPU time per voluntary switch: the Ch5 CPU burst);
+   `vol_ratio = d_vol / (d_vol + d_nonvol)` (0 if it ran without any switch); `d_state_share` over
+   the last 10 samples.
+4. If `d_run > 0`: `tau = a*t + (1-a)*tau` (`tau` starts at the first measured `t`).
+5. Candidate class from rules (thresholds from config, defaults):
    - IDLE: cpu_share < 1% for 5 s;
    - IO_BOUND: d_state_share > 30%;
-   - BATCH: cpu_share > 60% and tau > 8 ms and vol_ratio < 0.5;
+   - BATCH: run_share > 60% and tau > 8 ms and vol_ratio < 0.5;
    - INTERACTIVE: otherwise if it ran at all (short bursts, mostly voluntary switches).
    FOREGROUND flag overrides to INTERACTIVE and boosts.
-5. Hysteresis: commit the new class only after 3 equal candidate readings.
-6. If committed class differs from applied settings and optimizer is enabled: save originals
-   (first time only), then apply the class row from SPEC F4. In `--dry-run`, log instead.
-7. Remove states for PIDs that vanished (no restore needed, they are gone).
-8. Emit one JSON line.
+6. Commit: the first class is committed at once; a later change needs 3 equal candidate readings
+   (hysteresis).
+7. Spawners: if a process born less than one period ago was just labelled BATCH, credit its
+   ancestors, stopping before the first one that is denied, in `spawner_never` or the foreground
+   process. An ancestor with 3 credits within 5 s becomes a spawner and gets the BATCH row; it is
+   restored after 5 s without a new credit.
+8. If the optimizer is enabled and the target row differs from what is in effect (observed nice and
+   policy of the main thread, tracked values for the other threads, threads not seen before): save
+   originals (first time only; from the parent's saved originals if the daemon changed the parent),
+   then apply the row to every thread (`setpriority`; `sp_sched_setattr` always with the target nice,
+   because it also sets nice; `sched_setaffinity`) and move the PID to its group. Threads on
+   SCHED_FIFO/RR/DEADLINE are never touched. In `--dry-run`, log instead. Rewrite the state file if
+   anything changed.
+9. Remove states for PIDs that vanished (no restore needed, they are gone).
+10. Emit one JSON line.
+
+Sampling cost (keeps a tick under 2 ms): `stat` is read for every PID; `schedstat` and `status`
+only for new PIDs and PIDs whose utime + stime changed; a process with several threads that ran is
+summed over `/proc/[pid]/task/*` (`schedstat` for each thread, `status` for the threads that ran);
+kernel threads are recognised once by (pid, starttime) and skipped afterwards.
 
 ## 6. IPC protocol (JSON lines on stdout)
 ```json
 {"t":1734150000.123,"mode":"full","enabled":true,"dry_run":false,"period_ms":200,
  "overhead_pct":0.4,"dropped":0,"psi_cpu_avg10":12.3,"cpus":[87.1,90.2,15.0,88.0],
- "fg_pid":4242,"reserved_cpu":2,
- "procs":[{"pid":4242,"comm":"firefox","cls":"INTERACTIVE","fg":true,"cpu":12.5,
-           "tau_ms":1.8,"nice":-5,"policy":"OTHER","cpu_last":2,"group":"fg"}]}
+ "fg_pid":4242,"reserved_cpu":-1,
+ "procs":[{"pid":4242,"comm":"firefox","cls":"INTERACTIVE","fg":true,"spawner":false,
+           "cpu":12.5,"run":14.0,"tau_ms":1.8,"nice":-5,"policy":"OTHER","cpu_last":2,
+           "group":"fg"}]}
 ```
+`reserved_cpu` is -1 unless `--reserve-core` is on. `cpu` and `run` are the CPU share and runnable
+share in percent of one CPU.
 Commands on stdin, one per line: `enable`, `disable`, `dryrun on|off`, `fg <pid>`, `period <ms>`, `quit`.
 Errors go to stderr as `{"error":"...","errno":3,"pid":123}` so stdout stays parseable.
 
 ## 7. Privileges
 - **Full mode** (root or CAP_SYS_NICE + write access to the cgroup tree): everything.
 - **User mode**: can only raise nice of own processes and cannot lower it back (kernel rule without
-  CAP_SYS_NICE unless RLIMIT_NICE allows it). So in user mode the daemon only demotes BATCH/IDLE jobs
-  and warns that restore is partial. This is a real OS constraint worth a paragraph in the report.
+  CAP_SYS_NICE unless RLIMIT_NICE allows it). So in user mode the daemon only demotes BATCH jobs
+  (IDLE is a label only) and warns that restore is partial. This is a real OS constraint worth a
+  paragraph in the report.
+- The lock and state file live in `/run/schedpilot/` in full mode and in
+  `$XDG_RUNTIME_DIR/schedpilot/` in user mode (both are tmpfs, so a reboot clears them, which is
+  right: after a reboot there is nothing left to restore).
 - GUI launches the daemon with `pkexec` (or the user starts it with sudo and the GUI attaches to
   `/run/schedpilot.sock`).
 
@@ -150,4 +201,17 @@ Errors go to stderr as `{"error":"...","errno":3,"pid":123}` so stdout stays par
 - **Diff-based apply**: only call a setter when the target value changes; keeps syscall count and
   overhead low (measure syscalls per second and report it).
 - **Never real-time policies**: an RT bug can freeze the machine; the gain must come from fair-class
-  tuning only.
+  tuning only. Threads that are already real-time (e.g. an audio server's) are left alone.
+- **Burst per voluntary switch, demand = run + wait**: under load EEVDF preempts every task every
+  few ms, so time per timeslice cannot tell a CPU hog from an interactive task. CPU time per
+  voluntary block (the textbook Ch5 burst) and run-queue wait time can.
+- **Whole process, every thread**: per-PID procfs files and the setter syscalls cover one thread
+  only; summing over `task/*` and applying to every TID avoids half-tuned multithreaded programs.
+- **First label at once, hysteresis only for changes, spawners**: catches short jobs; `fork()`
+  inheritance (Ch3) covers jobs too short to be seen at all.
+- **IDLE is a label, core reservation is off by default**: demoting idle processes gains nothing
+  and can stall the desktop; reserving a core costs up to 1/N of batch throughput.
+- **(pid, starttime) identity and a state file**: a recycled PID is never "restored", and a
+  crashed daemon's changes can still be undone with `--restore`.
+- **Incremental sampling**: the expensive files are read only for processes that ran, which keeps
+  the daemon under 1% of a core.

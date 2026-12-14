@@ -27,8 +27,8 @@ is tedious and goes stale as workloads change.
 2. **Predict**: estimates each task's next CPU burst with exponential averaging
    (`tau(n+1) = a*t(n) + (1-a)*tau(n)`, the SJF predictor) plus context-switch patterns.
 3. **Classify**: INTERACTIVE / BATCH / IO_BOUND / IDLE, with hysteresis so classes do not flap.
-4. **Act**: `setpriority`, `sched_setattr` (SCHED_BATCH / SCHED_IDLE), `sched_setaffinity` (keeps a
-   core free for the foreground app), cgroup v2 `cpu.weight`.
+4. **Act**: `setpriority`, `sched_setattr` (SCHED_BATCH), cgroup v2 `cpu.weight`, and optionally
+   `sched_setaffinity` (keeps a core free for the foreground app).
 5. **Restore**: every change is undone on exit or signal.
 
 <architecture diagram image>

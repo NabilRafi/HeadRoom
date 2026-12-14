@@ -26,19 +26,48 @@ If a target is missed, report the real number and explain why in the report.
 ## 3. Scope
 ### In scope (must have)
 - **F1 Sampler.** Every period (default 200 ms) read for each PID:
-  `/proc/[pid]/stat` (state, utime, stime, nice, policy, processor, flags, ppid),
-  `/proc/[pid]/schedstat` (on-CPU ns, run-queue wait ns, number of timeslices),
-  `/proc/[pid]/status` (voluntary and nonvoluntary context switches), `/proc/[pid]/comm`.
+  `/proc/[pid]/stat` (state, utime, stime, nice, policy, processor, flags, ppid, num_threads,
+  starttime; `comm` also comes from here), `/proc/[pid]/schedstat` (on-CPU ns, run-queue wait ns,
+  number of timeslices), `/proc/[pid]/status` (voluntary and nonvoluntary context switches).
   Also `/proc/stat` for total CPU and `/proc/pressure/cpu` (PSI) for system load.
-- **F2 Classifier.** Per process compute:
-  - CPU share in the last period;
-  - average burst = delta on-CPU time / delta timeslices;
+  - **Whole process, not just the main thread.** `/proc/[pid]/schedstat` and the switch counts in
+    `/proc/[pid]/status` describe only the main thread. For a process with more than one thread
+    that used CPU since the last sample, the sampler reads `/proc/[pid]/task/[tid]/schedstat` for
+    every thread (and `status` for the threads that ran) and sums them.
+  - **Cost.** The overhead target (under 1% of one core) leaves **2 ms of daemon work per 200 ms
+    tick**. So `stat` is read for every process each tick, but `schedstat` and `status` only for new
+    processes and those whose CPU time (utime + stime) changed; kernel threads are recognised once
+    and then skipped.
+  - **Identity.** A process is identified by (pid, starttime), never by pid alone, so a recycled
+    PID is never mistaken for the process the daemon changed.
+- **F2 Classifier.** Per process, over the time `dt` since its last detailed reading, compute:
+  - CPU share `cpu = d_run / dt` (fraction of one CPU; shown in the GUI, used for IDLE);
+  - runnable share `runnable = (d_run + d_wait) / dt`: how much CPU the process *wanted*, running
+    or waiting in the run queue (`wait` is field 2 of `schedstat`). A CPU hog that shares a core
+    with another hog runs only ~50% of the time but is runnable ~100% of the time;
+  - CPU burst `t = d_run / max(d_vol, 1)`: CPU time per **voluntary** switch, i.e. per block or
+    sleep. This is the Ch5 CPU burst (the task runs until it waits for I/O or an event). Time per
+    timeslice is *not* used: under load EEVDF preempts every task every few ms, so per-slice bursts
+    look short for CPU hogs and interactive tasks alike;
   - predicted burst `tau` with exponential averaging, `tau(n+1) = a*t(n) + (1-a)*tau(n)`, `a = 0.5`
-    (Silberschatz Ch5, SJF burst prediction);
-  - voluntary switch ratio = vol / (vol + nonvol) in the last period;
-  - share of samples in state `D` (uninterruptible sleep, I/O wait).
-  Classes: `INTERACTIVE`, `BATCH`, `IO_BOUND`, `IDLE`, plus a `FOREGROUND` flag.
-  A class change needs **3 consecutive samples** (hysteresis) to stop flapping.
+    (Silberschatz Ch5, SJF burst prediction), updated only when the process ran, starting from its
+    first measured burst;
+  - voluntary switch ratio = vol / (vol + nonvol) over the same window;
+  - share of the last 10 samples in state `D` (uninterruptible sleep, I/O wait).
+  Classes: `INTERACTIVE`, `BATCH`, `IO_BOUND`, `IDLE`, plus a `FOREGROUND` flag. Rules and default
+  thresholds are in ARCHITECTURE section 5 (BATCH = runnable > 60% and tau > 8 ms and
+  vol ratio < 0.5).
+  - **First label at once, hysteresis for changes.** A process gets its first class as soon as it
+    has one window of data: after its second sample, or after its first if it was born less than
+    one period ago (its counters start at zero at `fork()`, so they are already deltas since birth).
+    After that, a class *change* needs **3 consecutive samples** (hysteresis) to stop flapping.
+  - **Spawners.** Short jobs (one `cc1` per file in `make -j`) can finish before they are seen
+    twice. When a process born less than one period ago is labelled BATCH, its ancestors are
+    credited, up to but not including the first one that is denied, in `spawner_never` (shells,
+    terminal emulators, session processes) or the foreground process. An ancestor credited at least
+    3 times within 5 s becomes a *spawner*: it gets the BATCH row itself, so the children it forks
+    from then on start demoted (nice, policy, affinity and cgroup are inherited across `fork()`,
+    Ch3). It is restored after 5 s without a new credit.
   Thresholds live in `config/schedpilot.conf`, not hard-coded.
 - **F3 Foreground detection.** On X11, read `_NET_ACTIVE_WINDOW` and `_NET_WM_PID` (via a small
   helper or python-xlib in the GUI that passes the PID to the daemon). On Wayland, fall back to
@@ -50,22 +79,52 @@ If a target is missed, report the real number and explain why in the report.
   | FOREGROUND | -5 (full mode) or unchanged | SCHED_OTHER | all CPUs | 1000 |
   | INTERACTIVE | 0 | SCHED_OTHER | all CPUs | 400 |
   | IO_BOUND | 0 | SCHED_OTHER | all CPUs | 200 |
-  | BATCH | +10 | SCHED_BATCH | all CPUs except the "reserved" core(s) | 50 |
-  | IDLE | +19 | SCHED_IDLE | unchanged | 10 |
-  The reserved core is the one the foreground app last ran on (field `processor`), only used when the
-  machine has 4 or more CPUs. Save originals and restore on exit (see CLAUDE.md safety rules).
-  cgroup groups live under `/sys/fs/cgroup/schedpilot.slice/{fg,interactive,io,batch,idle}`;
-  processes are moved by writing their PID to `cgroup.procs`. If cgroup setup fails, keep working
-  with nice/policy/affinity only and say so.
+  | BATCH | +10 | SCHED_BATCH | all CPUs (all but the reserved core with `--reserve-core`) | 50 |
+  | IDLE | unchanged | unchanged | unchanged | not moved |
+  - **IDLE is a label only.** A process under 1% CPU frees no CPU when demoted, and demoting
+    mostly-idle desktop processes (display server, compositor, audio server) makes them stall when
+    they wake under load.
+  - **Core reservation is off by default** (`--reserve-core` or `reserve_core = 1` turns it on).
+    The reserved core is the one the foreground app last ran on (field `processor`), re-picked at
+    most every 5 s, and only used when the machine has 4 or more CPUs. Taking 1 of N CPUs away from
+    CPU-bound work costs up to 1/N of its throughput (25% on 4 CPUs), which breaks the 10% target,
+    so it is measured as an ablation, not used in the headline mode.
+  - **Every thread.** `setpriority`, `sched_setattr` and `sched_setaffinity` act on one thread
+    (TID). The engine applies the row to every thread in `/proc/[pid]/task/`, saves originals per
+    thread, and picks up new threads on later ticks. A cgroup move (`cgroup.procs`) moves all
+    threads of the process at once.
+  - **Never touched:** PID 1, kernel threads, the daemon itself and its ancestors (the shell,
+    sudo/pkexec and GUI that started it), the GUI, any thread currently on SCHED_FIFO, SCHED_RR or
+    SCHED_DEADLINE, and the deny list in `config/schedpilot.conf`. The default deny list covers the
+    display server, window manager, desktop shell and panel, audio server, systemd, D-Bus, polkit
+    and sshd (e.g. `Xorg`, `xfwm4`, `xfce4-panel`, `gnome-shell`, `pipewire*`, `wireplumber`,
+    `systemd*`, `dbus-*`, `polkitd`, `sshd`).
+  - **Save and restore.** Originals are saved before the first change and restored on exit, on
+    SIGINT/SIGTERM/SIGHUP and when the optimizer is switched off (see CLAUDE.md safety rules). A
+    process forked by a process the daemon changed starts with the changed settings, so its
+    originals are taken from its parent's saved originals.
+  - **cgroups.** Groups live under `/sys/fs/cgroup/schedpilot/{fg,interactive,io,batch}` (not
+    `*.slice`, which is systemd's naming for its own units); processes are moved by writing their
+    PID to `cgroup.procs`. On restore, if the original cgroup is gone (systemd deletes a scope's
+    cgroup once it is empty) or refuses the process (cgroup v2 "no internal processes" rule), the
+    process is moved to the root cgroup and the daemon logs it. If cgroup setup fails, keep working
+    with nice/policy/affinity only and say so.
 - **F5 Daemon** `schedpilotd`: multithreaded C (sampler, classifier+policy, IPC threads) with a
   bounded producer-consumer ring buffer guarded by a mutex and two condition variables (Ch6).
-  Flags: `--dry-run`, `--period-ms N`, `--no-cgroup`, `--no-affinity`, `--dump`, `--json`,
-  `--verbose`, `--config PATH`. Clean shutdown restores everything.
+  Flags: `--dry-run`, `--period-ms N`, `--no-cgroup`, `--reserve-core`, `--fg PID`, `--dump`,
+  `--json`, `--verbose`, `--config PATH`, `--restore`. Clean shutdown restores everything.
+  - Only one instance runs at a time (`flock` on a lock file next to the state file).
+  - While running, the daemon keeps its table of saved originals in a state file
+    (`/run/schedpilot/state`, or `$XDG_RUNTIME_DIR/schedpilot/state` in user mode), rewritten
+    atomically (write a temp file, then `rename`) whenever it changes. After a crash or `kill -9`,
+    `schedpilotd --restore` reads it and undoes every change whose (pid, starttime) still matches.
+    A normal start that finds a leftover state file runs this restore first.
 - **F6 IPC.** Daemon writes one JSON object per sample to stdout (pipe to the GUI) and reads simple
   line commands on stdin (`enable`, `disable`, `fg <pid>`, `period <ms>`, `quit`). Optional Unix
   socket at `/run/schedpilot.sock` for running headless.
 - **F7 Measurement tools** (C, in `tools/`):
-  - `latprobe`: an "interactive" stand-in. A thread wakes every 5 ms with
+  - `latprobe`: an "interactive" stand-in. Its main thread (it has no other threads, so the
+    per-process `/proc` counters describe it exactly) wakes every 5 ms with
     `clock_nanosleep(TIMER_ABSTIME)`, records lateness (actual wake time minus target) with
     `clock_gettime(CLOCK_MONOTONIC)`, does 0.5 ms of work (simulated frame), writes a histogram/CSV.
   - `stressgen`: spawns N CPU-bound workers with `fork`+`execve`, each counts completed work units,
@@ -76,7 +135,8 @@ If a target is missed, report the real number and explain why in the report.
 - **F9 GUI** (PyQt6 + pyqtgraph):
   - live process table: PID, name, class (colour-coded), nice, policy, CPU %, predicted burst, CPU;
   - toggle "Optimizer ON/OFF", "Dry run", period slider, right-click "Mark as foreground";
-  - live latency graph from a running `latprobe` (rolling p99), with ON/OFF periods shaded;
+  - live latency graph from a running `latprobe` (rolling p99), with ON/OFF periods shaded; the
+    probe writes its CSV to `bench/results/live-<timestamp>/`, so live numbers also come from a CSV;
   - "Benchmark" tab that loads a results folder and shows the before/after bar charts;
   - system panel: per-CPU load, PSI cpu `some avg10`, daemon mode (user/full), overhead.
 
@@ -97,13 +157,15 @@ mainline kernel.
 | `open`/`openat`, `read`, `close`, `getdents64` (via `opendir`/`readdir`) | sampler, procfs and cgroupfs |
 | `write` | cgroup files, IPC |
 | `setpriority`, `getpriority` | policy engine, nice |
-| `sched_setattr`, `sched_getattr` (via `syscall()`) | policy engine, SCHED_BATCH/SCHED_IDLE |
-| `sched_setaffinity`, `sched_getaffinity` | policy engine, core reservation |
+| `sched_setattr`, `sched_getattr` (via `syscall()`, wrapped as `sp_sched_setattr`/`sp_sched_getattr`) | policy engine, SCHED_BATCH, saving and restoring policies |
+| `sched_setaffinity`, `sched_getaffinity` | policy engine, saving affinity, core reservation (optional) |
 | `clock_gettime`, `clock_nanosleep` | sampler timing, latprobe |
 | `fork`, `execve`, `waitpid`, `pipe`, `dup2`, `kill` | stressgen, GUI launching daemon |
 | `sigaction` | clean shutdown and restore |
 | `getrusage` | daemon overhead measurement |
-| `mkdir` | cgroup creation |
+| `mkdir`, `rmdir` | cgroup creation and teardown |
+| `flock` | single daemon instance |
+| `rename` | atomic state file for `--restore` |
 | `bpf` (stretch) | sched_ext map updates |
 
 ## 5. Definition of done

@@ -23,8 +23,8 @@ The grade depends on a convincing, honest before/after. Follow this exactly.
 | real-app (demo only) | stressgen cpu | a real app, e.g. scrolling in Firefox, or `glxgears` FPS |
 
 ## Modes
-`default` (daemon off), `optimized` (daemon on), ablations (`nice-only`, `+batch`, `+affinity`,
-`+cgroup`), and `scx` (stretch).
+`default` (daemon off), `optimized` (daemon on: nice + SCHED_BATCH + cgroup weight, core
+reservation off), ablations (`nice-only`, `+batch`, `+cgroup`, `+reserve-core`), and `scx` (stretch).
 
 ## Procedure per run
 1. Start background load. 2. Start latprobe. 3. Start daemon (if mode needs it).

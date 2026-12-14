@@ -41,7 +41,8 @@ If a doc and the code disagree, stop and ask me which one is right. Do not silen
   All code must build and run on **both aarch64 and x86_64**:
   - no `-march=native`, no x86 intrinsics, no `rdtsc`, no inline asm; time only with `clock_gettime`;
   - never hard-code syscall numbers: use `SYS_*` from `<sys/syscall.h>` (numbers differ per arch);
-  - `struct sched_attr` layout is the same on both, but check `sizeof == 56` with a static assert;
+  - `struct sp_sched_attr` (our copy of the kernel's `struct sched_attr`) has the same layout on
+    both, but check `sizeof == 56` with a static assert;
   - only use apt/pip packages that exist for arm64 (check with `apt-cache policy <pkg>`);
   - in a VM there is usually no `cpupower`/frequency governor; scripts must skip it gracefully;
   - `scripts/check_env.sh` must print `uname -m` and `systemd-detect-virt`, and benchmark
@@ -64,7 +65,9 @@ If a doc and the code disagree, stop and ask me which one is right. Do not silen
 - **Check every syscall return value.** On error, log `errno` with `strerror` and continue with the
   next process (processes exit all the time; `ESRCH` is normal, not fatal).
 - `sched_setattr`/`sched_getattr` have no wrapper in Ubuntu 24.04's glibc: call them through
-  `syscall(SYS_sched_setattr, ...)` with our own `struct sched_attr` in `include/sp_sched_attr.h`.
+  `syscall(SYS_sched_setattr, ...)` with our own `struct sp_sched_attr` and
+  `sp_sched_setattr`/`sp_sched_getattr` wrappers in `include/sp_sched_attr.h` (prefixed because
+  glibc >= 2.41 defines its own `struct sched_attr` and `sched_setattr`).
 - Privilege-aware: run without root in "user mode" (can only lower priority of own processes),
   with root (or CAP_SYS_NICE) in "full mode". Detect and report which mode is active.
 - No busy loops. The sampler uses `clock_nanosleep` with an absolute deadline (`TIMER_ABSTIME`).
