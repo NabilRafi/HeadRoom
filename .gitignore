@@ -1,0 +1,22 @@
+# Build output
+/build/
+/build-*/
+*.o
+*.d
+*.a
+
+# Python
+/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editors and OS
+.DS_Store
+.vscode/
+*.swp
+
+# Claude Code per-user settings
+.claude/settings.local.json
+
+# Note: bench/results/ is NOT ignored. Raw CSVs are kept and committed (docs/BENCHMARKING.md).
