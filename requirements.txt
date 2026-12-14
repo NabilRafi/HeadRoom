@@ -1,0 +1,8 @@
+# Python packages for bench/ and gui/, installed into .venv/ by scripts/install_deps.sh.
+# PyQt6 itself comes from apt (python3-pyqt6), visible through --system-site-packages.
+matplotlib>=3.8,<4
+pandas>=2.1,<3
+pyqtgraph>=0.13.4
+python-xlib>=0.33
+PyYAML>=6.0
+pytest>=8.0
