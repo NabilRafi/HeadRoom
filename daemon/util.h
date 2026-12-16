@@ -13,6 +13,14 @@ double now_s(clockid_t clk);
 struct timespec time_add_ms(struct timespec t, int ms);
 
 /*
+ * Ch4 (thread cancellation): may another thread end this one now? Every thread starts with a "yes",
+ * switches it off at once and allows it only around a call that may wait for a long time. So no
+ * thread can end in the middle of its work. (Cancellation is deferred: even then it happens only
+ * inside of certain calls, such as read().)
+ */
+void allow_cancel(bool yes);
+
+/*
  * Makes room for at least need items in the array v, which has room for *cap. Returns its new
  * address, or NULL if there is no memory; v is then still valid.
  */

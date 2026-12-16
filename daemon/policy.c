@@ -51,6 +51,18 @@ static const treatment_t *in_effect(const proc_state_t *st)
     return st->change != NULL ? &st->change->now : &untreated;
 }
 
+static const char *name_of(const treatment_t *t)
+{
+    if (treatment_equal(t, &untreated))
+        return "";
+    return t->nice < 0 ? "boost" : "demote";
+}
+
+const char *policy_act(const proc_state_t *st)
+{
+    return name_of(in_effect(st));
+}
+
 static const cgroup_t *group_of(const policy_t *p)
 {
     return p->has_group ? &p->group : NULL;
@@ -166,7 +178,7 @@ static bool prepare(policy_t *p, proc_state_t *st)
 
 static void report(const policy_t *p, const proc_state_t *st, const treatment_t *want)
 {
-    const char *what = want->nice < 0 ? "boost" : "demote";
+    const char *what = name_of(want);
     char details[128] = "", cpu[32] = "";
     if (treatment_equal(want, &untreated)) {
         what = "restore";
@@ -193,6 +205,11 @@ static void carry_out(policy_t *p, proc_state_t *st, const treatment_t *want)
         return;
     }
     int err = change_apply(c, want, group_of(p), p->can_raise);
+    sched_settings_t now;
+    if (schedctl_get(c->pid, &now) == 0) { /* for the GUI: what the kernel really has set */
+        st->last.nice = now.nice;
+        st->last.policy = now.policy;
+    }
     if (err == 0 || err == ESRCH)
         return; /* ESRCH: it has just exited, which is normal */
     log_error(err, c->pid, "cannot change the settings of %s", st->last.comm);
@@ -286,6 +303,11 @@ size_t policy_changed(const policy_t *p)
     for (const proc_state_t *st; (st = proctable_next(p->table, &pos)) != NULL;)
         n += !treatment_equal(in_effect(st), &untreated);
     return n;
+}
+
+int policy_reserved_cpu(const policy_t *p)
+{
+    return p->reserved_cpu;
 }
 
 bool policy_full_mode(const policy_t *p)

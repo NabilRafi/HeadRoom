@@ -165,7 +165,7 @@ static const char *read_line(char *line, setting_t *settings, size_t n)
 bool config_read(config_t *cfg, const char *path)
 {
     setting_t settings[] = {
-        {.key = "period_ms", .whole = &cfg->period_ms, .min = 10, .max = 10000},
+        {.key = "period_ms", .whole = &cfg->period_ms, .min = MIN_PERIOD_MS, .max = MAX_PERIOD_MS},
         {.key = "alpha", .number = &cfg->alpha, .min = 0.01, .max = 1},
         {.key = "batch_runnable_pct", .number = &cfg->batch_runnable_pct, .min = 1, .max = 100},
         {.key = "batch_burst_ms", .number = &cfg->batch_burst_ms, .min = 0.1, .max = 10000},

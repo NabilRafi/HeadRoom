@@ -37,6 +37,12 @@ policy_t *policy_new(const config_t *cfg, const policy_options_t *opt, proctable
  */
 bool policy_tick(policy_t *p, const snapshot_t *snap, pid_t fg_pid, bool enabled);
 
+/* What the daemon does with a process at the moment: "boost", "demote", or "" if nothing. */
+const char *policy_act(const proc_state_t *st);
+
+/* The CPU that batch jobs are kept off, or -1. */
+int policy_reserved_cpu(const policy_t *p);
+
 /* How many processes have other settings than their own at the moment? */
 size_t policy_changed(const policy_t *p);
 

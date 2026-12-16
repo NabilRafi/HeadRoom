@@ -9,6 +9,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+/* The time between two samples */
+#define MIN_PERIOD_MS 10
+#define MAX_PERIOD_MS 10000
+
 /* A list of process-name patterns as in the shell: "pipewire*" matches pipewire and pipewire-pulse.
  */
 typedef struct {

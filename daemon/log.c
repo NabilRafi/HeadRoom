@@ -11,14 +11,12 @@ char *log_json_escape(char *dst, size_t cap, const char *src)
     size_t used = 0;
     for (; *src != '\0'; src++) {
         unsigned char c = (unsigned char)*src;
-        char piece[8];
+        char piece[8] = {*src};
+        size_t len = 1;
         if (c == '"' || c == '\\')
-            snprintf(piece, sizeof(piece), "\\%c", c);
+            len = (size_t)snprintf(piece, sizeof(piece), "\\%c", c);
         else if (c < 0x20 || c > 0x7e)
-            snprintf(piece, sizeof(piece), "\\u%04x", c);
-        else
-            snprintf(piece, sizeof(piece), "%c", c);
-        size_t len = strlen(piece);
+            len = (size_t)snprintf(piece, sizeof(piece), "\\u%04x", c);
         if (used + len >= cap)
             break;
         memcpy(dst + used, piece, len);

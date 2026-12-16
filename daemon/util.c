@@ -2,6 +2,7 @@
 #include "util.h"
 
 #include <errno.h>
+#include <pthread.h>
 #include <stdlib.h>
 
 double now_s(clockid_t clk)
@@ -20,6 +21,12 @@ struct timespec time_add_ms(struct timespec t, int ms)
         t.tv_sec++;
     }
     return t;
+}
+
+void allow_cancel(bool yes)
+{
+    int before;
+    pthread_setcancelstate(yes ? PTHREAD_CANCEL_ENABLE : PTHREAD_CANCEL_DISABLE, &before);
 }
 
 void *grow(void *v, size_t *cap, size_t need, size_t item_size)
