@@ -2,9 +2,10 @@
 #
 #   make               daemon (build/headroomd), tools (build/<tool>) and tests
 #   make test          build and run the C unit tests (tests/test_*.c), fail if any fails
+#   make tsan          run what uses threads with ThreadSanitizer, which finds data races (Ch6)
 #   make format        clang-format all C sources in place
 #   make format-check  report sources that clang-format would change (changes nothing)
-#   make clean         remove build/
+#   make clean         remove build/ and build-tsan/
 #
 # tests/perf_*.c are measurements. They are built with the rest but run by hand.
 #
@@ -36,7 +37,7 @@ PERF_SRCS := $(wildcard tests/perf_*.c)
 PERFS     := $(PERF_SRCS:tests/%.c=$(BUILD)/tests/%)
 C_FILES   := $(wildcard include/*.h daemon/*.c daemon/*.h tools/*.c tests/*.c tests/*.h)
 
-.PHONY: all test clean format format-check
+.PHONY: all test tsan clean format format-check
 
 all: $(DAEMON) $(TOOLS) $(TESTS) $(PERFS)
 
@@ -63,6 +64,13 @@ test: $(TESTS)
 	if [ $$failed -eq 0 ]; then echo "make test: all $(words $(TESTS)) test program(s) passed"; \
 	else echo "make test: $$failed test program(s) FAILED"; exit 1; fi
 
+# Builds into build-tsan/. -O1 keeps the stacks in the reports readable. Random addresses are switched
+# off (setarch -R), because the ThreadSanitizer of gcc 13 cannot cope with as many random bits as
+# newer kernels use.
+tsan:
+	$(MAKE) BUILD=build-tsan OPT='-O1 -g -fsanitize=thread' LDFLAGS='-pthread -fsanitize=thread' all
+	setarch -R build-tsan/tests/test_ringbuf
+
 format:
 	@command -v clang-format >/dev/null || { echo "clang-format not found: run scripts/install_deps.sh"; exit 1; }
 	clang-format -i $(C_FILES)
@@ -72,6 +80,6 @@ format-check:
 	clang-format --dry-run --Werror $(C_FILES)
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) build-tsan
 
 -include $(wildcard $(BUILD)/*/*.d)

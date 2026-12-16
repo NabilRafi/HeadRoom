@@ -10,6 +10,8 @@
  */
 double now_s(clockid_t clk);
 
+struct timespec time_add_ms(struct timespec t, int ms);
+
 /*
  * Makes room for at least need items in the array v, which has room for *cap. Returns its new
  * address, or NULL if there is no memory; v is then still valid.

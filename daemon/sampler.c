@@ -300,23 +300,12 @@ void snapshot_free(snapshot_t *snap)
     *snap = (snapshot_t){0};
 }
 
-static struct timespec add_ms(struct timespec t, int ms)
-{
-    t.tv_sec += ms / 1000;
-    t.tv_nsec += (long)(ms % 1000) * 1000000L;
-    if (t.tv_nsec >= 1000000000L) {
-        t.tv_nsec -= 1000000000L;
-        t.tv_sec++;
-    }
-    return t;
-}
-
 int sampler_wait(struct timespec *deadline, int period_ms)
 {
-    struct timespec now, next = add_ms(*deadline, period_ms);
+    struct timespec now, next = time_add_ms(*deadline, period_ms);
     clock_gettime(CLOCK_MONOTONIC, &now);
     if (next.tv_sec < now.tv_sec || (next.tv_sec == now.tv_sec && next.tv_nsec <= now.tv_nsec))
-        next = add_ms(now, period_ms);
+        next = time_add_ms(now, period_ms);
     *deadline = next;
     return clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL);
 }
