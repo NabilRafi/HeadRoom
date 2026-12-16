@@ -24,7 +24,7 @@ BUILD := build
 # All daemon modules except main.c go into a static library shared by the daemon and the tests.
 LIB_SRCS  := $(filter-out daemon/main.c,$(wildcard daemon/*.c))
 LIB_OBJS  := $(LIB_SRCS:%.c=$(BUILD)/%.o)
-LIB       := $(BUILD)/libsp.a
+LIB       := $(BUILD)/libheadroom.a
 DAEMON    := $(BUILD)/headroomd
 TOOL_SRCS := $(wildcard tools/*.c)
 TOOLS     := $(TOOL_SRCS:tools/%.c=$(BUILD)/%)
