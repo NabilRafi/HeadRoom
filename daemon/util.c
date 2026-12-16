@@ -1,6 +1,7 @@
 /* daemon/util.c: see util.h. */
 #include "util.h"
 
+#include <errno.h>
 #include <stdlib.h>
 
 double now_s(clockid_t clk)
@@ -21,4 +22,15 @@ void *grow(void *v, size_t *cap, size_t need, size_t item_size)
     if (bigger != NULL)
         *cap = n;
     return bigger;
+}
+
+bool parse_int(const char *text, int min, int max, int *out)
+{
+    char *end;
+    errno = 0;
+    long v = strtol(text, &end, 10);
+    if (end == text || *end != '\0' || errno != 0 || v < min || v > max)
+        return false;
+    *out = (int)v;
+    return true;
 }

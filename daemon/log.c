@@ -1,6 +1,7 @@
 /* daemon/log.c: see log.h. */
 #include "log.h"
 
+#include <errno.h> /* program_invocation_short_name */
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -53,5 +54,5 @@ void log_info(const char *fmt, ...)
     va_start(args, fmt);
     vsnprintf(what, sizeof(what), fmt, args);
     va_end(args);
-    fprintf(stderr, "headroomd: %s\n", what);
+    fprintf(stderr, "%s: %s\n", program_invocation_short_name, what);
 }
