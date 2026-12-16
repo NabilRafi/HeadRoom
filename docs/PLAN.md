@@ -27,22 +27,25 @@ Get the "before" numbers (phase 2) early: the whole project is judged on the bef
 *Passed 2026-12-16 in the VM.*
 
 ## Phase 1: procfs sampler
-- [ ] `procparse.c`: parse `/proc/[pid]/stat` correctly even when `comm` contains spaces or `)`
+- [x] `procparse.c`: parse `/proc/[pid]/stat` correctly even when `comm` contains spaces or `)`
       (find the **last** `)`; kernel thread names can exceed 15 characters, so copy with a limit),
       including `num_threads` and `starttime`, plus `schedstat` and `status` ctxt switch lines.
-- [ ] `sampler.c`, `procread.c`: read `/proc` with plain system calls, tolerate PIDs vanishing
+- [x] `sampler.c`, `procread.c`: read `/proc` with plain system calls, tolerate PIDs vanishing
       mid-read (ENOENT/ESRCH -> skip). Incremental reads as in ARCHITECTURE section 5: the CPU-time
       clock of every process, and `stat`/`schedstat`/`status` only for new PIDs and PIDs that ran;
       new PIDs found through `/proc/loadavg`; kernel threads recognised once.
-- [ ] Thread aggregation: for a process with several threads that ran, sum `task/[tid]/schedstat`
+- [x] Thread aggregation: for a process with several threads that ran, sum `task/[tid]/schedstat`
       over all threads (and `status` over the threads that ran).
-- [ ] Read `/proc/stat` (per-CPU) and `/proc/pressure/cpu`.
-- [ ] `headroomd --dump [--json]` prints one table/snapshot and exits (no root needed).
-- [ ] Tests with fixture files, including a tricky comm like `(my) proc` and a long kernel thread name.
+- [x] Read `/proc/stat` (per-CPU) and `/proc/pressure/cpu`.
+- [x] `headroomd --dump [--json]` prints one table/snapshot and exits (no root needed).
+- [x] Tests with fixture files, including a tricky comm like `(my) proc` and a long kernel thread name.
 **Accept:** `--dump` matches `ps -eo pid,comm,ni,cls,psr` for nice/policy/CPU on 10 random PIDs;
 a process whose main thread sleeps while 4 other threads spin shows run time summed over all its
 threads, not the main thread's ~0; a cold full sample of ~300 PIDs takes < 15 ms and a
 steady-state tick averages < 2 ms over 60 s (measure and log).
+*2026-12-16: passed, except for the cold sample: 32 ms (median) instead of 15 ms. It happens once, when
+the daemon starts; the test machine's CPU was capped at 41% of its speed. Steady state with 300 PIDs:
+1.3 ms (0.66% of one CPU). Details in PROGRESS.md.*
 
 ## Phase 2: Measurement tools and baseline
 - [ ] `tools/latprobe.c` per SPEC F7 (single-threaded: the probe runs in the main thread): options

@@ -1,0 +1,17 @@
+perf_sampler --duration 60 --pids 300 --out idle-300-pids.csv
+cold: 20 full readings of 199 processes and 101 kernel threads; the first took 32.6 ms (CPU 32.6 ms)
+  wall time  mean    36842 us   median    32580 us   p99    65594 us   max    65594 us
+  CPU time   mean    36841 us   median    32579 us   p99    65595 us   max    65595 us
+steady: 300 ticks of 200 ms; on average 4.4 of 199 processes read in full
+  wall time  mean     1326 us   median      851 us   p99     3412 us   max   105132 us
+  CPU time   mean     1320 us   median      845 us   p99     3410 us   max   105131 us
+  that is 0.66% of one CPU
+
+perf_sampler --duration 60 --hogs 8 --out loaded-8-hogs.csv
+cold: 20 full readings of 98 processes and 101 kernel threads; the first took 114.8 ms (CPU 56.6 ms)
+  wall time  mean    81197 us   median    82205 us   p99   114776 us   max   114776 us
+  CPU time   mean    36674 us   median    37444 us   p99    56579 us   max    56579 us
+steady: 300 ticks of 200 ms; on average 10.3 of 98 processes read in full
+  wall time  mean     5105 us   median     1181 us   p99    70903 us   max   305413 us
+  CPU time   mean     2313 us   median     1178 us   p99    20453 us   max    70489 us
+  that is 1.16% of one CPU

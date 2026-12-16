@@ -141,3 +141,56 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
      It runs with lazy preemption and a 1000 Hz tick; both can affect wake-up latency, so
      `env.json` should record them. Open question for the user: update the docs or change kernel?
 - Next step: Phase 1 (procfs sampler).
+
+### 2026-12-16: Phase 1, procfs sampler
+- Done:
+  - `procparse.c`: parsers for `stat`, `schedstat`, `status`, `/proc/stat`, PSI and `loadavg`, tested
+    with files captured in the VM and with broken input.
+  - `procread.c`: reads one process with all its threads. `sampler.c`: decides every tick what is
+    worth reading and builds the snapshot. `sampler_wait()` keeps the period with
+    `clock_nanosleep(TIMER_ABSTIME)`.
+  - `headroomd --dump [--json]`: one snapshot of all processes, no root needed.
+  - Tests: 5 C programs (853 checks) and 5 pytest tests. They pass under ASan, UBSan and valgrind, also
+    while 10,000 processes start and exit. `tests/test_dump.py` compares nice, policy, CPU and CPU
+    time of every process with `ps`.
+  - `tests/perf_sampler.c` measures what a tick costs. `check_env.sh` now checks the clock source.
+  - The kernel question from Phase 0 is settled: the project targets kernel 6.6 or newer.
+- Not done / stubs: classifier, policy engine, threads and IPC stream (Phases 3 to 5); `latprobe` and
+  `stressgen` (Phase 2).
+- Numbers measured (CSV, environment and commit in `bench/results/phase1-sampler/`; CPU time of the
+  sampler, 60 s each, period 200 ms):
+
+  | Situation | Steady tick, mean | Steady tick, median | Share of one CPU (mean) | First full reading, median |
+  |---|---|---|---|---|
+  | desktop idle, 300 PIDs | 1.32 ms | 0.85 ms | 0.66% | 32 ms |
+  | 8 busy processes, 199 PIDs | 2.31 ms | 1.17 ms | 1.16% | 35 ms |
+
+  - Target met: steady state under 2 ms with about 300 PIDs.
+  - **Target missed: the first full reading takes 32 ms, not 15 ms.** It reads about 1000 files, and it
+    happens once, when the daemon starts.
+  - **To watch:** under load the mean is above the 1% limit for the whole daemon. 41 of the 300 ticks
+    cost more than 3 times the median and make up 51% of the time; the others average 1.32 ms.
+    Problem 3 explains why. Measure again with the complete daemon (Phase 5). If it is still too
+    much, read processes that keep doing the same only on every second tick.
+- Problems and fixes:
+  1. Reading the clock took 32 us, and the idle VM used more than a whole CPU of the Mac. At every
+     boot the kernel failed to calibrate the TSC and fell back to `acpi_pm`, which asks the
+     hypervisor for every reading. Fix: tell the kernel the TSC frequency in the boot options
+     (docs/BENCHMARKING.md, "Clock"). A reading now takes 0.06 us, and the idle VM uses 2 to 5% of a CPU.
+  2. Opening one file per process used up the whole budget: the first version cost 2.5 ms per tick with
+     300 PIDs (one-off measurement, no CSV). Fix, in three steps: ask the CPU-time clock of each
+     process whether it ran; find new processes through their PIDs instead of listing `/proc`; keep the
+     files of busy processes open.
+  3. Single ticks were charged up to 70 ms of CPU time for reading 13 processes. Check: 8 processes
+     repeated a fixed 0.3 ms calculation and timed each piece with their own CPU clock. 1% of the pieces
+     took over 1 ms longer, up to 32 ms, and that was 10 to 13% of all the CPU time charged (one-off, no
+     CSV). macOS takes the CPU away from the VM, and Linux cannot see it: "steal" in `/proc/stat` stays 0.
+     No fix inside the VM. Consequence for Phase 2: medians over several alternating runs, never one mean.
+  4. The Mac runs at 41% of its speed (`CPU_Speed_Limit`, constant in every reading), probably
+     because its battery has failed. Both modes suffer equally, but every cost above is larger than on a
+     healthy machine.
+  5. The measuring tool itself was unfair at first: its busy processes made a system call in every
+     loop, which slowed down all system calls, including the sampler's. They only compute now.
+  6. A PID can get a new owner between two ticks. A process is identified by (pid, starttime), and a file
+     that stays open fails with ESRCH once its process has exited.
+- Next step: Phase 2 (latprobe, stressgen, first benchmark, baseline).
