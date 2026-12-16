@@ -324,6 +324,8 @@ static bool read_counters(reader_t *r, proc_rec_t *p, pid_t pid, proc_sample_t *
     bool ran = p->n_threads == 0 || now->cpu_ns != p->full_cpu_ns;
     if (ran && !read_threads(r, p, pid, now->num_threads, keep))
         return false;
+    if (ran)
+        p->quiet = 0;
     sum_threads(p, now);
     now->detailed = true;
     p->full_cpu_ns = now->cpu_ns;
@@ -385,6 +387,7 @@ void procread_skip(reader_t *r, proc_rec_t *p)
     if (p->streak > KEEP_OPEN_AFTER)
         close_files(r, p);
     p->streak = 0;
+    p->quiet++;
 }
 
 void procread_forget(reader_t *r, proc_rec_t *p)

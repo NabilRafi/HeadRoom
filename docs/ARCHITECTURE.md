@@ -213,15 +213,16 @@ group and the state file.
 
 Sampling cost (keeps a tick under 2 ms): opening a file costs several times more than one plain
 system call. `sampler.c` therefore decides what is worth reading, and `procread.c` reads it:
-- **Who ran?** Every tick reads the CPU-time clock of every known process (`clock_gettime`, one call
-  each; the clock also covers threads that have exited).
+- **Who ran?** The CPU-time clock of every known process tells (`clock_gettime`, one call each; the clock
+  also covers threads that have exited).
 - **Full readings** (`stat`, `schedstat`, `status`) only for new processes, for processes that used
   at least 1% of a CPU since their last one, and for every process once in 10 s (spread over the
   ticks), which catches outside changes such as `renice`. In between, a sample repeats the last full
   reading with `detailed = false`, and the classifier skips it.
-- **Steady processes**: after 10 full readings in a row a process is read on every second tick. What it
-  does rarely changes, so this halves the cost of a busy system. A class change then takes up to 1.2 s
-  instead of 0.6 s.
+- **Steady processes** rest on every second tick: a process that has been busy for 10 ticks is then not
+  read, and one that has slept for 10 ticks is not even asked whether it ran. What they do rarely
+  changes, so this halves the cost. A process that wakes up is noticed one tick later, and a class
+  change takes up to 1.2 s instead of 0.6 s.
 - **The load of the CPUs** (`/proc/stat`, PSI) is only read for `--dump` and once a second for the GUI.
   The kernel goes through the counters of all interrupts to write `/proc/stat`, which makes it the most
   expensive file of all.

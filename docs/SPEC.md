@@ -36,13 +36,13 @@ If a target is missed, report the real number and explain why in the report.
     that used CPU since the last sample, the sampler reads `/proc/[pid]/task/[tid]/schedstat` for
     every thread (and `status` for the threads that ran) and sums them.
   - **Cost.** The overhead target (under 1% of one core) leaves **2 ms of daemon work per 200 ms
-    tick**, which opening even one file per process would use up. So each tick asks the CPU-time
+    tick**, which opening even one file per process would use up. So the sampler asks the CPU-time
     clock of every known process how long it has run (one `clock_gettime` on the clock from
     `clock_getcpuclockid`), and reads `stat`, `schedstat` and `status` only for new processes, for
     those that used at least 1% of a CPU since their last full reading, and for every process at
-    least once in 10 s. A process that has been busy for 10 ticks in a row is read on every second tick
-    from then on. New processes are found by their PIDs: the kernel hands them out in
-    increasing order, and `/proc/loadavg` shows the last one, so `/proc` is listed only once in
+    least once in 10 s. A process that has been busy or asleep for 10 ticks in a row is looked at only
+    on every second tick from then on. New processes are found by their PIDs: the kernel hands them
+    out in increasing order, and `/proc/loadavg` shows the last one, so `/proc` is listed only once in
     10 s. Kernel threads are recognised once and not read again.
   - **Identity.** A process is identified by (pid, starttime), never by pid alone, so a recycled
     PID is never mistaken for the process the daemon changed.

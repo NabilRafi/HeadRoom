@@ -33,6 +33,7 @@ static struct {
     pid_t pid;
     unsigned long long ns;
 } clocks[16];
+static int clock_readings;
 
 static void set_clock(pid_t pid, unsigned long long ns)
 {
@@ -55,6 +56,7 @@ static void drop_clock(pid_t pid)
 static int fake_cpu_time(pid_t pid, clockid_t *clk, unsigned long long *ns)
 {
     (void)clk;
+    clock_readings++;
     for (size_t i = 0; i < sizeof(clocks) / sizeof(clocks[0]); i++)
         if (clocks[i].pid == pid) {
             *ns = clocks[i].ns;
@@ -501,6 +503,41 @@ static void test_steady_process(void)
 }
 
 /* Only users want to see the load of the CPUs, so it is read when they do. */
+static void test_sleeping_process(void)
+{
+    snapshot_t snap = {0};
+    sampler_t *s = begin();
+    put_process(101, 500);
+    set_clock(101, 10 * MS);
+    for (int i = 0; i < 20; i++)
+        CHECK(sampler_sample(s, &snap) == 0);
+    clock_readings = 0;
+    for (int i = 0; i < 20; i++)
+        CHECK(sampler_sample(s, &snap) == 0 && snap.n_procs == 1);
+    CHECK(clock_readings == 10); /* now it is only asked on every second tick */
+
+    set_clock(101, 60 * MS); /* it wakes up: two ticks are enough to notice that ... */
+    bool noticed = false;
+    for (int i = 0; i < 2; i++) {
+        CHECK(sampler_sample(s, &snap) == 0);
+        noticed = noticed || find(&snap, 101)->detailed;
+    }
+    CHECK(noticed);
+    for (int i = 0; i < 5; i++) { /* ... and from then on every tick counts again */
+        set_clock(101, (70 + 10ULL * (unsigned)i) * MS);
+        CHECK(sampler_sample(s, &snap) == 0 && find(&snap, 101)->detailed);
+    }
+
+    for (int i = 0; i < 20; i++)
+        CHECK(sampler_sample(s, &snap) == 0);
+    drop_clock(101); /* it exits in its sleep */
+    char path[128];
+    snprintf(path, sizeof(path), "%s/101", root);
+    remove_tree(path);
+    CHECK(sampler_sample(s, &snap) == 0 && sampler_sample(s, &snap) == 0 && snap.n_procs == 0);
+    end(s, &snap);
+}
+
 static void test_load_on_request(void)
 {
     snapshot_t snap = {0};
@@ -727,6 +764,7 @@ int main(void)
     test_pid_counter_starts_again();
     test_files_of_busy_processes_stay_open();
     test_steady_process();
+    test_sleeping_process();
     test_load_on_request();
     test_other_period();
     test_limit_on_open_files();

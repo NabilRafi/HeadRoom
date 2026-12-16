@@ -43,6 +43,7 @@ typedef struct {
     clockid_t clk;                  /* its CPU-time clock */
     unsigned long long full_cpu_ns; /* CPU time at the last full reading */
     unsigned streak;                /* full readings since it was last skipped */
+    unsigned quiet;                 /* how often it was skipped since it last ran */
     int stat_fd;                    /* -1: not open */
     thread_rec_t *threads;
     size_t n_threads;
@@ -93,7 +94,7 @@ bool procread_used_cpu(reader_t *r, proc_rec_t *p, unsigned long long min_ns);
  */
 bool procread_full(reader_t *r, proc_rec_t *p, pid_t pid);
 
-/* The process is not read in this tick: closes its files. */
+/* The process has hardly run and is not read in this tick: closes its files. */
 void procread_skip(reader_t *r, proc_rec_t *p);
 
 /* Frees what *p holds and makes it empty. */

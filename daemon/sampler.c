@@ -24,7 +24,7 @@
 
 #define FULL_READ_EVERY_MS 10000 /* notices outside changes, such as renice */
 #define MAX_PROBES 200           /* more new PIDs than this: listing /proc is cheaper */
-#define STEADY_AFTER 10          /* full readings in a row; then every second tick will do */
+#define STEADY_AFTER 10          /* ticks of the same behaviour; then every second one will do */
 
 typedef struct {
     proc_rec_t *v;
@@ -100,10 +100,13 @@ static unsigned long own_tick(const sampler_t *s, const proc_rec_t *p)
     return s->tick + (unsigned long)p->s.pid;
 }
 
-/* A process that has been busy for a while takes a rest from being read on every second tick. */
+/*
+ * A process that has been busy or asleep for a while will mostly go on like that. From then on it
+ * gets a rest on every second tick: a busy one is not read, a sleeping one is not even asked.
+ */
 static bool rests(const sampler_t *s, const proc_rec_t *p)
 {
-    return p->streak > STEADY_AFTER && own_tick(s, p) % 2 == 1;
+    return (p->streak > STEADY_AFTER || p->quiet > STEADY_AFTER) && own_tick(s, p) % 2 == 1;
 }
 
 /* Is a full reading of a process that we know due? Also true if it has exited. */
@@ -113,8 +116,11 @@ static bool is_due(sampler_t *s, proc_rec_t *p)
         return true;
     if (p->kthread)
         return false;
-    return own_tick(s, p) % s->full_every == 0 ||
-           procread_used_cpu(&s->r, p, rests(s, p) ? ULLONG_MAX : s->min_cpu_ns);
+    if (own_tick(s, p) % s->full_every == 0)
+        return true;
+    if (!rests(s, p))
+        return procread_used_cpu(&s->r, p, s->min_cpu_ns);
+    return p->quiet == 0 && procread_used_cpu(&s->r, p, ULLONG_MAX); /* true if it has exited */
 }
 
 /*

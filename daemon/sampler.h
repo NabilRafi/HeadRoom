@@ -6,9 +6,9 @@
  * the sampler first asks each process's CPU-time clock how long the process has run (one system
  * call) and opens the files only for processes that are new, that used at least 1% of a CPU since
  * their last full reading, or that have not been read for 10 seconds. A process that has been busy
- * for 10 ticks will mostly go on like that, so from then on it is read on every second tick. It
- * does not even list /proc on every tick: the kernel tells which PID it handed out last, and that
- * shows what is new.
+ * or asleep for 10 ticks will mostly go on like that, so from then on every second tick is enough.
+ * The sampler does not even list /proc on every tick: the kernel tells which PID it handed out
+ * last, and that shows what is new.
  *
  * Ch4 (threads): the kernel schedules threads, and the per-process files schedstat and status cover
  * only the main thread, so the counters of a multithreaded process are summed over all its threads.
