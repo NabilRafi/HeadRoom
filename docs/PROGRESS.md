@@ -194,3 +194,47 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
   6. A PID can get a new owner between two ticks. A process is identified by (pid, starttime), and a file
      that stays open fails with ESRCH once its process has exited.
 - Next step: Phase 2 (latprobe, stressgen, first benchmark, baseline).
+
+### 2026-12-16: Phase 2, measurement tools and baseline
+- Done:
+  - `latprobe`: a frame every 5 ms with 0.5 ms of work. For each frame it writes the lateness, the time in
+    the run queue and the response time to a CSV. Every planned frame counts, also those that were due
+    while an earlier one was late.
+  - `stressgen`: CPU-bound or mixed load with `fork`, `execve`, `pipe`, `dup2` and `waitpid`; the same work
+    on every run (fixed seed, checksums compared).
+  - `bench/run_bench.py`: runs the scenarios of `bench/scenarios.yaml`, changes the mode after every run,
+    keeps every raw CSV and writes `summary.json` and `env.json`.
+  - 16 pytest tests for the three. ASan and valgrind are clean.
+- Not done / stubs: the mode `optimized` and the ablations need the policy engine (Phases 4 to 6).
+- Numbers measured (`bench/results/phase2-baseline/`, commit 328512c, 3 runs of 30 s per mode, medians;
+  p99 with the smallest and the largest run):
+
+  | Scenario | Mode | Lateness p50 | p95 | p99 | Run-queue wait p99 | Late frames | Throughput |
+  |---|---|---|---|---|---|---|---|
+  | idle | default | 1.5 ms | 2.2 ms | 6.0 ms (3.0 to 7.0) | 0.18 ms | 1.1% | |
+  | idle | floor | 1.5 ms | 2.5 ms | 2.9 ms (2.5 to 3.1) | 0.10 ms | 0.4% | |
+  | loaded | default | 4.0 ms | 17.2 ms | **43.1 ms** (26.7 to 61.3) | 12.20 ms | 41.0% | 3312 units/s |
+  | loaded | floor | 3.0 ms | 9.6 ms | 17.0 ms (15.7 to 107.2) | 0.16 ms | 29.8% | 3230 units/s |
+  | loaded-spare | default | 1.6 ms | 9.8 ms | 17.0 ms (14.1 to 43.2) | 10.04 ms | 13.2% | 2484 units/s |
+  | loaded-spare | floor | 1.0 ms | 5.7 ms | 11.3 ms (10.4 to 28.1) | 0.12 ms | 6.3% | 2405 units/s |
+
+  - Accepted: under load the probe is 7 times as late as on the idle system. That is the problem to solve.
+  - **What can be won:** in the mode `floor` no scheduler can do better, and 17 ms are left of 43 ms. So at
+    most 61% of the p99 lateness can go away on this machine; the target is 50%. The rest comes from late
+    timers and from macOS, which takes the CPU away.
+  - These numbers are not for the report: the Mac was not quiet (browser, chat and music open). The official
+    runs come in Phase 6.
+- Problems and fixes:
+  1. `latprobe` fell 3.6 s behind under load. When it was late, it still asked for a sleep until a time in
+     the past, and in this VM such a call costs 1 to 3 ms. It only sleeps now if the time is still to come.
+  2. Single runs differ by a factor of 2 and more (p99 of `loaded`: 27 to 61 ms) because of the host.
+     So: medians, alternating modes, and the reference mode `floor`, which shows what is left for a
+     scheduler to improve.
+  3. The first baseline was thrown away: something was compiled on the Mac while it ran. Nothing else runs on
+     the host during a measurement now.
+  4. The workers showed up as `exe` in the process list, because they were started through
+     `/proc/self/exe`. They are started by their real path now.
+- Decided before the optimizer existed, so that it cannot be tuned to look good (docs/BENCHMARKING.md):
+  headline = p99 lateness in `loaded`; the run-queue wait as second metric, because it is the part that the
+  scheduler decides; `loaded-spare`, always shown next to `loaded`; the mode `floor`.
+- Next step: Phase 3 (classifier and foreground detection).

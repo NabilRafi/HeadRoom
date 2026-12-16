@@ -48,16 +48,17 @@ the daemon starts; the test machine's CPU was capped at 41% of its speed. Steady
 1.3 ms (0.66% of one CPU). Details in PROGRESS.md.*
 
 ## Phase 2: Measurement tools and baseline
-- [ ] `tools/latprobe.c` per SPEC F7 (single-threaded: the probe runs in the main thread): options
+- [x] `tools/latprobe.c` per SPEC F7 (single-threaded: the probe runs in the main thread): options
       `--period-us 5000 --work-us 500 --duration 60 --out file.csv`; prints p50/p95/p99/max
       lateness on exit; uses `mlockall` optional flag off by default.
-- [ ] `tools/stressgen.c`: `--workers N --duration S --kind cpu|mixed --seed K`; `fork`+`execve`
+- [x] `tools/stressgen.c`: `--workers N --duration S --kind cpu|mixed --seed K`; `fork`+`execve`
       of itself in worker mode, results back via `pipe`, `waitpid` for all; prints total work units.
-- [ ] `bench/run_bench.py` first version: scenario "idle" and "loaded" (workers = 2 x CPUs),
+- [x] `bench/run_bench.py` first version: scenario "idle" and "loaded" (workers = 2 x CPUs),
       optimizer not involved yet. Writes CSV + `summary.json`.
-- [ ] Record baseline numbers in PROGRESS.md.
+- [x] Record baseline numbers in PROGRESS.md.
 **Accept:** loaded p99 latency is clearly worse than idle p99 (this is the problem we solve). If it
 is not, increase load or reduce probe period until it is, and document the chosen scenario.
+*Passed 2026-12-16: p99 43.1 ms loaded against 6.0 ms idle (medians of 3 runs).*
 
 ## Phase 3: Classifier and foreground detection
 - [ ] `classifier.c`: features, EMA, rules, first label and hysteresis exactly as ARCHITECTURE
