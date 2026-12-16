@@ -86,6 +86,19 @@ static bool read_thread_file(reader_t *r, pid_t pid, pid_t tid, const char *name
     return ok;
 }
 
+bool procread_stat(pid_t pid, proc_sample_t *out)
+{
+    char path[32], text[1024];
+    snprintf(path, sizeof(path), "/proc/%d/stat", (int)pid);
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return false;
+    ssize_t n = read(fd, text, sizeof(text) - 1);
+    close(fd);
+    text[n > 0 ? n : 0] = '\0';
+    return procparse_stat(text, out) == 0;
+}
+
 DIR *procread_list(reader_t *r, const char *path)
 {
     int fd = openat(r->proc_fd, path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);

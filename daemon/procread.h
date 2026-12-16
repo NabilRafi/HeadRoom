@@ -72,6 +72,9 @@ void procread_done(reader_t *r);
 /* Reads an open file from its start into r->buf. Returns false with errno set. */
 bool procread_text(reader_t *r, int fd);
 
+/* Reads only /proc/[pid]/stat, without a reader. Returns false if the process is gone. */
+bool procread_stat(pid_t pid, proc_sample_t *out);
+
 /* Opens a directory below /proc for procread_next_id(). Returns NULL (logged) if that fails. */
 DIR *procread_list(reader_t *r, const char *path);
 
