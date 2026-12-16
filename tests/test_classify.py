@@ -119,3 +119,24 @@ def test_foreground_option(start):
     assert (procs[workers[0]]["cls"], procs[workers[0]]["fg"]) == ("INTERACTIVE", True)
     assert (procs[workers[1]]["cls"], procs[workers[1]]["fg"]) == ("BATCH", False)
     assert procs[os.getppid()]["denied"]  # what started the daemon is protected
+
+
+@pytest.mark.parametrize("name", ["SIGINT", "SIGQUIT", "SIGTERM", "SIGHUP"])
+def test_cleans_up_on_signals(start, name):
+    daemon = start("headroomd", "--dry-run", stderr=subprocess.PIPE)
+    daemon.stderr.readline()  # it says hello
+    daemon.send_signal(signal.Signals[name])
+    _, log = daemon.communicate(timeout=5)
+    assert daemon.returncode == 0 and "ran for" in log
+
+
+def test_goes_on_if_nobody_reads_the_log(start):
+    read_end, write_end = os.pipe()
+    daemon = start("headroomd", "--dry-run", "--verbose", stderr=write_end)
+    os.close(write_end)
+    os.close(read_end)
+    start_load(start)  # gives it something to write
+    time.sleep(1.5)
+    assert daemon.poll() is None
+    daemon.terminate()
+    assert daemon.wait(timeout=5) == 0

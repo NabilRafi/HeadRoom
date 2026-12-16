@@ -25,6 +25,8 @@ struct proctable {
     node_t **all;
     size_t n, cap;
     unsigned long tick;
+    proc_forget_fn on_forget;
+    void *context; /* for on_forget */
 };
 
 /* PIDs are handed out one after the other, so their low bits spread them evenly. */
@@ -41,14 +43,27 @@ proctable_t *proctable_new(void)
     return t;
 }
 
+static void free_node(const proctable_t *t, node_t *node)
+{
+    if (t->on_forget != NULL)
+        t->on_forget(&node->s, t->context);
+    free(node);
+}
+
 void proctable_free(proctable_t *t)
 {
     if (t == NULL)
         return;
     for (size_t i = 0; i < t->n; i++)
-        free(t->all[i]);
+        free_node(t, t->all[i]);
     free(t->all);
     free(t);
+}
+
+void proctable_on_forget(proctable_t *t, proc_forget_fn fn, void *context)
+{
+    t->on_forget = fn;
+    t->context = context;
 }
 
 static node_t *add_node(proctable_t *t, pid_t pid, unsigned long long starttime)
@@ -98,7 +113,7 @@ static void remove_node(proctable_t *t, node_t *node)
     while (*link != node)
         link = &(*link)->next;
     *link = node->next;
-    free(node);
+    free_node(t, node);
 }
 
 void proctable_begin(proctable_t *t)

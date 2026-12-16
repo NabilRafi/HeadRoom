@@ -28,6 +28,9 @@ static void test_file_agrees_with_the_defaults(void)
     CHECK(a.idle_cpu_pct == b.idle_cpu_pct && a.idle_after_s == b.idle_after_s);
     CHECK(a.confirm_samples == b.confirm_samples);
     CHECK(a.spawner_credits == b.spawner_credits && a.spawner_window_s == b.spawner_window_s);
+    CHECK(a.fg_nice == b.fg_nice && a.batch_nice == b.batch_nice);
+    CHECK(a.batch_policy == b.batch_policy && a.batch_weight == b.batch_weight);
+    CHECK(a.reserve_core == b.reserve_core);
     CHECK(a.deny.n > 20 && same_list(&a.deny, &b.deny));
     CHECK(a.spawner_never.n > 5 && same_list(&a.spawner_never, &b.spawner_never));
     config_free(&a);

@@ -32,6 +32,12 @@ typedef struct {
     int spawner_credits;
     double spawner_window_s;
 
+    /* What the classes get (SPEC F4) */
+    int fg_nice, batch_nice; /* added to the nice value that a process has itself */
+    int batch_policy;        /* 1: SCHED_BATCH */
+    int batch_weight;        /* cpu.weight of the cgroup for batch jobs */
+    int reserve_core;        /* 1: batch jobs stay off the CPU of the foreground app */
+
     name_list_t deny, spawner_never;
 } config_t;
 

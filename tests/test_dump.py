@@ -141,7 +141,7 @@ def test_table_and_exit_codes():
     lines = table.stdout.splitlines()
     assert lines[1].split()[:8] == ["PID", "COMM", "S", "NI", "POLICY", "CPU", "THR", "CLASS"]
     assert any(line.split()[:2] == ["1", "systemd"] for line in lines)
-    for wrong in ([], ["--nonsense"], ["--dump", "extra"], ["--dump", "--dry-run"],
+    for wrong in (["--nonsense"], ["extra"], ["--dump", "--dry-run"], ["--restore", "--dry-run"],
                   ["--dump", "--fg", "x"], ["--dump", "--period-ms", "1"]):
-        result = subprocess.run([HEADROOMD, *wrong], capture_output=True, text=True)
+        result = subprocess.run([HEADROOMD, *wrong], capture_output=True, text=True, timeout=10)
         assert result.returncode == 2 and "usage" in result.stderr and result.stdout == ""

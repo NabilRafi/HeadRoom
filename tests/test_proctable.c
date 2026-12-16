@@ -46,6 +46,29 @@ static void test_recycled_pid(void)
     proctable_free(t);
 }
 
+static void add_pid(proc_state_t *st, void *sum)
+{
+    *(int *)sum += st->last.pid;
+}
+
+static void test_says_who_is_forgotten(void)
+{
+    proctable_t *t = proctable_new();
+    bool is_new;
+    int forgotten = 0; /* sum of the PIDs */
+    proctable_on_forget(t, add_pid, &forgotten);
+    proctable_begin(t);
+    proctable_see(t, 1, 5, &is_new);
+    proctable_see(t, 20, 5, &is_new);
+    proctable_end(t);
+    proctable_begin(t);
+    proctable_see(t, 1, 5, &is_new);
+    proctable_end(t);
+    CHECK(forgotten == 20);
+    proctable_free(t);
+    CHECK(forgotten == 21);
+}
+
 static void test_many(void)
 {
     proctable_t *t = proctable_new();
@@ -72,6 +95,7 @@ int main(void)
 {
     test_remembers_and_forgets();
     test_recycled_pid();
+    test_says_who_is_forgotten();
     test_many();
     return test_summary("test_proctable");
 }

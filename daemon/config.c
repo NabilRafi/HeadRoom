@@ -77,6 +77,11 @@ bool config_defaults(config_t *cfg)
         .confirm_samples = 3,
         .spawner_credits = 3,
         .spawner_window_s = 5,
+        .fg_nice = -5,
+        .batch_nice = 10,
+        .batch_policy = 1,
+        .batch_weight = 10,
+        .reserve_core = 0,
     };
     if (add_names(&cfg->deny, default_deny) &&
         add_names(&cfg->spawner_never, default_spawner_never))
@@ -171,6 +176,11 @@ bool config_read(config_t *cfg, const char *path)
         {.key = "confirm_samples", .whole = &cfg->confirm_samples, .min = 1, .max = 100},
         {.key = "spawner_credits", .whole = &cfg->spawner_credits, .min = 1, .max = 8},
         {.key = "spawner_window_s", .number = &cfg->spawner_window_s, .min = 0.1, .max = 3600},
+        {.key = "fg_nice", .whole = &cfg->fg_nice, .min = -19, .max = 0},
+        {.key = "batch_nice", .whole = &cfg->batch_nice, .min = 0, .max = 19},
+        {.key = "batch_policy", .whole = &cfg->batch_policy, .min = 0, .max = 1},
+        {.key = "batch_weight", .whole = &cfg->batch_weight, .min = 1, .max = 100},
+        {.key = "reserve_core", .whole = &cfg->reserve_core, .min = 0, .max = 1},
         {.key = "deny", .names = &cfg->deny},
         {.key = "spawner_never", .names = &cfg->spawner_never},
     };

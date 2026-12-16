@@ -17,6 +17,13 @@ proctable_t *proctable_new(void);
 void proctable_free(proctable_t *t);
 
 /*
+ * fn is called with every state that is about to be forgotten, for example to free what belongs to
+ * it. It must not use the table. fn = NULL ends that.
+ */
+typedef void (*proc_forget_fn)(proc_state_t *st, void *context);
+void proctable_on_forget(proctable_t *t, proc_forget_fn fn, void *context);
+
+/*
  * One tick: proctable_begin(), then proctable_see() for every process there is, then
  * proctable_end(), which forgets the processes that were not seen.
  */
