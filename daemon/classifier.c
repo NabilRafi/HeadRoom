@@ -41,6 +41,25 @@ static double grown(unsigned long long now, unsigned long long before)
 }
 
 /*
+ * Ch5: a CPU burst lasts until the process gives up the CPU by itself, to wait for something. If it
+ * has not done that since the last reading, the burst goes on and gets longer. That matters for a
+ * job that gets little CPU time because the daemon has demoted it: its bursts are still long.
+ * Everything above one period is simply long, so the burst ends there.
+ */
+static void update_burst(const config_t *cfg, proc_state_t *st, double run_ms, double vol)
+{
+    st->burst_ms += run_ms;
+    if (st->burst_ms > cfg->period_ms)
+        st->burst_ms = cfg->period_ms;
+    double t = st->burst_ms / (vol > 1 ? vol : 1);
+    /* The exponential average tau(n+1) = a*t(n) + (1-a)*tau(n), starting at the first burst. */
+    st->tau_burst_ms =
+        st->tau_burst_ms > 0 ? cfg->alpha * t + (1 - cfg->alpha) * st->tau_burst_ms : t;
+    if (vol > 0)
+        st->burst_ms = 0;
+}
+
+/*
  * What has the process done in the last dt seconds? st->last holds the counters from before that
  * time. Returns false if it has not run at all.
  */
@@ -54,13 +73,8 @@ static bool measure(const config_t *cfg, proc_state_t *st, const proc_sample_t *
     st->cpu_share = run_ms / 1e3 / dt;
     st->run_share = (run_ms + wait_ms) / 1e3 / dt; /* demand: the CPU time it got or wanted */
     st->vol_ratio = vol + nonvol > 0 ? vol / (vol + nonvol) : 0;
-    if (run_ms > 0) {
-        /* Ch5: exponential average tau(n+1) = a*t(n) + (1-a)*tau(n), starting at the first burst */
-        double burst_ms = run_ms / (vol > 1 ? vol : 1);
-        st->tau_burst_ms = st->tau_burst_ms > 0
-                               ? cfg->alpha * burst_ms + (1 - cfg->alpha) * st->tau_burst_ms
-                               : burst_ms;
-    }
+    if (run_ms > 0)
+        update_burst(cfg, st, run_ms, vol);
     /* Ch3 (process states): D is a wait that cannot be interrupted, mostly for a disk. */
     st->d_hist = (st->d_hist << 1 | (now->state == 'D')) & ((1U << D_SAMPLES) - 1);
     st->d_state_share = (double)__builtin_popcount(st->d_hist) / D_SAMPLES;
@@ -72,9 +86,11 @@ static bool is_idle(const config_t *cfg, const proc_state_t *st)
     return st->idle_ticks * (double)cfg->period_ms >= cfg->idle_after_s * 1e3;
 }
 
-static void count_idle_tick(const config_t *cfg, proc_state_t *st)
+/* A process that is ready to run (R) is not idle, however little CPU time it gets. */
+static void count_idle_tick(const config_t *cfg, proc_state_t *st, char state)
 {
-    st->idle_ticks = st->cpu_share * 100 < cfg->idle_cpu_pct ? st->idle_ticks + 1 : 0;
+    bool idle = st->cpu_share * 100 < cfg->idle_cpu_pct && state != 'R';
+    st->idle_ticks = idle ? st->idle_ticks + 1 : 0;
 }
 
 /* The class that the latest features speak for, or UNKNOWN if they say nothing. */
@@ -90,8 +106,9 @@ static hr_class_t candidate(const config_t *cfg, const proc_state_t *st, bool ra
     if (st->run_share * 100 > cfg->batch_runnable_pct && long_bursts &&
         st->vol_ratio < cfg->batch_max_vol_ratio)
         return HR_CLASS_BATCH;
-    /* Just born, and still in its first CPU burst: too early to tell how long that will be. */
-    if (st->young && st->vol_ratio == 0 && !long_bursts)
+    /* Still in the first CPU burst that we see, e.g. just born: too early to tell how long it gets.
+     */
+    if (st->cls == HR_CLASS_UNKNOWN && st->vol_ratio == 0 && !long_bursts)
         return HR_CLASS_UNKNOWN;
     return HR_CLASS_INTERACTIVE;
 }
@@ -132,7 +149,7 @@ static void digest(classifier_t *c, proc_state_t *st, const proc_sample_t *now, 
         if (dt <= 0)
             return;
         bool ran = measure(c->cfg, st, now, dt);
-        count_idle_tick(c->cfg, st);
+        count_idle_tick(c->cfg, st, now->state);
         decide(c->cfg, st, candidate(c->cfg, st, ran));
     }
     st->last = *now;
@@ -144,7 +161,7 @@ static void digest_quiet(classifier_t *c, proc_state_t *st, const proc_sample_t 
     double dt = t - st->last.t;
     st->cpu_share = dt > 0 ? grown(now->cpu_ns, st->last.cpu_ns) / 1e9 / dt : 0;
     st->run_share = st->cpu_share;
-    count_idle_tick(c->cfg, st);
+    count_idle_tick(c->cfg, st, now->state);
     if (is_idle(c->cfg, st))
         decide(c->cfg, st, HR_CLASS_IDLE);
 }
@@ -202,15 +219,16 @@ static void add_credit(const config_t *cfg, proc_state_t *st, double t)
     const int size = sizeof(st->credit_t) / sizeof(st->credit_t[0]);
     st->credit_t[st->n_credits % size] = t;
     st->n_credits++;
+    st->job_t = t;
     if (st->n_credits >= cfg->spawner_credits &&
         t - st->credit_t[(st->n_credits - cfg->spawner_credits) % size] <= cfg->spawner_window_s)
         st->spawner = true;
 }
 
+/* A spawner stays one as long as its jobs run, even if each of them takes a minute. */
 static void expire_spawner(const config_t *cfg, proc_state_t *st, double t)
 {
-    const int size = sizeof(st->credit_t) / sizeof(st->credit_t[0]);
-    if (st->spawner && t - st->credit_t[(st->n_credits - 1) % size] > cfg->spawner_window_s)
+    if (st->spawner && t - st->job_t > cfg->spawner_window_s)
         st->spawner = false;
 }
 
@@ -222,16 +240,22 @@ static void expire_spawner(const config_t *cfg, proc_state_t *st, double t)
  * That includes the processes in between. gcc, which make starts and which starts the compiler,
  * looks interactive because it only waits. At normal priority, it would pass that on.
  */
-static bool is_started_by_spawner(classifier_t *c, const proc_state_t *st)
+static void find_spawner(classifier_t *c, proc_state_t *st, double t)
 {
-    for (int i = 0; st != NULL && i < MAX_ANCESTORS; i++) {
-        if (st->denied || is_shell(c, st))
-            return false;
-        st = parent_of(c, st);
-        if (st != NULL && st->spawner)
-            return true;
+    const proc_state_t *child = st;
+    st->of_spawner = false;
+    for (int i = 0; i < MAX_ANCESTORS && !child->denied && !is_shell(c, child); i++) {
+        proc_state_t *parent = parent_of(c, child);
+        if (parent == NULL)
+            return;
+        if (parent->spawner) {
+            st->of_spawner = true;
+            if (st->cls != HR_CLASS_BATCH)
+                return;
+            parent->job_t = t; /* one of its jobs is still at work */
+        }
+        child = parent;
     }
-    return false;
 }
 
 static void credit_ancestors(classifier_t *c, const proc_state_t *child, double t)
@@ -253,6 +277,7 @@ static bool update_process(classifier_t *c, const snapshot_t *snap, const proc_s
     if (st == NULL)
         return false;
     st->changed = false;
+    st->fresh = is_new;
     /* The time stamp tells whether the sample contains a full reading that is new to us. The flag
      * now->detailed does not: the snapshot it was set in may have been dropped (Ch6, ringbuf.h). */
     if (is_new || now->t > st->last.t) {
@@ -292,7 +317,7 @@ bool classifier_tick(classifier_t *c, const snapshot_t *snap, pid_t fg_pid)
         st->young = false; /* it has its first class now */
     }
     for (size_t pos = 0; (st = proctable_next(c->table, &pos)) != NULL;)
-        st->of_spawner = is_started_by_spawner(c, st);
+        find_spawner(c, st, snap->t_mono);
     return ok;
 }
 

@@ -119,6 +119,45 @@ static void test_hog_on_a_shared_cpu_is_batch(void)
     end();
 }
 
+/*
+ * The daemon has demoted a job, so it only gets 4% of a CPU. Its bursts must not look short now, or
+ * it would be restored, demoted again, and so on.
+ */
+static void test_starved_job_stays_batch(void)
+{
+    begin();
+    proc_sample_t *hog = born(101, 1, "encoder", 100);
+    hog->state = 'R';
+    tick(0);
+    does(hog, 8, 120, 0, 3);
+    tick(0);
+    does(hog, 8, 180, 0, 3);
+    tick(0);
+    does(hog, 8, 180, 0, 3);
+    tick(0);
+    CHECK(class_of(101) == HR_CLASS_BATCH); /* the burst goes on: 8, 16, 24 ms, ... */
+    for (int i = 0; i < 100; i++) {
+        does(hog, 8, 190, 0, 3);
+        tick(0);
+        CHECK(class_of(101) == HR_CLASS_BATCH && !state(101)->changed);
+    }
+    CHECK(state(101)->tau_burst_ms > 190 &&
+          state(101)->tau_burst_ms <= 200); /* one period at most */
+    for (int i = 0; i < 40; i++) {          /* it gets nothing at all for 8 s, but it is not idle */
+        tick(0);
+        CHECK(class_of(101) == HR_CLASS_BATCH);
+    }
+    /* Then it really changes: a few samples are enough. */
+    hog->state = 'S';
+    int ticks = 0;
+    for (; class_of(101) != HR_CLASS_INTERACTIVE && ticks < 50; ticks++) {
+        does(hog, 20, 5, 20, 1);
+        tick(0);
+    }
+    CHECK(ticks <= 3);
+    end();
+}
+
 static void test_exponential_average(void)
 {
     begin();
@@ -290,6 +329,20 @@ static void test_spawner(void)
     CHECK(ticks >= 25 && ticks <= 27);
     CHECK(!state(105)->of_spawner && class_effective(state(105)) == HR_CLASS_INTERACTIVE);
 
+    /* Three jobs at once, and one of them takes 20 s: make stays a spawner for that long. */
+    compile_one(107, 31);
+    compile_one(108, 31);
+    proc_sample_t *big = born(109, 31, "cc1", 0.15);
+    for (int i = 0; i < 100; i++) {
+        does(big, 90, 100, 0, 20);
+        tick(0);
+        CHECK(state(30)->spawner && state(31)->spawner && state(105)->of_spawner);
+    }
+    dies(109);
+    for (ticks = 0; state(30)->spawner && ticks < 100; ticks++)
+        tick(0);
+    CHECK(ticks >= 25 && ticks <= 27);
+
     /* Three jobs, but too far apart. */
     for (int i = 0; i < 3; i++) {
         compile_one(110 + i, 31);
@@ -399,6 +452,7 @@ static void test_dropped_snapshots(void)
 int main(void)
 {
     test_hog_on_a_shared_cpu_is_batch();
+    test_starved_job_stays_batch();
     test_exponential_average();
     test_interactive();
     test_io_bound();

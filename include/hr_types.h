@@ -81,6 +81,7 @@ struct change;
 typedef struct {
     proc_sample_t last;  /* last full reading (last.t says when it was taken) */
     double tau_burst_ms; /* Ch5: exponential average of the CPU burst */
+    double burst_ms;     /* CPU time since it last gave up the CPU by itself */
     double cpu_share, run_share, vol_ratio, d_state_share;
     unsigned d_hist;             /* last 10 samples, 1 bit each: was it in state D? */
     unsigned idle_ticks;         /* consecutive samples below the IDLE threshold */
@@ -99,6 +100,7 @@ typedef struct {
     struct change *change; /* what is different from before, NULL: nothing (owner: policy.c) */
     double credit_t[8];    /* ring of recent spawner credit times (CLOCK_MONOTONIC, s) */
     int n_credits;
+    double job_t; /* when a job of this spawner was last seen */
 } proc_state_t;
 
 #endif /* HR_TYPES_H */
