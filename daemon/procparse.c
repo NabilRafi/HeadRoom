@@ -182,3 +182,19 @@ int procparse_psi(const char *text, double *some_avg10)
     *some_avg10 = strtod(text + sizeof(key) - 1, &end);
     return end != text + sizeof(key) - 1 && *end == ' ' ? 0 : -1;
 }
+
+int procparse_last_pid(const char *text, pid_t *last)
+{
+    /* "0.17 0.30 0.63 1/405 3365": the fifth field (proc_loadavg(5)) */
+    for (int i = 0; i < 4; i++) {
+        text = strchr(text, ' ');
+        if (text == NULL)
+            return -1;
+        text++;
+    }
+    int pid;
+    if (to_int(text, &pid) != 0 || pid <= 0)
+        return -1;
+    *last = pid;
+    return 0;
+}

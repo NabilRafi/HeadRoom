@@ -1,93 +1,49 @@
 /*
  * daemon/sampler.c: see sampler.h.
  *
- * One tick walks /proc once. The sampler remembers every process from the tick before, so that it
- * can tell which ones ran; the remembered processes are kept sorted by PID and found by binary
- * search. Nothing here writes anywhere: sampling never changes a process.
+ * The sampler remembers every process from the tick before, sorted by PID. One tick:
+ *   1. reads the load of the CPUs and the last PID that the kernel has handed out;
+ *   2. asks the CPU-time clock of every process it knows whether the process ran, and reads the
+ *      files of those that did;
+ *   3. looks at the PIDs handed out since the last tick to find new processes. Listing all of /proc
+ *      is the most expensive step of all, so that happens only every 10 s, or when there are too
+ *      many new PIDs.
+ * Nothing here writes anywhere: sampling never changes a process.
  */
 #include "sampler.h"
 
-#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <unistd.h>
 
 #include "log.h"
 #include "procparse.h"
+#include "util.h"
 
-#define FULL_READ_EVERY_MS 5000 /* notices outside changes (renice) and recycled PIDs */
-#define MAX_LOGGED_ERRORS 20    /* a broken /proc must not fill the disk with messages */
-
-/* The counters of one thread, or the sum over several. */
-typedef struct {
-    unsigned long long run_ns, wait_ns, slices, vol_cs, nonvol_cs;
-} counts_t;
+#define FULL_READ_EVERY_MS 10000 /* notices outside changes, such as renice */
+#define MAX_PROBES 200           /* more new PIDs than this: listing /proc is cheaper */
 
 typedef struct {
-    pid_t tid;
-    bool alive; /* found again by the reading in progress */
-    counts_t c;
-} thread_rec_t;
-
-/* What the sampler remembers about one process. s comes first: lists are searched by s.pid. */
-typedef struct {
-    proc_sample_t s; /* last reading; s.pid = 0: never read */
-    bool kthread;
-    clockid_t clk;                  /* its CPU-time clock */
-    unsigned long long full_cpu_ns; /* CPU time at the last full reading */
-    thread_rec_t *threads;          /* its threads at the last full reading */
-    size_t n_threads;
-    counts_t exited; /* last known counters of threads that have exited */
-} entry_t;
-
-typedef struct {
-    entry_t *v;
+    proc_rec_t *v;
     size_t n, cap;
-} entry_list_t;
+} rec_list_t;
 
 struct sampler {
-    char root[256];
-    cpu_time_fn cpu_time;
-    unsigned long long min_cpu_ns; /* CPU use since the last full reading that calls for another */
-    unsigned long full_every;      /* ticks between full readings of a process that hardly runs */
+    reader_t r;
+    int stat_fd, pressure_fd, loadavg_fd; /* stay open: opening a file costs more than reading it */
+    unsigned long long min_cpu_ns;        /* CPU use that calls for another full reading */
+    unsigned long full_every;             /* ticks between full readings if it hardly runs */
     unsigned long tick;
-    int proc_fd;            /* the open root directory, during a tick */
-    entry_list_t prev, cur; /* processes of the last tick and of the tick in progress */
-    thread_rec_t *scratch;  /* threads found by the reading in progress */
-    size_t n_scratch, cap_scratch;
-    int logged_errors;
-    char buf[32768]; /* text of the file read last */
+    pid_t last_pid[2];    /* last PID handed out, at the last tick and the one before */
+    bool reread_all;      /* this tick: PIDs may have been recycled, trust nothing */
+    rec_list_t prev, cur; /* processes of the last tick and of the tick in progress */
 };
 
-/* ---- small helpers ----------------------------------------------------------------------------
- */
+/* ---- lists sorted by PID ---- */
 
-static double now_s(clockid_t clk)
-{
-    struct timespec ts = {0};
-    clock_gettime(clk, &ts); /* cannot fail for the fixed clocks used here */
-    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
-}
-
-/* Grows an array to at least need items. Returns its new address, or NULL if there is no memory. */
-static void *grow(void *v, size_t *cap, size_t need, size_t item_size)
-{
-    if (need <= *cap)
-        return v;
-    size_t n = *cap ? *cap : 64;
-    while (n < need)
-        n *= 2;
-    void *bigger = realloc(v, n * item_size);
-    if (bigger != NULL)
-        *cap = n;
-    return bigger;
-}
-
-/* Compares entry_t or proc_sample_t items, or a plain pid_t: the PID is the first member. */
+/* Compares proc_rec_t or proc_sample_t items, or a plain pid_t: the PID is the first member. */
 static int by_pid(const void *a, const void *b)
 {
     pid_t x = *(const pid_t *)a, y = *(const pid_t *)b;
@@ -105,310 +61,109 @@ static void sort_by_pid(void *v, size_t n, size_t item_size)
         }
 }
 
-/* ---- reading files ----------------------------------------------------------------------------
- */
-
-/* Reads a file below dir_fd into s->buf. Returns false with errno set if that fails. */
-static bool read_file(sampler_t *s, int dir_fd, const char *path)
+static proc_rec_t *find_record(rec_list_t *list, pid_t pid)
 {
-    int fd = openat(dir_fd, path, O_RDONLY | O_CLOEXEC);
-    if (fd < 0)
-        return false;
-    /* One read() gets it all: procfs produces the whole text at once if the buffer is big enough.
-     */
-    ssize_t n = read(fd, s->buf, sizeof(s->buf) - 1);
-    int err = errno;
-    close(fd); /* read-only, so there is nothing a failing close() could lose */
-    errno = err;
-    if (n < 0)
-        return false;
-    s->buf[n] = '\0';
-    return true;
+    return list->n ? bsearch(&pid, list->v, list->n, sizeof(*list->v), by_pid) : NULL;
 }
 
-static bool read_id_file(sampler_t *s, int dir_fd, pid_t id, const char *name)
-{
-    char path[32];
-    snprintf(path, sizeof(path), "%d/%s", (int)id, name);
-    return read_file(s, dir_fd, path);
-}
-
-/* The text was not what the kernel writes: report that like a failed read. */
-static bool bad_text(void)
-{
-    errno = EBADMSG;
-    return false;
-}
-
-/* Processes exit all the time, also while we read them, so that is not worth a message. */
-static void log_unless_gone(sampler_t *s, pid_t pid)
-{
-    int err = errno;
-    if (err == ENOENT || err == ESRCH || s->logged_errors >= MAX_LOGGED_ERRORS)
-        return;
-    log_error(err, pid, "cannot sample process");
-    if (++s->logged_errors == MAX_LOGGED_ERRORS)
-        log_info("that was sampling error %d: further ones are not shown", MAX_LOGGED_ERRORS);
-}
-
-/* The next PID in /proc, or TID in /proc/[pid]/task; 0 at the end. Other names are skipped. */
-static pid_t next_id(sampler_t *s, DIR *dir)
-{
-    for (;;) {
-        errno = 0;
-        const struct dirent *d = readdir(dir);
-        if (d == NULL) {
-            if (errno != 0)
-                log_unless_gone(s, 0);
-            return 0;
-        }
-        char *end;
-        long id = d->d_name[0] >= '1' && d->d_name[0] <= '9' ? strtol(d->d_name, &end, 10) : 0;
-        if (id > 0 && id <= INT_MAX && *end == '\0')
-            return (pid_t)id;
-    }
-}
-
-/*
- * CPU time of a whole process, threads that have exited included, from its POSIX CPU-time clock
- * (clock_getcpuclockid(3)). Any user may read the clock of any process.
- */
-static int real_cpu_time(pid_t pid, clockid_t *clk, unsigned long long *ns)
-{
-    struct timespec ts;
-    if (*clk == 0) {
-        clockid_t found;
-        int err = clock_getcpuclockid(pid, &found);
-        if (err != 0)
-            return err;
-        *clk = found;
-    }
-    if (clock_gettime(*clk, &ts) != 0)
-        return errno;
-    *ns = (unsigned long long)ts.tv_sec * 1000000000ULL + (unsigned long long)ts.tv_nsec;
-    return 0;
-}
-
-/* ---- threads (Ch4) ----------------------------------------------------------------------------
- */
-
-static void add_counts(counts_t *sum, const counts_t *c)
-{
-    sum->run_ns += c->run_ns;
-    sum->wait_ns += c->wait_ns;
-    sum->slices += c->slices;
-    sum->vol_cs += c->vol_cs;
-    sum->nonvol_cs += c->nonvol_cs;
-}
-
-/*
- * Finds a thread in the last full reading. Threads are listed in the same order every time, so the
- * search starts behind the previous hit (*hint) and normally succeeds at once.
- */
-static thread_rec_t *find_thread(entry_t *e, pid_t tid, size_t *hint)
-{
-    for (size_t i = 0; i < e->n_threads; i++) {
-        size_t k = (*hint + i) % e->n_threads;
-        if (e->threads[k].tid == tid) {
-            *hint = k + 1;
-            return &e->threads[k];
-        }
-    }
-    return NULL;
-}
-
-/* Reads the counters of one thread; dir_fd is /proc (for a main thread) or /proc/[pid]/task. */
-static bool read_thread(sampler_t *s, int dir_fd, pid_t tid, const counts_t *before, counts_t *c)
-{
-    if (!read_id_file(s, dir_fd, tid, "schedstat"))
-        return false;
-    if (procparse_schedstat(s->buf, &c->run_ns, &c->wait_ns, &c->slices) != 0)
-        return bad_text();
-    if (before != NULL && before->run_ns == c->run_ns && before->slices == c->slices) {
-        /* It has not run since, so it cannot have been switched out either (Ch3). */
-        c->vol_cs = before->vol_cs;
-        c->nonvol_cs = before->nonvol_cs;
-        return true;
-    }
-    return read_id_file(s, dir_fd, tid, "status") &&
-           (procparse_switches(s->buf, &c->vol_cs, &c->nonvol_cs) == 0 || bad_text());
-}
-
-/* Reads one thread of e into the scratch list. A thread that has just exited is left out. */
-static void add_thread(sampler_t *s, entry_t *e, int dir_fd, pid_t tid, size_t *hint)
-{
-    thread_rec_t *before = find_thread(e, tid, hint);
-    thread_rec_t now = {.tid = tid};
-    if (!read_thread(s, dir_fd, tid, before ? &before->c : NULL, &now.c)) {
-        log_unless_gone(s, tid);
-        return;
-    }
-    thread_rec_t *v = grow(s->scratch, &s->cap_scratch, s->n_scratch + 1, sizeof(*v));
-    if (v == NULL)
-        return;
-    s->scratch = v;
-    s->scratch[s->n_scratch++] = now;
-    /* Counters never go down. If these did, the TID belongs to another thread now (the thread that
-     * calls execve() takes over the main thread's TID), and the old one has exited. */
-    if (before != NULL && now.c.run_ns >= before->c.run_ns)
-        before->alive = true;
-}
-
-/* Remembers the threads just read. Those that were not found again have exited: what they did
- * still counts, or the totals of the process would go down. */
-static bool keep_threads(sampler_t *s, entry_t *e)
-{
-    if (s->n_scratch == 0)
-        return false;
-    for (size_t i = 0; i < e->n_threads; i++)
-        if (!e->threads[i].alive)
-            add_counts(&e->exited, &e->threads[i].c);
-    thread_rec_t *v = realloc(e->threads, s->n_scratch * sizeof(*v));
-    if (v == NULL)
-        return false;
-    memcpy(v, s->scratch, s->n_scratch * sizeof(*v));
-    e->threads = v;
-    e->n_threads = s->n_scratch;
-    return true;
-}
-
-/*
- * Ch4: the kernel schedules threads, not processes, and /proc/[pid]/schedstat and status describe
- * only the main thread. A process whose main thread sleeps while four others compute would look
- * idle, so every thread in /proc/[pid]/task is read.
- */
-static bool read_threads(sampler_t *s, entry_t *e, pid_t pid, int num_threads)
-{
-    size_t hint = 0;
-    s->n_scratch = 0;
-    if (num_threads <= 1) {
-        add_thread(s, e, s->proc_fd, pid, &hint);
-        return keep_threads(s, e);
-    }
-    char path[32];
-    snprintf(path, sizeof(path), "%d/task", (int)pid);
-    int fd = openat(s->proc_fd, path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-    DIR *dir = fd < 0 ? NULL : fdopendir(fd);
-    if (dir == NULL) {
-        log_unless_gone(s, pid);
-        if (fd >= 0)
-            close(fd);
-        return false;
-    }
-    for (pid_t tid = next_id(s, dir); tid != 0; tid = next_id(s, dir))
-        add_thread(s, e, fd, tid, &hint);
-    closedir(dir); /* closes fd too */
-    return keep_threads(s, e);
-}
-
-/* ---- processes (Ch3) --------------------------------------------------------------------------
- */
-
-static void sum_threads(const entry_t *e, proc_sample_t *now)
-{
-    counts_t sum = e->exited;
-    for (size_t i = 0; i < e->n_threads; i++)
-        add_counts(&sum, &e->threads[i].c);
-    now->run_ns = sum.run_ns;
-    now->wait_ns = sum.wait_ns;
-    now->slices = sum.slices;
-    now->vol_cs = sum.vol_cs;
-    now->nonvol_cs = sum.nonvol_cs;
-}
-
-/* Reads one process in full. Returns false if it is gone. */
-static bool read_process(sampler_t *s, entry_t *e, pid_t pid)
-{
-    proc_sample_t now = {0};
-    bool ok = read_id_file(s, s->proc_fd, pid, "stat") &&
-              (procparse_stat(s->buf, &now) == 0 || bad_text());
-    if (!ok) {
-        log_unless_gone(s, pid);
-        return false;
-    }
-    if (now.starttime != e->s.starttime) {
-        /* First reading, or the PID has been recycled: (pid, starttime) identifies a process. */
-        free(e->threads);
-        *e = (entry_t){0};
-    }
-    e->kthread = (now.flags & HR_PF_KTHREAD) != 0 || now.ppid == 2;
-    if (!e->kthread) {
-        now.t = now_s(CLOCK_MONOTONIC);
-        if (s->cpu_time(pid, &e->clk, &now.cpu_ns) != 0)
-            return false;
-        /* If no thread has run since the last full reading, no counter can have changed. */
-        bool ran = e->n_threads == 0 || now.cpu_ns != e->full_cpu_ns;
-        if (ran && !read_threads(s, e, pid, now.num_threads))
-            return false;
-        sum_threads(e, &now);
-        now.detailed = true;
-        e->full_cpu_ns = now.cpu_ns;
-    }
-    e->s = now;
-    return true;
-}
-
-/* Has the process used enough CPU since its last full reading to be worth another one? */
-static bool used_cpu(sampler_t *s, entry_t *e)
-{
-    unsigned long long cpu_ns;
-    if (s->cpu_time(e->s.pid, &e->clk, &cpu_ns) != 0)
-        return true; /* gone, or the PID has a new owner: the stat file will tell */
-    e->s.cpu_ns = cpu_ns;
-    return cpu_ns - e->full_cpu_ns >= s->min_cpu_ns;
-}
-
-/* Takes a process out of the list of the last tick; all zero if it was not there. */
-static entry_t take_entry(entry_list_t *list, pid_t pid)
-{
-    entry_t e = {0};
-    entry_t *old = list->n ? bsearch(&pid, list->v, list->n, sizeof(*list->v), by_pid) : NULL;
-    if (old != NULL) {
-        e = *old;
-        old->threads = NULL; /* now owned by the copy */
-    }
-    return e;
-}
+/* ---- one process ---- */
 
 /* Remembers a process for the next tick and reports it, unless it is a kernel thread. */
-static bool keep_entry(sampler_t *s, snapshot_t *snap, entry_t *e)
+static bool keep_record(sampler_t *s, snapshot_t *snap, proc_rec_t *p)
 {
-    entry_t *v = grow(s->cur.v, &s->cur.cap, s->cur.n + 1, sizeof(*v));
+    proc_rec_t *v = grow(s->cur.v, &s->cur.cap, s->cur.n + 1, sizeof(*v));
     if (v == NULL) {
-        free(e->threads);
+        procread_forget(&s->r, p);
         return false;
     }
     s->cur.v = v;
-    s->cur.v[s->cur.n++] = *e;
-    if (e->kthread) {
+    s->cur.v[s->cur.n++] = *p;
+    if (p->kthread) {
         snap->n_kthreads++;
         return true;
     }
-    proc_sample_t *p = grow(snap->procs, &snap->cap_procs, snap->n_procs + 1, sizeof(*p));
-    if (p == NULL)
+    proc_sample_t *out = grow(snap->procs, &snap->cap_procs, snap->n_procs + 1, sizeof(*out));
+    if (out == NULL)
         return false;
-    snap->procs = p;
-    snap->procs[snap->n_procs++] = e->s;
-    snap->n_detailed += e->s.detailed;
+    snap->procs = out;
+    snap->procs[snap->n_procs++] = p->s;
+    snap->n_detailed += p->s.detailed;
     return true;
 }
 
-/* Samples one PID. Returns false only if there is no memory left. */
-static bool sample_pid(sampler_t *s, snapshot_t *snap, pid_t pid)
+/* Is a full reading of a process that we know due? */
+static bool is_due(sampler_t *s, proc_rec_t *p)
 {
-    entry_t e = take_entry(&s->prev, pid);
-    /* Adding the PID spreads the regular full readings evenly over the ticks. */
-    bool due = e.s.pid == 0 || (s->tick + (unsigned long)pid) % s->full_every == 0;
-    e.s.detailed = false;
-    if ((due || (!e.kthread && used_cpu(s, &e))) && !read_process(s, &e, pid)) {
-        free(e.threads);
+    if (s->reread_all)
         return true;
-    }
-    return keep_entry(s, snap, &e);
+    if (p->kthread)
+        return false;
+    /* Adding the PID spreads the regular full readings evenly over the ticks. */
+    return (s->tick + (unsigned long)p->s.pid) % s->full_every == 0 ||
+           procread_used_cpu(&s->r, p, s->min_cpu_ns);
 }
 
-/* ---- the tick ---------------------------------------------------------------------------------
+/*
+ * Samples one process; old is what the last tick knew about it, or NULL if it is new. Returns false
+ * only if there is no memory left.
  */
+static bool sample_process(sampler_t *s, snapshot_t *snap, proc_rec_t *old, pid_t pid)
+{
+    proc_rec_t p = old != NULL ? procread_take(old) : PROC_REC_EMPTY;
+    p.s.detailed = false;
+    if (old != NULL && !is_due(s, &p)) {
+        procread_skip(&s->r, &p);
+    } else if (!procread_full(&s->r, &p, pid)) { /* it has exited */
+        procread_forget(&s->r, &p);
+        return true;
+    }
+    return keep_record(s, snap, &p);
+}
+
+/* ---- finding the processes ---- */
+
+/* Samples every process listed in /proc. */
+static bool sample_listed(sampler_t *s, snapshot_t *snap)
+{
+    bool ok = true;
+    DIR *dir = procread_list(&s->r, ".");
+    if (dir == NULL)
+        return false;
+    for (pid_t pid = procread_next_id(&s->r, dir); ok && pid != 0;
+         pid = procread_next_id(&s->r, dir))
+        ok = sample_process(s, snap, find_record(&s->prev, pid), pid);
+    closedir(dir);
+    return ok;
+}
+
+/* Samples every process of the last tick. */
+static bool sample_known(sampler_t *s, snapshot_t *snap)
+{
+    bool ok = true;
+    for (size_t i = 0; ok && i < s->prev.n; i++)
+        ok = sample_process(s, snap, &s->prev.v[i], s->prev.v[i].s.pid);
+    return ok;
+}
+
+/*
+ * Ch3 (process creation): the kernel hands out PIDs in increasing order, so a process that is not
+ * known yet has a PID between the last one seen and the last one now. Most of these PIDs belong to
+ * threads or have exited already; only a process has a CPU-time clock. The PIDs of the last tick
+ * are tried once more, because a fork() that was still in progress had its PID but no clock yet.
+ */
+static bool sample_new(sampler_t *s, snapshot_t *snap, pid_t last_pid)
+{
+    bool ok = true;
+    for (pid_t pid = s->last_pid[1] + 1; ok && pid <= last_pid; pid++) {
+        clockid_t clk = 0;
+        unsigned long long ns;
+        if (find_record(&s->prev, pid) == NULL && s->r.cpu_time(pid, &clk, &ns) == 0)
+            ok = sample_process(s, snap, NULL, pid);
+    }
+    return ok;
+}
+
+/* ---- the tick ---- */
 
 /* The time, the load of each CPU and the CPU pressure. A missing file costs only its numbers. */
 static void read_system(sampler_t *s, snapshot_t *snap)
@@ -416,11 +171,10 @@ static void read_system(sampler_t *s, snapshot_t *snap)
     snap->t_mono = now_s(CLOCK_MONOTONIC);
     snap->t_boot = now_s(CLOCK_BOOTTIME);
     snap->t_wall = now_s(CLOCK_REALTIME);
-    if (!read_file(s, s->proc_fd, "stat") ||
-        procparse_cpu_ticks(s->buf, &snap->cpu_all, snap->cpus, HR_MAX_CPUS, &snap->n_cpus) != 0)
+    if (!procread_text(&s->r, s->stat_fd) ||
+        procparse_cpu_ticks(s->r.buf, &snap->cpu_all, snap->cpus, HR_MAX_CPUS, &snap->n_cpus) != 0)
         snap->n_cpus = 0;
-    if (!read_file(s, s->proc_fd, "pressure/cpu") ||
-        procparse_psi(s->buf, &snap->psi_cpu_avg10) != 0)
+    if (!procread_text(&s->r, s->pressure_fd) || procparse_psi(s->r.buf, &snap->psi_cpu_avg10) != 0)
         snap->psi_cpu_avg10 = -1;
 }
 
@@ -428,8 +182,8 @@ static void read_system(sampler_t *s, snapshot_t *snap)
 static void finish_tick(sampler_t *s, snapshot_t *snap)
 {
     for (size_t i = 0; i < s->prev.n; i++)
-        free(s->prev.v[i].threads);
-    entry_list_t unused = s->prev;
+        procread_forget(&s->r, &s->prev.v[i]);
+    rec_list_t unused = s->prev;
     s->prev = s->cur;
     s->cur = unused;
     s->cur.n = 0;
@@ -440,22 +194,28 @@ static void finish_tick(sampler_t *s, snapshot_t *snap)
 
 int sampler_sample(sampler_t *s, snapshot_t *snap)
 {
-    DIR *dir = opendir(s->root);
-    if (dir == NULL) {
-        log_error(errno, 0, "cannot open %s", s->root);
-        return -1;
-    }
-    s->proc_fd = dirfd(dir);
     snap->n_procs = snap->n_kthreads = snap->n_detailed = 0;
     read_system(s, snap);
 
-    bool ok = true;
-    for (pid_t pid = next_id(s, dir); ok && pid != 0; pid = next_id(s, dir))
-        ok = sample_pid(s, snap, pid);
-    closedir(dir);
+    /* Read before any process is looked at: whatever is created from now on gets a later PID. */
+    pid_t last_pid = 0;
+    if (!procread_text(&s->r, s->loadavg_fd) || procparse_last_pid(s->r.buf, &last_pid) != 0)
+        last_pid = 0;
+    /* The number goes down when the kernel starts again from the bottom. Only then can a PID be in
+     * use for the second time, so everything is read again. */
+    s->reread_all = last_pid < s->last_pid[0];
+
+    bool list =
+        s->reread_all || s->tick % s->full_every == 0 || last_pid - s->last_pid[1] > MAX_PROBES;
+    bool ok =
+        list ? sample_listed(s, snap) : sample_known(s, snap) && sample_new(s, snap, last_pid);
+    s->last_pid[1] = s->last_pid[0];
+    s->last_pid[0] = last_pid;
     finish_tick(s, snap);
-    if (!ok)
-        log_error(ENOMEM, 0, "snapshot dropped");
+    if (!ok) {
+        log_info("snapshot dropped: it is not complete");
+        s->last_pid[0] = INT_MAX; /* makes the next tick read everything again */
+    }
     return ok ? 0 : -1;
 }
 
@@ -466,11 +226,25 @@ sampler_t *sampler_new(const char *root, int period_ms, cpu_time_fn cpu_time)
         log_error(errno, 0, "cannot create the sampler");
         return NULL;
     }
-    snprintf(s->root, sizeof(s->root), "%s", root);
-    s->cpu_time = cpu_time ? cpu_time : real_cpu_time;
     s->min_cpu_ns = (unsigned long long)period_ms * 1000000ULL / 100; /* 1% of one CPU */
     s->full_every = period_ms < FULL_READ_EVERY_MS ? FULL_READ_EVERY_MS / period_ms : 1;
+    s->stat_fd = s->pressure_fd = s->loadavg_fd = -1;
+    if (!procread_init(&s->r, root, cpu_time) ||
+        (s->stat_fd = openat(s->r.proc_fd, "stat", O_RDONLY | O_CLOEXEC)) < 0 ||
+        (s->loadavg_fd = openat(s->r.proc_fd, "loadavg", O_RDONLY | O_CLOEXEC)) < 0) {
+        log_error(errno, 0, "cannot read %s", root);
+        sampler_free(s);
+        return NULL;
+    }
+    /* May fail: a kernel without pressure information only costs us that one number. */
+    s->pressure_fd = openat(s->r.proc_fd, "pressure/cpu", O_RDONLY | O_CLOEXEC);
     return s;
+}
+
+static void close_if_open(int fd)
+{
+    if (fd >= 0)
+        close(fd);
 }
 
 void sampler_free(sampler_t *s)
@@ -478,10 +252,13 @@ void sampler_free(sampler_t *s)
     if (s == NULL)
         return;
     for (size_t i = 0; i < s->prev.n; i++)
-        free(s->prev.v[i].threads);
+        procread_forget(&s->r, &s->prev.v[i]);
     free(s->prev.v);
     free(s->cur.v);
-    free(s->scratch);
+    close_if_open(s->loadavg_fd);
+    close_if_open(s->pressure_fd);
+    close_if_open(s->stat_fd);
+    procread_done(&s->r);
     free(s);
 }
 

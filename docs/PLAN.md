@@ -30,10 +30,10 @@ Get the "before" numbers (phase 2) early: the whole project is judged on the bef
 - [ ] `procparse.c`: parse `/proc/[pid]/stat` correctly even when `comm` contains spaces or `)`
       (find the **last** `)`; kernel thread names can exceed 15 characters, so copy with a limit),
       including `num_threads` and `starttime`, plus `schedstat` and `status` ctxt switch lines.
-- [ ] `sampler.c`: walk `/proc` with `opendir/readdir`, read each file with `open/read/close`,
-      tolerate PIDs vanishing mid-read (ENOENT/ESRCH -> skip). Incremental reads as in ARCHITECTURE
-      section 5: the CPU-time clock of every process, and `stat`/`schedstat`/`status` only for new
-      PIDs and PIDs that ran; kernel threads cached by (pid, starttime).
+- [ ] `sampler.c`, `procread.c`: read `/proc` with plain system calls, tolerate PIDs vanishing
+      mid-read (ENOENT/ESRCH -> skip). Incremental reads as in ARCHITECTURE section 5: the CPU-time
+      clock of every process, and `stat`/`schedstat`/`status` only for new PIDs and PIDs that ran;
+      new PIDs found through `/proc/loadavg`; kernel threads recognised once.
 - [ ] Thread aggregation: for a process with several threads that ran, sum `task/[tid]/schedstat`
       over all threads (and `status` over the threads that ran).
 - [ ] Read `/proc/stat` (per-CPU) and `/proc/pressure/cpu`.

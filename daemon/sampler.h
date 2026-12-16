@@ -5,7 +5,8 @@
  * them for every process on every tick would cost more than the 2 ms per 200 ms tick we allow, so
  * the sampler first asks each process's CPU-time clock how long the process has run (one system
  * call) and opens the files only for processes that are new, that used at least 1% of a CPU since
- * their last full reading, or that have not been read for 5 seconds.
+ * their last full reading, or that have not been read for 10 seconds. It does not even list /proc
+ * on every tick: the kernel tells which PID it handed out last, and that shows what is new.
  *
  * Ch4 (threads): the kernel schedules threads, and the per-process files schedstat and status cover
  * only the main thread, so the counters of a multithreaded process are summed over all its threads.
@@ -13,22 +14,14 @@
 #ifndef HR_SAMPLER_H
 #define HR_SAMPLER_H
 
-#include <time.h>
-
-#include "hr_types.h"
+#include "procread.h"
 
 typedef struct sampler sampler_t;
 
 /*
- * Reads the CPU time that all threads of a process have used so far, in ns. *clk is per-process
- * storage, 0 at the first call. Returns 0 or an errno value.
- */
-typedef int (*cpu_time_fn)(pid_t pid, clockid_t *clk, unsigned long long *ns);
-
-/*
  * Creates a sampler that will be called every period_ms. root is "/proc", and cpu_time is NULL for
  * the real CPU-time clocks; tests pass a directory of their own and a clock that they control.
- * Returns NULL (logged) if there is no memory.
+ * Returns NULL (logged) if root cannot be read or there is no memory.
  */
 sampler_t *sampler_new(const char *root, int period_ms, cpu_time_fn cpu_time);
 

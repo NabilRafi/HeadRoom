@@ -39,7 +39,9 @@ If a target is missed, report the real number and explain why in the report.
     clock of every known process how long it has run (one `clock_gettime` on the clock from
     `clock_getcpuclockid`), and reads `stat`, `schedstat` and `status` only for new processes, for
     those that used at least 1% of a CPU since their last full reading, and for every process at
-    least once in 5 s. Kernel threads are recognised once and then only re-checked every 5 s.
+    least once in 10 s. New processes are found by their PIDs: the kernel hands them out in
+    increasing order, and `/proc/loadavg` shows the last one, so `/proc` is listed only once in
+    10 s. Kernel threads are recognised once and not read again.
   - **Identity.** A process is identified by (pid, starttime), never by pid alone, so a recycled
     PID is never mistaken for the process the daemon changed.
 - **F2 Classifier.** Per process, over the time `dt` since its last detailed reading, compute:
@@ -156,7 +158,7 @@ HWE kernel has it, the original 6.8 kernel does not.
 ## 4. Syscalls the project must use (and where)
 | Syscall | Where |
 |---|---|
-| `open`/`openat`, `read`, `close`, `getdents64` (via `opendir`/`readdir`) | sampler, procfs and cgroupfs |
+| `open`/`openat`, `read`/`pread`, `close`, `getdents64` (via `readdir`) | sampler, procfs and cgroupfs |
 | `write` | cgroup files, IPC |
 | `setpriority`, `getpriority` | policy engine, nice |
 | `sched_setattr`, `sched_getattr` (via `syscall()`, wrapped as `hr_sched_setattr`/`hr_sched_getattr`) | policy engine, SCHED_BATCH, saving and restoring policies |

@@ -193,6 +193,17 @@ static void test_psi(void)
     CHECK(procparse_psi("some avg10=x avg60=0.00\n", &avg10) == -1);
 }
 
+static void test_last_pid(void)
+{
+    pid_t last = 0;
+    CHECK(procparse_last_pid(fixture("loadavg"), &last) == 0);
+    CHECK(last == 3365);
+    CHECK(procparse_last_pid("", &last) == -1);
+    CHECK(procparse_last_pid("0.17 0.30 0.63 1/405\n", &last) == -1);
+    CHECK(procparse_last_pid("0.17 0.30 0.63 1/405 x\n", &last) == -1);
+    CHECK(procparse_last_pid("0.17 0.30 0.63 1/405 0\n", &last) == -1);
+}
+
 int main(void)
 {
     test_stat_of_ordinary_process();
@@ -205,5 +216,6 @@ int main(void)
     test_switches();
     test_cpu_ticks();
     test_psi();
+    test_last_pid();
     return test_summary("test_procparse");
 }

@@ -1,0 +1,24 @@
+/* daemon/util.c: see util.h. */
+#include "util.h"
+
+#include <stdlib.h>
+
+double now_s(clockid_t clk)
+{
+    struct timespec ts = {0};
+    clock_gettime(clk, &ts); /* cannot fail for the fixed clocks */
+    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+
+void *grow(void *v, size_t *cap, size_t need, size_t item_size)
+{
+    if (need <= *cap)
+        return v;
+    size_t n = *cap ? *cap : 16;
+    while (n < need)
+        n *= 2;
+    void *bigger = realloc(v, n * item_size);
+    if (bigger != NULL)
+        *cap = n;
+    return bigger;
+}

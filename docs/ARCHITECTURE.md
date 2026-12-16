@@ -36,7 +36,8 @@ headroom/
                                   # (prefixed: glibc >= 2.41 defines its own struct sched_attr)
   daemon/
     main.c                        # args, signals, thread start/stop
-    sampler.c/.h                  # procfs readers (pure parsing split from I/O)
+    sampler.c/.h                  # decides what to read each tick, builds the snapshot
+    procread.c/.h                 # reads one process from /proc, with all its threads
     procparse.c/.h                # parse stat/schedstat/status text -> struct (unit tested)
     classifier.c/.h               # EMA, features, hysteresis, spawner credits (pure, unit tested)
     policy.c/.h                   # syscall setters, per-thread save/restore table
@@ -46,7 +47,7 @@ headroom/
     proctable.c/.h                # hash map (pid, starttime) -> proc_state_t
     ipc.c/.h                      # JSON line writer, command reader
     config.c/.h                   # config file parser
-    log.c/.h
+    log.c/.h  util.c/.h
   tools/
     latprobe.c                    # interactive latency probe (single-threaded)
     stressgen.c                   # deterministic CPU/IO background load
@@ -58,7 +59,9 @@ headroom/
     fixtures/proc/...             # captured /proc files for parser tests
     test.h                        # tiny CHECK() harness (no external framework)
     test_sched_attr.c test_log.c test_procparse.c test_sampler.c test_classifier.c
-    test_ringbuf.c test_config.c test_statefile.c
+    test_ringbuf.c test_config.c test_statefile.c test_ipc.c
+    test_dump.py                  # pytest: headroomd --dump against ps
+    perf_sampler.c                # measures the cost of sampling (not part of make test)
   bench/
     run_bench.py  plot.py  scenarios.yaml
     results/<timestamp>/...       # raw CSV + summary.json + figures
@@ -166,15 +169,25 @@ originals; finally remove the `headroom` groups and the state file.
 10. Emit one JSON line.
 
 Sampling cost (keeps a tick under 2 ms): opening a file costs several times more than one plain
-system call, so the sampler first reads the CPU-time clock of every known process (`clock_gettime`,
-one call each; the clock also covers threads that have exited). It reads `stat`, `schedstat` and
-`status` only for new PIDs, for processes that used at least 1% of a CPU since their last full
-reading, and for every process once in 5 s (spread over the ticks), which catches outside changes
-such as `renice`. In between, a sample repeats the last full reading with `detailed = false`, and the
-classifier skips it. A process with several threads that ran is summed over `/proc/[pid]/task/*`
-(`schedstat` for each thread, `status` for the threads that ran); the last counters of threads that
-exit are kept, so the sums never go down. Kernel threads are recognised by their flag and then only
-re-checked every 5 s by (pid, starttime).
+system call. `sampler.c` therefore decides what is worth reading, and `procread.c` reads it:
+- **Who ran?** Every tick reads the CPU-time clock of every known process (`clock_gettime`, one call
+  each; the clock also covers threads that have exited).
+- **Full readings** (`stat`, `schedstat`, `status`) only for new processes, for processes that used
+  at least 1% of a CPU since their last one, and for every process once in 10 s (spread over the
+  ticks), which catches outside changes such as `renice`. In between, a sample repeats the last full
+  reading with `detailed = false`, and the classifier skips it.
+- **Files stay open** for processes that are read on every tick, up to 400 files in total. Such a
+  file belongs to the process, not to the PID: after an exit, reading it fails even if the PID has a
+  new owner.
+- **New processes** are looked for among the PIDs handed out since the last two ticks. The kernel
+  hands them out in increasing order, and `/proc/loadavg` shows the last one. `/proc` itself is
+  listed only once in 10 s, when there are more than 200 new PIDs, or when the PID counter has
+  started again from the bottom; in that case everything is read again, because an old PID can have
+  a new owner.
+
+A process with several threads that ran is summed over `/proc/[pid]/task/*` (`schedstat` for each
+thread, `status` for the threads that ran); the last counters of threads that exit are kept, so the
+sums never go down. Kernel threads are recognised by their flag and not read again.
 
 ## 6. IPC protocol (JSON lines on stdout)
 ```json

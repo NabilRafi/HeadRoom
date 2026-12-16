@@ -6,6 +6,8 @@
 #   make format-check  report sources that clang-format would change (changes nothing)
 #   make clean         remove build/
 #
+# tests/perf_*.c are measurements. They are built with the rest but run by hand.
+#
 # Portable C11 for x86_64 and aarch64: no -march=native, no intrinsics (see CLAUDE.md).
 # _GNU_SOURCE exposes the Linux parts of glibc: cpu_set_t, sched_setaffinity, SCHED_BATCH,
 # syscall() and clock_nanosleep under -std=c11.
@@ -30,11 +32,13 @@ TOOL_SRCS := $(wildcard tools/*.c)
 TOOLS     := $(TOOL_SRCS:tools/%.c=$(BUILD)/%)
 TEST_SRCS := $(wildcard tests/test_*.c)
 TESTS     := $(TEST_SRCS:tests/%.c=$(BUILD)/tests/%)
+PERF_SRCS := $(wildcard tests/perf_*.c)
+PERFS     := $(PERF_SRCS:tests/%.c=$(BUILD)/tests/%)
 C_FILES   := $(wildcard include/*.h daemon/*.c daemon/*.h tools/*.c tests/*.c tests/*.h)
 
 .PHONY: all test clean format format-check
 
-all: $(DAEMON) $(TOOLS) $(TESTS)
+all: $(DAEMON) $(TOOLS) $(TESTS) $(PERFS)
 
 $(BUILD)/%.o: %.c
 	@mkdir -p $(@D)
@@ -50,7 +54,7 @@ $(DAEMON): $(BUILD)/daemon/main.o $(LIB)
 $(TOOLS): $(BUILD)/%: $(BUILD)/tools/%.o $(LIB)
 	$(CC) $(LDFLAGS) $^ -o $@
 
-$(TESTS): $(BUILD)/tests/%: $(BUILD)/tests/%.o $(LIB)
+$(TESTS) $(PERFS): $(BUILD)/tests/%: $(BUILD)/tests/%.o $(LIB)
 	$(CC) $(LDFLAGS) $^ -o $@
 
 test: $(TESTS)

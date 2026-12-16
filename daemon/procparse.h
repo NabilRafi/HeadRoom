@@ -34,4 +34,7 @@ int procparse_cpu_ticks(const char *text, cpu_ticks_t *all, cpu_ticks_t *cpus, i
 /* /proc/pressure/cpu: "some avg10", the % of the last 10 s in which a task waited for a CPU. */
 int procparse_psi(const char *text, double *some_avg10);
 
+/* /proc/loadavg: the PID that was handed out last, to a process or a thread. */
+int procparse_last_pid(const char *text, pid_t *last);
+
 #endif /* HR_PROCPARSE_H */

@@ -3,7 +3,9 @@
  * that PIDs can be recycled and threads can exit exactly when we want), and then against the real
  * /proc with a real multithreaded process. Run from the top of the repository.
  */
+#include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <ftw.h>
 #include <pthread.h>
 #include <sched.h>
@@ -20,7 +22,7 @@
 #include "sampler.h"
 #include "test.h"
 
-#define PERIOD_MS 200 /* a full reading is due every 25 ticks, when (tick + pid) % 25 == 0 */
+#define PERIOD_MS 200 /* a full reading is due every 50 ticks, when (tick + pid) % 50 == 0 */
 #define MS 1000000ULL
 
 /* ---- a fake /proc and a fake CPU clock --------------------------------------------------------
@@ -40,6 +42,14 @@ static void set_clock(pid_t pid, unsigned long long ns)
             clocks[i].ns = ns;
             return;
         }
+}
+
+/* The process is gone: asking for its clock fails from now on. */
+static void drop_clock(pid_t pid)
+{
+    for (size_t i = 0; i < sizeof(clocks) / sizeof(clocks[0]); i++)
+        if (clocks[i].pid == pid)
+            clocks[i].pid = -1;
 }
 
 static int fake_cpu_time(pid_t pid, clockid_t *clk, unsigned long long *ns)
@@ -64,7 +74,26 @@ static void remove_tree(const char *path)
     nftw(path, remove_one, 16, FTW_DEPTH | FTW_PHYS);
 }
 
-/* Writes root/<id>/<name>, or root/<id>/task/<tid>/<name> if tid is not 0. */
+static void put_system_file(const char *name, const char *text)
+{
+    char path[128];
+    snprintf(path, sizeof(path), "%s/%s", root, name);
+    FILE *f = fopen(path, "w");
+    CHECK(f != NULL && fputs(text, f) >= 0 && fclose(f) == 0);
+}
+
+/* What the kernel says in /proc/loadavg about the PID that it has handed out last. */
+static void set_last_pid(int pid)
+{
+    char text[64];
+    snprintf(text, sizeof(text), "0.17 0.30 0.63 1/405 %d\n", pid);
+    put_system_file("loadavg", text);
+}
+
+/*
+ * Writes root/<pid>/<name>, or root/<pid>/task/<tid>/<name> if tid is another thread. If tid is the
+ * main thread, its directory under task is created as well, so that it is listed there.
+ */
 static void put(pid_t pid, pid_t tid, const char *name, const char *fmt, ...)
 {
     char path[128];
@@ -76,6 +105,8 @@ static void put(pid_t pid, pid_t tid, const char *name, const char *fmt, ...)
         snprintf(path, sizeof(path), "%s/%d/task/%d", root, pid, tid);
         mkdir(path, 0755);
     }
+    if (tid == pid)
+        snprintf(path, sizeof(path), "%s/%d", root, pid);
     strncat(path, "/", sizeof(path) - strlen(path) - 1);
     strncat(path, name, sizeof(path) - strlen(path) - 1);
     FILE *f = fopen(path, "w");
@@ -110,6 +141,8 @@ static sampler_t *begin(void)
 {
     snprintf(root, sizeof(root), "/tmp/hr_test_sampler_XXXXXX");
     CHECK(mkdtemp(root) != NULL);
+    put_system_file("stat", "cpu  1 0 1 8 0 0 0 0 0 0\ncpu0 1 0 1 8 0 0 0 0 0 0\nintr 0\n");
+    set_last_pid(1000);
     memset(clocks, 0, sizeof(clocks));
     sampler_t *s = sampler_new(root, PERIOD_MS, fake_cpu_time);
     CHECK(s != NULL);
@@ -193,7 +226,7 @@ static void test_reads_in_full_only_what_ran(void)
     end(s, &snap);
 }
 
-static void test_everything_is_read_every_5s(void)
+static void test_everything_is_read_every_10s(void)
 {
     snapshot_t snap = {0};
     sampler_t *s = begin();
@@ -203,14 +236,14 @@ static void test_everything_is_read_every_5s(void)
     CHECK(sampler_sample(s, &snap) == 0);
     put_stat(101, 0, 5, 1, 500); /* somebody calls renice on a sleeping process */
     int full = 0, ticks_until_seen = 0;
-    for (int i = 1; i <= 50; i++) {
+    for (int i = 1; i <= 100; i++) {
         CHECK(sampler_sample(s, &snap) == 0);
         full += find(&snap, 101)->detailed;
         if (ticks_until_seen == 0 && find(&snap, 101)->nice == 5)
             ticks_until_seen = i;
     }
-    CHECK(full == 2); /* 50 ticks = 10 s */
-    CHECK(ticks_until_seen >= 1 && ticks_until_seen <= 25);
+    CHECK(full == 2); /* 100 ticks = 20 s */
+    CHECK(ticks_until_seen >= 1 && ticks_until_seen <= 50);
     end(s, &snap);
 }
 
@@ -303,19 +336,155 @@ static void test_process_that_exits(void)
 
     snprintf(path, sizeof(path), "%s/126", root);
     remove_tree(path);
+    drop_clock(126);
+    for (int i = 0; i < 3; i++) {
+        CHECK(sampler_sample(s, &snap) == 0);
+        CHECK(snap.n_procs == 1 && snap.procs[0].pid == 101);
+    }
+    end(s, &snap);
+}
+
+static void put_process(pid_t pid, int starttime)
+{
+    put_stat(pid, 0, 0, 1, starttime);
+    put_counts(pid, 0, 10, 4, 3);
+    set_clock(pid, 10 * MS);
+}
+
+static void test_new_process_is_found_without_listing(void)
+{
+    snapshot_t snap = {0};
+    sampler_t *s = begin();
+    put_process(101, 500);
+    for (int i = 0; i < 3; i++)
+        CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.n_procs == 1);
+
+    put_process(1003, 900); /* the kernel hands out 1001 to 1005, and 1003 is a process */
+    set_last_pid(1005);
+    put_process(900,
+                900); /* in /proc, but not among the new PIDs: shows that /proc is not listed */
     CHECK(sampler_sample(s, &snap) == 0);
-    CHECK(snap.n_procs == 1 && snap.procs[0].pid == 101);
+    CHECK(snap.n_procs == 2 && snap.procs[1].pid == 1003 && snap.procs[1].detailed);
+
+    /* A fork() in progress: PID 1006 has been handed out, the process appears a little later. */
+    set_last_pid(1006);
+    CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.n_procs == 2);
+    put_process(1006, 901);
+    CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.n_procs == 3 && snap.procs[2].pid == 1006);
+
+    /* /proc is still listed every 10 s, so nothing can stay hidden for longer than that. */
+    for (int i = 6; i <= 50; i++)
+        CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.n_procs == 4 && find(&snap, 900)->pid == 900);
+    end(s, &snap);
+}
+
+static void test_many_new_processes(void)
+{
+    snapshot_t snap = {0};
+    sampler_t *s = begin();
+    for (int i = 0; i < 3; i++)
+        CHECK(sampler_sample(s, &snap) == 0);
+    put_process(5000, 900);
+    set_last_pid(9000); /* too many to try one by one */
+    CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.n_procs == 1 && snap.procs[0].pid == 5000);
+    end(s, &snap);
+}
+
+/* The kernel reaches pid_max and starts again from the bottom: old PIDs get new owners. */
+static void test_pid_counter_starts_again(void)
+{
+    snapshot_t snap = {0};
+    sampler_t *s = begin();
+    put_stat(101, HR_PF_KTHREAD, 0, 1, 500);
+    for (int i = 0; i < 3; i++)
+        CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.n_kthreads == 1 && snap.n_procs == 0);
+    put_process(101, 900); /* the kernel thread has exited, a program has its PID now */
+    set_last_pid(150);
+    CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.n_kthreads == 0 && snap.n_procs == 1 && snap.procs[0].starttime == 900);
     end(s, &snap);
 }
 
 static void test_missing_proc(void)
 {
-    snapshot_t snap = {0};
-    sampler_t *s = sampler_new("/nonexistent", PERIOD_MS, fake_cpu_time);
     fprintf(stderr, "  (an error about /nonexistent is expected here) ");
-    CHECK(sampler_sample(s, &snap) == -1);
-    sampler_free(s);
-    snapshot_free(&snap);
+    CHECK(sampler_new("/nonexistent", PERIOD_MS, fake_cpu_time) == NULL);
+    CHECK(fcntl(STDIN_FILENO, F_GETFD) != -1); /* the failure path closes only its own files */
+}
+
+/* How many files does this test program have open? */
+static int open_files(void)
+{
+    int n = 0;
+    DIR *dir = opendir("/proc/self/fd");
+    CHECK(dir != NULL);
+    while (dir != NULL && readdir(dir) != NULL)
+        n++;
+    if (dir != NULL)
+        closedir(dir);
+    return n;
+}
+
+/* A process that runs on every tick is read through files that stay open, others are not. */
+static void test_files_of_busy_processes_stay_open(void)
+{
+    snapshot_t snap = {0};
+    int at_start = open_files();
+    sampler_t *s = begin();
+    int idle = open_files();
+    put_process(101, 500);
+    for (int i = 1; i <= 6; i++) {
+        put_counts(101, 0, 10 + 10ULL * i, 4 + i, 3);
+        set_clock(101, (10 + 10ULL * i) * MS);
+        CHECK(sampler_sample(s, &snap) == 0);
+        CHECK(snap.n_detailed == 1 && find(&snap, 101)->run_ns == (10 + 10ULL * i) * MS);
+        CHECK(open_files() == idle + (i > 2 ? 3 : 0)); /* stat, schedstat and status */
+    }
+    CHECK(sampler_sample(s, &snap) == 0); /* it has not run since */
+    CHECK(snap.n_detailed == 0 && open_files() == idle);
+
+    for (int i = 7; i <= 10; i++) {
+        put_counts(101, 0, 10 + 10ULL * i, 4 + i, 3);
+        set_clock(101, (10 + 10ULL * i) * MS);
+        CHECK(sampler_sample(s, &snap) == 0);
+    }
+    CHECK(open_files() == idle + 3);
+    end(s, &snap); /* closes them too */
+    CHECK(open_files() == at_start);
+}
+
+/* The number of open files is limited: too many busy processes must not stop the sampler. */
+static void test_limit_on_open_files(void)
+{
+    snapshot_t snap = {0};
+    struct rlimit before, low;
+    CHECK(getrlimit(RLIMIT_NOFILE, &before) == 0);
+    low = before;
+    low.rlim_cur = 32; /* the sampler keeps at most half of that open */
+    CHECK(setrlimit(RLIMIT_NOFILE, &low) == 0);
+    sampler_t *s = begin();
+    int idle = open_files();
+    for (int i = 1; i <= 5; i++) {
+        for (pid_t pid = 101; pid <= 112; pid++) { /* 12 processes have 36 files */
+            put_stat(pid, 0, 0, 1, 500);
+            put_counts(pid, 0, 10ULL * i, 4 + i, 3);
+            set_clock(pid, 10ULL * i * MS);
+        }
+        CHECK(sampler_sample(s, &snap) == 0);
+        CHECK(snap.n_procs == 12 && snap.n_detailed == 12);
+        for (pid_t pid = 101; pid <= 112; pid++)
+            CHECK(find(&snap, pid)->run_ns == 10ULL * i * MS);
+        CHECK(open_files() <= idle + 16);
+    }
+    CHECK(open_files() > idle);
+    end(s, &snap);
+    CHECK(setrlimit(RLIMIT_NOFILE, &before) == 0);
 }
 
 /* ---- the real /proc ---------------------------------------------------------------------------
@@ -354,17 +523,39 @@ static pid_t start_spinning_child(void)
     return child;
 }
 
+/* Counts the processes in a snapshot that are really threads of this process. */
+static int threads_reported(const snapshot_t *snap, pid_t pid)
+{
+    char path[64];
+    int n = 0;
+    snprintf(path, sizeof(path), "/proc/%d/task", pid);
+    DIR *dir = opendir(path);
+    CHECK(dir != NULL);
+    for (struct dirent *d = dir ? readdir(dir) : NULL; d != NULL; d = readdir(dir)) {
+        pid_t tid = atoi(d->d_name);
+        n += tid > 0 && tid != pid && find(snap, tid)->pid == tid;
+    }
+    if (dir != NULL)
+        closedir(dir);
+    return n;
+}
+
 static void test_real_multithreaded_process(void)
 {
-    pid_t child = start_spinning_child();
-    CHECK(child > 0);
-
     snapshot_t snap = {0};
     sampler_t *s = sampler_new("/proc", PERIOD_MS, NULL);
+    for (int i = 0; i < 3; i++)
+        CHECK(sampler_sample(s, &snap) == 0);
+
+    /* Started after the sampler, so it is found by its new PID; its threads have new PIDs too, but
+     * must not be taken for processes. */
+    pid_t child = start_spinning_child();
+    CHECK(child > 0);
     struct timespec deadline;
     clock_gettime(CLOCK_MONOTONIC, &deadline);
     CHECK(sampler_sample(s, &snap) == 0);
     proc_sample_t first = *find(&snap, child);
+    CHECK(threads_reported(&snap, child) == 0);
     sampler_wait(&deadline, 300);
     CHECK(sampler_sample(s, &snap) == 0);
     proc_sample_t second = *find(&snap, child);
@@ -379,6 +570,33 @@ static void test_real_multithreaded_process(void)
     double run = (double)(second.run_ns - first.run_ns);
     double cpu = (double)(second.cpu_ns - first.cpu_ns);
     CHECK(run > 0 && run > 0.9 * cpu && run < 1.1 * cpu);
+    sampler_free(s);
+    snapshot_free(&snap);
+}
+
+/* A file that stays open belongs to the process, not to the PID: reading it fails after the exit.
+ */
+static void test_real_busy_process_exits(void)
+{
+    snapshot_t snap = {0};
+    sampler_t *s = sampler_new("/proc", PERIOD_MS, NULL);
+    CHECK(sampler_sample(s, &snap) == 0);
+    int idle = open_files();
+    pid_t child = start_spinning_child();
+    struct timespec deadline;
+    clock_gettime(CLOCK_MONOTONIC, &deadline);
+    unsigned long long last = 0;
+    for (int i = 0; i < 5; i++) {
+        CHECK(sampler_sample(s, &snap) == 0);
+        CHECK(find(&snap, child)->detailed && find(&snap, child)->run_ns > last);
+        last = find(&snap, child)->run_ns;
+        sampler_wait(&deadline, 50);
+    }
+    CHECK(open_files() > idle);
+    kill(child, SIGKILL);
+    waitpid(child, NULL, 0);
+    CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.n_procs > 0 && find(&snap, child)->pid == 0);
     sampler_free(s);
     snapshot_free(&snap);
 }
@@ -424,13 +642,19 @@ int main(void)
 {
     test_captured_proc();
     test_reads_in_full_only_what_ran();
-    test_everything_is_read_every_5s();
+    test_everything_is_read_every_10s();
     test_kernel_threads_are_left_out();
     test_recycled_pid_is_a_new_process();
     test_threads_that_exit_still_count();
     test_process_that_exits();
+    test_new_process_is_found_without_listing();
+    test_many_new_processes();
+    test_pid_counter_starts_again();
+    test_files_of_busy_processes_stay_open();
+    test_limit_on_open_files();
     test_missing_proc();
     test_real_multithreaded_process();
+    test_real_busy_process_exits();
     test_finds_itself();
     test_wait_keeps_the_period();
     return test_summary("test_sampler");
