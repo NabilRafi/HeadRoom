@@ -211,6 +211,26 @@ def test_run_bench_writes_raw_data_summary_and_machine(tmp_path):
         assert machine[key], key
 
 
+@pytest.mark.skipif("HR_ROOT_TESTS" not in os.environ,
+                    reason="starts headroomd as root: set HR_ROOT_TESTS=1 if sudo may do that")
+def test_run_bench_with_the_daemon(tmp_path):
+    out = tmp_path / "result"
+    modes = ["optimized", "nice-only", "nice-batch", "reserve-core"]
+    done = bench("--modes", ",".join(modes), "--runs", 1, "--duration", 1, "--warmup", 2,
+                 "--cooldown", 0, "--out", out)
+    assert done.returncode == 0, done.stderr
+    summary = json.loads((out / "summary.json").read_text())["scenarios"]["loaded"]
+    log = {mode: (out / "loaded" / f"{mode}-1.log").read_text() for mode in modes}
+    for mode in modes:
+        result = summary[mode]["runs"][0]
+        assert result["workers_demoted"] == result["workers"] and result["daemon_cpu_pct"] > 0
+        assert result["daemon_setter_calls"] > result["workers"]  # each of them, and the probe
+        assert ("SCHED_BATCH" in log[mode]) == (mode != "nice-only")
+        assert ("cgroup /headroom" in log[mode]) == (mode in ("optimized", "reserve-core"))
+        assert ("not on CPU" in log[mode]) == (mode == "reserve-core")
+    assert run("pgrep", "-x", "headroomd").stdout == ""
+
+
 def test_run_bench_refuses_nonsense(tmp_path):
     for args in (["--scenario", "nope"], ["--modes", "nope"], ["--runs", "0"]):
         assert bench(*args, "--out", tmp_path / "x").returncode == 2

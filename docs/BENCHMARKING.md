@@ -39,8 +39,17 @@ that. With one CPU left to the host, the measurement shows more of the scheduler
 It is always reported next to `loaded`, never instead of it.
 
 ## Modes
-`default` (daemon off), `optimized` (daemon on: nice + SCHED_BATCH + cgroup weight, core
-reservation off), ablations (`nice-only`, `+batch`, `+cgroup`, `+reserve-core`), and `scx` (stretch).
+`default` (daemon off), `optimized` (daemon on, with its normal settings) and `scx` (stretch).
+The ablations show which part helps. Each one adds a part to the one before:
+
+| Mode | nice | SCHED_BATCH | Cgroup for batch jobs | Reserved core |
+|---|---|---|---|---|
+| `nice-only` | x | | | |
+| `nice-batch` | x | x | | |
+| `optimized` | x | x | x | |
+| `reserve-core` | x | x | x | x |
+
+In all of them the probe is the foreground app (`--fg`) and gets the boost.
 
 `floor` is a reference, not a way to tune a system: the daemon is off and the probe itself runs at
 real-time priority (SCHED_FIFO), so it never waits for a normal process. No scheduler can do better.

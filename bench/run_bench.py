@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 """Runs the benchmark scenarios and writes every raw number to bench/results/<run id>/.
 
-    python3 bench/run_bench.py --scenario idle,loaded --runs 5 --duration 60
+    python3 bench/run_bench.py --scenario loaded --modes default,optimized --runs 5 --duration 60
 
-Method: docs/BENCHMARKING.md. One run starts the background load, then the latency probe, lets both
-warm up, measures, and stops everything. The modes take turns (A B A B ...), so that slow changes of
-the machine hit all of them alike. Modes:
-    default  the system as it is
-    floor    reference only: the probe itself runs at real-time priority (needs sudo). No scheduler
-             can do better, so this shows how much of the latency comes from the machine.
+Method: docs/BENCHMARKING.md. One run starts the background load, then the latency probe and the
+daemon, lets all of them warm up, measures, and stops everything. The modes take turns (A B A B ...),
+so that slow changes of the machine hit all of them alike. All but the first need sudo without a
+password prompt. Modes:
+    default       the system as it is
+    optimized     with headroomd: nice, SCHED_BATCH and a cgroup for batch jobs
+    nice-only     headroomd changes only nice values
+    nice-batch    the same and SCHED_BATCH
+    reserve-core  optimized, and batch jobs stay off the CPU of the probe
+    floor         reference only: the probe itself runs at real-time priority. No scheduler can do
+                  better, so this shows how much of the latency comes from the machine.
 
 The probe and the load are children of this script, so all of them share one session and one CPU
 cgroup. In different cgroups the kernel would first divide the CPU between the groups, and the
 benchmark would measure that.
 
-Writes <scenario>/<mode>-<run>.csv.gz (every frame of the probe), summary.json and env.json.
+Writes <scenario>/<mode>-<run>.csv.gz (every frame of the probe), the log of the daemon next to it,
+summary.json and env.json.
 """
 
 import argparse
@@ -23,6 +29,7 @@ import json
 import math
 import os
 import platform
+import re
 import shutil
 import signal
 import statistics
@@ -36,7 +43,14 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
-MODES = ("default", "floor")
+# The modes that use headroomd, and what it is started with. The probe is always the foreground app.
+DAEMON_MODES = {
+    "optimized": [],
+    "nice-only": ["--no-cgroup", "--config", str(ROOT / "bench" / "nice-only.conf")],
+    "nice-batch": ["--no-cgroup"],
+    "reserve-core": ["--reserve-core"],
+}
+MODES = ("default", *DAEMON_MODES, "floor")
 COLUMNS = ("lateness_us", "runq_us", "response_us")
 PERCENTILES = {"p50": 0.5, "p95": 0.95, "p99": 0.99, "p99.9": 0.999}
 
@@ -112,15 +126,15 @@ def describe_machine(host):
 
 
 def check_ready(modes):
-    for tool in ("latprobe", "stressgen"):
-        if not (BUILD / tool).exists():
-            raise BenchError(f"build/{tool} is missing: run make first")
     for name in ("latprobe", "stressgen", "headroomd"):
+        if not (BUILD / name).exists():
+            raise BenchError(f"build/{name} is missing: run make first")
         pids = output_of("pgrep", "-x", name)
         if pids:
             raise BenchError(f"{name} is already running (pid {pids.split()[0]}): stop it first")
-    if "floor" in modes and output_of("sudo", "-n", "chrt", "--version") is None:
-        raise BenchError("mode 'floor' needs sudo without a password prompt (try: sudo -v)")
+    if set(modes) != {"default"} and output_of("sudo", "-n", "true") is None:
+        raise BenchError("only the mode 'default' works without sudo, and sudo must not ask for a "
+                         "password (try: sudo -v)")
 
 
 # ---- one run ----
@@ -179,12 +193,52 @@ def stop_load(process):
     return json.loads(out)
 
 
+def count_demoted(load):
+    """How many workers of the background load have got a higher nice value?"""
+    workers = read_text(f"/proc/{load.pid}/task/{load.pid}/children").split()
+    return sum(os.getpriority(os.PRIO_PROCESS, int(pid)) > 0 for pid in workers)
+
+
+class Daemon:
+    """headroomd, running as root, with the probe as the foreground app."""
+
+    def __init__(self, mode, probe_pid, log_path):
+        self.log_path = log_path
+        with open(log_path, "w") as log:
+            self.sudo = subprocess.Popen(
+                ["sudo", "-n", BUILD / "headroomd", "--verbose", "--fg", str(probe_pid),
+                 *DAEMON_MODES[mode]], stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        self.pid = None
+        while self.pid is None:
+            if self.sudo.poll() is not None:
+                raise BenchError(f"headroomd does not start, see {log_path}")
+            time.sleep(0.05)
+            self.pid = output_of("pgrep", "-x", "headroomd") or None
+
+    def cpu_seconds(self):
+        """The CPU time of all its threads so far, counted by the kernel."""
+        files = Path(f"/proc/{self.pid}/task").glob("*/schedstat")
+        return sum(int(read_text(path).split()[0]) for path in files) / 1e9
+
+    def stop(self):
+        """Ends the daemon, which then gives every process its own settings back."""
+        if self.sudo.poll() is None:
+            subprocess.run(["sudo", "-n", "kill", "-TERM", self.pid], check=True)
+        if self.sudo.wait(timeout=30) != 0:
+            raise BenchError(f"headroomd has failed, see {self.log_path}")
+
+    def setter_calls(self):
+        """How many system calls it made to change priorities, according to its log."""
+        return int(re.search(r"made (\d+) system calls", self.log_path.read_text()).group(1))
+
+
 def run_once(scenario, mode, probe, args, csv_path):
     """One measurement. Returns its numbers."""
     cpus = sorted(os.sched_getaffinity(0))
     use = cpus[:len(cpus) - scenario.get("spare_cpus", 0)]
     os.sched_setaffinity(0, use)  # the children inherit it
-    load = frames = None
+    load = frames = daemon = None
+    result = {}
     try:
         load = start_load(scenario["load"], use, args.seed, args.warmup)
         frames = subprocess.Popen(
@@ -194,23 +248,34 @@ def run_once(scenario, mode, probe, args, csv_path):
         if mode == "floor":
             subprocess.run(["sudo", "-n", "chrt", "--fifo", "--pid", "10", str(frames.pid)],
                            check=True)
-        if frames.wait(timeout=args.warmup + args.duration + 60) != 0:
+        elif mode in DAEMON_MODES:
+            daemon = Daemon(mode, frames.pid, csv_path.with_suffix(".log"))
+        time.sleep(args.warmup)
+        used, since = daemon.cpu_seconds() if daemon else 0, time.monotonic()
+        if frames.wait(timeout=args.duration + 60) != 0:
             raise BenchError("the latency probe failed")
-        if load is not None and load.poll() is not None:
-            raise BenchError("the background load ended too early")
-        result = summarize_frames(csv_path, args.warmup * 1000000 // probe["period_us"],
-                                  probe["period_us"])
+        if daemon is not None:
+            used = daemon.cpu_seconds() - used
+            result["daemon_cpu_pct"] = 100 * used / (time.monotonic() - since)
         if load is not None:
+            if load.poll() is not None:
+                raise BenchError("the background load ended too early")
+            result["workers_demoted"] = count_demoted(load)
             done = stop_load(load)
-            result["workers"] = done["workers"]
-            result["cpu_units_per_s"] = done["cpu_units_per_s"]
-            result["io_units_per_s"] = done["io_units_per_s"]
+            for key in ("workers", "cpu_units_per_s", "io_units_per_s"):
+                result[key] = done[key]
     finally:
         for process in (frames, load):
             if process is not None and process.poll() is None:
                 process.terminate()
                 process.wait()
+        if daemon is not None:
+            daemon.stop()
         os.sched_setaffinity(0, cpus)
+    if daemon is not None:
+        result["daemon_setter_calls"] = daemon.setter_calls()
+    warmup_frames = args.warmup * 1000000 // probe["period_us"]
+    result.update(summarize_frames(csv_path, warmup_frames, probe["period_us"]))
     result["csv"] = str(compress(csv_path).relative_to(args.out))
     return result
 
@@ -235,12 +300,13 @@ def write_json(path, data):
 
 def print_run(name, mode, number, result):
     late, runq = result["lateness_us"], result["runq_us"]
-    units = result.get("cpu_units_per_s")
-    print(f"{name:13} {mode:10} {number:3}  lateness p50 {late['p50'] / 1e3:6.2f}  "
+    units, cost = result.get("cpu_units_per_s"), result.get("daemon_cpu_pct")
+    print(f"{name:13} {mode:12} {number:3}  lateness p50 {late['p50'] / 1e3:6.2f}  "
           f"p95 {late['p95'] / 1e3:6.2f}  p99 {late['p99'] / 1e3:6.2f} ms   "
           f"run queue p95 {runq['p95'] / 1e3:6.2f}  p99 {runq['p99'] / 1e3:6.2f} ms   "
           f"late frames {result['missed_pct']:5.1f}%"
-          + (f"   {units:7.0f} units/s" if units else ""), flush=True)
+          + (f"   {units:7.0f} units/s" if units else "")
+          + (f"   daemon {cost:4.2f}% of a CPU" if cost is not None else ""), flush=True)
 
 
 def run_all(scenarios, modes, probe, args):
