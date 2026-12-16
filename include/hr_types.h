@@ -29,12 +29,12 @@ typedef enum {
 /* One raw reading of one process, like a slice of its PCB (Ch3). */
 typedef struct {
     pid_t pid, ppid;
-    unsigned long long starttime;               /* clock ticks after boot; (pid, starttime) = id */
-    char comm[16];                              /* copied with a limit: kthread names can be longer */
-    char state;                                 /* R S D Z T ... (main thread) */
-    unsigned long flags;                        /* HR_PF_KTHREAD marks a kernel thread */
-    int num_threads;                            /* field 20 of stat */
-    unsigned long long utime, stime;            /* clock ticks, all threads */
+    unsigned long long starttime;    /* clock ticks after boot; (pid, starttime) = id */
+    char comm[16];                   /* copied with a limit: kthread names can be longer */
+    char state;                      /* R S D Z T ... (main thread) */
+    unsigned long flags;             /* HR_PF_KTHREAD marks a kernel thread */
+    int num_threads;                 /* field 20 of stat */
+    unsigned long long utime, stime; /* clock ticks, all threads */
     unsigned long long run_ns, wait_ns, slices; /* schedstat, summed over threads */
     unsigned long long vol_cs, nonvol_cs;       /* status, summed over threads */
     int nice, policy, processor;                /* main thread */
@@ -50,8 +50,8 @@ typedef struct {
 
 /* What the daemon remembers about one process between samples. */
 typedef struct {
-    proc_sample_t last; /* last detailed reading ... */
-    double last_t;      /* ... and when it was taken (CLOCK_MONOTONIC, seconds) */
+    proc_sample_t last;  /* last detailed reading ... */
+    double last_t;       /* ... and when it was taken (CLOCK_MONOTONIC, seconds) */
     double tau_burst_ms; /* Ch5: exponential average of the CPU burst */
     double cpu_share, run_share, vol_ratio, d_state_share;
     unsigned d_hist;             /* last 10 samples, 1 bit each: was it in state D? */
