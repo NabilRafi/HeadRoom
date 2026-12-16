@@ -139,8 +139,9 @@ def test_counts_the_time_of_all_threads(start):
 def test_table_and_exit_codes():
     table = subprocess.run([HEADROOMD, "--dump"], check=True, capture_output=True, text=True)
     lines = table.stdout.splitlines()
-    assert lines[1].split()[:6] == ["PID", "COMM", "S", "NI", "POLICY", "CPU"]
+    assert lines[1].split()[:8] == ["PID", "COMM", "S", "NI", "POLICY", "CPU", "THR", "CLASS"]
     assert any(line.split()[:2] == ["1", "systemd"] for line in lines)
-    for wrong in ([], ["--nonsense"], ["--dump", "extra"]):
+    for wrong in ([], ["--nonsense"], ["--dump", "extra"], ["--dump", "--dry-run"],
+                  ["--dump", "--fg", "x"], ["--dump", "--period-ms", "1"]):
         result = subprocess.run([HEADROOMD, *wrong], capture_output=True, text=True)
         assert result.returncode == 2 and "usage" in result.stderr and result.stdout == ""
