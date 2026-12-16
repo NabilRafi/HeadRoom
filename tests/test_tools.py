@@ -1,0 +1,222 @@
+"""build/latprobe, build/stressgen and bench/run_bench.py, with very short runs.
+
+Run `make` first, then `.venv/bin/pytest`. Needs Linux, but no root.
+"""
+
+import csv
+import gzip
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux tools")
+
+ROOT = Path(__file__).resolve().parent.parent
+LATPROBE = ROOT / "build" / "latprobe"
+STRESSGEN = ROOT / "build" / "stressgen"
+
+
+def run(*args, **options):
+    return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=60,
+                          **options)
+
+
+def children(pid):
+    out = run("ps", "-o", "pid=", "--ppid", pid).stdout
+    return [int(p) for p in out.split()]
+
+
+def wait_until(condition, seconds=5):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if condition():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def exists(pid):
+    """Is the process there and not just a zombie?"""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0] != "Z"
+    except OSError:
+        return False
+
+
+# ---- latprobe ----
+
+
+def read_frames(path):
+    with open(path) as f:
+        return [{k: float(v) for k, v in row.items()} for row in csv.DictReader(f)]
+
+
+def test_latprobe_records_every_frame(tmp_path):
+    out = tmp_path / "frames.csv"
+    before = time.monotonic()
+    done = run(LATPROBE, "--duration", 1, "--warmup", 1, "--period-us", 4000, "--out", out)
+    assert done.returncode == 0, done.stderr
+    frames = read_frames(out)
+    assert len(frames) == 500  # the warm-up is in the file
+    assert done.stdout.startswith("250 frames")  # but not in the summary
+    for i, frame in enumerate(frames):
+        assert frame["t_s"] == pytest.approx(frames[0]["t_s"] + i * 0.004, abs=2e-6)
+        assert frame["lateness_us"] >= 0 and frame["runq_us"] >= 0
+        assert frame["response_us"] >= frame["lateness_us"] + 500  # wake up, then 500 us of work
+    assert before < frames[0]["t_s"] < time.monotonic()  # the clock that Python uses too
+
+
+def test_latprobe_summary_matches_the_file(tmp_path):
+    sys.path.insert(0, str(ROOT / "bench"))
+    import run_bench
+    out = tmp_path / "frames.csv"
+    done = run(LATPROBE, "--duration", 1, "--out", out)
+    ours = run_bench.summarize_frames(out, 0, 5000)
+    rows = {line.split()[0]: [float(v) for v in line.split()[1:]]
+            for line in done.stdout.splitlines()[2:]}
+    for name in ("lateness", "runq", "response"):
+        assert rows[name] == pytest.approx(list(ours[name + "_us"].values()), abs=0.11)
+
+
+def test_latprobe_stops_early_and_keeps_what_it_has(tmp_path):
+    out = tmp_path / "frames.csv"
+    probe = subprocess.Popen([LATPROBE, "--duration", "60", "--out", out], stdout=subprocess.PIPE,
+                             text=True)
+    time.sleep(0.6)
+    assert len(os.listdir(f"/proc/{probe.pid}/task")) == 1  # single-threaded, as SPEC F7 wants
+    probe.send_signal(signal.SIGTERM)
+    text, _ = probe.communicate(timeout=5)
+    assert probe.returncode == 0 and " frames, " in text
+    assert 20 < len(read_frames(out)) < 6000  # more than nothing, less than half of the 60 s
+
+
+@pytest.mark.parametrize("args", [["--period-us", "5"], ["--duration", "0"], ["--duration", "x"],
+                                  ["--nonsense"], ["extra"]])
+def test_latprobe_refuses_wrong_options(args):
+    done = run(LATPROBE, *args)
+    assert done.returncode == 2 and "usage" in done.stderr
+
+
+# ---- stressgen ----
+
+
+def stress(*args):
+    done = run(STRESSGEN, *args)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def test_stressgen_work_depends_only_on_the_seed():
+    def checksums(seed):
+        return sorted(r["checksum"] for r in stress("--workers", 3, "--duration", 1, "--seed",
+                                                    seed)["results"])
+    first = checksums(7)
+    assert len(set(first)) == 3 and 0 not in first
+    assert checksums(7) == first
+    assert checksums(1000) != first
+
+
+def test_stressgen_counts_only_after_the_warmup():
+    start = time.monotonic()
+    result = stress("--workers", 2, "--warmup", 1, "--duration", 1)
+    assert time.monotonic() - start >= 2
+    for worker in result["results"]:
+        assert worker["units"] > 0 and worker["seconds"] == pytest.approx(1, abs=0.2)
+    total = sum(w["units"] / w["seconds"] for w in result["results"])
+    assert result["cpu_units_per_s"] == pytest.approx(total, rel=0.01)
+    assert result["cpu_units"] == sum(w["units"] for w in result["results"])
+
+
+def test_stressgen_mixed_does_disk_io(tmp_path):
+    result = stress("--workers", 4, "--kind", "mixed", "--duration", 1, "--io-dir", tmp_path)
+    assert sorted(w["kind"] for w in result["results"]) == ["cpu", "cpu", "io", "io"]
+    assert result["cpu_units"] > 0 and result["io_units"] > 0
+    assert list(tmp_path.iterdir()) == []  # its files are gone
+    failed = run(STRESSGEN, "--workers", 2, "--kind", "mixed", "--io-dir", tmp_path / "missing",
+                 "--duration", 1)
+    assert failed.returncode == 1 and failed.stdout == ""
+
+
+def test_stressgen_stops_on_sigterm_with_a_result():
+    parent = subprocess.Popen([STRESSGEN, "--workers", "3", "--duration", "0"],
+                              stdout=subprocess.PIPE, text=True)
+    assert wait_until(lambda: len(children(parent.pid)) == 3)
+    workers = children(parent.pid)
+    time.sleep(0.5)
+    parent.send_signal(signal.SIGTERM)
+    text, _ = parent.communicate(timeout=10)
+    assert parent.returncode == 0 and json.loads(text)["cpu_units"] > 0
+    assert not any(exists(pid) for pid in workers)
+
+
+def test_stressgen_workers_never_outlive_the_parent():
+    parent = subprocess.Popen([STRESSGEN, "--workers", "3", "--duration", "0"],
+                              stdout=subprocess.DEVNULL)
+    assert wait_until(lambda: len(children(parent.pid)) == 3)
+    workers = children(parent.pid)
+    time.sleep(0.2)  # let all of them finish their set-up
+    parent.kill()
+    parent.wait()
+    assert wait_until(lambda: not any(exists(pid) for pid in workers))
+
+
+def test_stressgen_gives_no_result_if_a_worker_dies():
+    parent = subprocess.Popen([STRESSGEN, "--workers", "3", "--duration", "2"],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    assert wait_until(lambda: len(children(parent.pid)) == 3)
+    os.kill(children(parent.pid)[1], signal.SIGKILL)
+    text, errors = parent.communicate(timeout=10)
+    assert parent.returncode == 1 and text == "" and "no result" in errors
+
+
+# ---- run_bench ----
+
+
+def bench(*args):
+    return run(sys.executable, ROOT / "bench" / "run_bench.py", *args)
+
+
+def test_run_bench_writes_raw_data_summary_and_machine(tmp_path):
+    out = tmp_path / "result"
+    done = bench("--scenario", "idle,loaded-spare", "--runs", 2, "--duration", 1, "--warmup", 1,
+                 "--cooldown", 0, "--host", "test host", "--out", out)
+    assert done.returncode == 0, done.stderr
+    summary = json.loads((out / "summary.json").read_text())
+    assert set(summary["scenarios"]) == {"idle", "loaded-spare"}
+    for name, modes in summary["scenarios"].items():
+        runs = modes["default"]["runs"]
+        assert len(runs) == 2
+        for result in runs:
+            with gzip.open(out / result["csv"], "rt") as f:
+                assert len(f.readlines()) == 1 + 400  # 2 s of frames every 5 ms
+            assert result["frames"] == 200
+            assert ("cpu_units_per_s" in result) == (name != "idle")
+        p99 = [r["lateness_us"]["p99"] for r in runs]
+        assert modes["default"]["median"]["lateness_us"]["p99"] == pytest.approx(sum(p99) / 2)
+        assert modes["default"]["max"]["lateness_us"]["p99"] == pytest.approx(max(p99))
+    spare = summary["scenarios"]["loaded-spare"]["default"]["runs"][0]
+    assert spare["workers"] == 2 * (len(os.sched_getaffinity(0)) - 1)
+
+    machine = json.loads((out / "env.json").read_text())
+    assert machine["host"] == "test host" and machine["cpus"] == os.cpu_count()
+    for key in ("kernel", "arch", "virtualization", "clock_source", "cgroup", "commit"):
+        assert machine[key], key
+
+
+def test_run_bench_refuses_nonsense(tmp_path):
+    for args in (["--scenario", "nope"], ["--modes", "nope"], ["--runs", "0"]):
+        assert bench(*args, "--out", tmp_path / "x").returncode == 2
+    other = subprocess.Popen([LATPROBE, "--duration", "10"], stdout=subprocess.DEVNULL)
+    try:
+        done = bench("--runs", 1, "--duration", 1, "--out", tmp_path / "x")
+        assert done.returncode == 1 and "already running" in done.stderr
+    finally:
+        other.terminate()
+        other.wait()
+    assert not (tmp_path / "x").exists()

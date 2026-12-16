@@ -27,23 +27,40 @@ The grade depends on a convincing, honest before/after. Follow this exactly.
 | Name | Background load | Interactive probe |
 |---|---|---|
 | idle | none | latprobe 5 ms period, 0.5 ms work |
-| loaded | stressgen cpu, workers = 2 x nCPU | same |
+| loaded (headline) | stressgen cpu, workers = 2 x nCPU | same |
+| loaded-spare | as loaded, but probe and load use all CPUs except one, with 2 workers per CPU used | same |
 | mixed | stressgen mixed (CPU + file I/O) | same |
 | compile | `make -j$(nproc)` of a fixed project version (e.g. a pinned tag of a mid-size C project) | same |
 | real-app (demo only) | stressgen cpu | a real app, e.g. scrolling in Firefox, or `glxgears` FPS |
 
+`loaded-spare` is there because of the virtual machine. When all its CPUs are busy, macOS takes 10 to
+13% of their time away in pieces of many milliseconds, and no Linux scheduler can do anything about
+that. With one CPU left to the host, the measurement shows more of the scheduler and less of the host.
+It is always reported next to `loaded`, never instead of it.
+
 ## Modes
 `default` (daemon off), `optimized` (daemon on: nice + SCHED_BATCH + cgroup weight, core
 reservation off), ablations (`nice-only`, `+batch`, `+cgroup`, `+reserve-core`), and `scx` (stretch).
+
+`floor` is a reference, not a way to tune a system: the daemon is off and the probe itself runs at
+real-time priority (SCHED_FIFO), so it never waits for a normal process. No scheduler can do better.
+The latency left in this mode comes from the machine: late timers and time taken by the host.
 
 ## Procedure per run
 1. Start background load. 2. Start latprobe. 3. Start daemon (if mode needs it).
 4. Warm-up 5 s (discarded). 5. Measure 60 s. 6. Stop all, `waitpid` everything, cool-down 5 s.
 Alternate modes (A B A B ...), at least 5 runs per mode per scenario.
 
+Probe and load must run in the same login session and the same CPU cgroup. `nice` only ranks
+processes of one cgroup; between two cgroups the CPU is divided by `cpu.weight` first. `run_bench.py`
+starts both itself, which takes care of that, and records the cgroup in `env.json`.
+
 ## Metrics
-- **Latency**: wake-up lateness of latprobe in microseconds: p50, p95, p99, p99.9, max; plus share
-  of "missed frames" (lateness > 1 period).
+- **Latency** (headline: p99): wake-up lateness of latprobe in microseconds: p50, p95, p99, p99.9,
+  max; plus share of "missed frames" (lateness > 1 period). Every planned frame counts, also those
+  that were due while an earlier one was late; leaving them out would hide the long delays.
+- **Run-queue wait** per frame: the part of the lateness that the scheduler decides, counted by the
+  kernel (`schedstat`). Timer delays and time taken by the host are not in it.
 - **Throughput**: stressgen work units per second (sum over workers), or compile wall time.
 - **Overhead**: daemon CPU % (`getrusage`), syscalls per second (count in daemon).
 - **Reaction time**: time from stressgen start to all workers classified BATCH.

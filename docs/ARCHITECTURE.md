@@ -59,8 +59,9 @@ headroom/
     fixtures/proc/...             # captured /proc files for parser tests
     test.h                        # tiny CHECK() harness (no external framework)
     test_sched_attr.c test_log.c test_procparse.c test_sampler.c test_classifier.c
-    test_ringbuf.c test_config.c test_statefile.c test_ipc.c
+    test_ringbuf.c test_config.c test_statefile.c test_ipc.c test_util.c
     test_dump.py                  # pytest: headroomd --dump against ps
+    test_tools.py                 # pytest: latprobe, stressgen and run_bench.py
     perf_sampler.c                # measures the cost of sampling (not part of make test)
   bench/
     run_bench.py  plot.py  scenarios.yaml

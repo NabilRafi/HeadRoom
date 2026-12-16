@@ -5,6 +5,9 @@
 *.d
 *.a
 
+# Commit of the working tree, written by scripts/vm.sh for the copy in the VM
+/.commit
+
 # Python
 /.venv/
 __pycache__/

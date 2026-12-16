@@ -38,6 +38,8 @@ do_check() {
 }
 
 do_push() {
+    # The copy has no .git, but benchmark results must name the commit they were made with.
+    git -C "$root" describe --always --dirty >"$root/.commit" 2>/dev/null || true
     rsync -az --delete "${excludes[@]}" -e "$ssh_cmd" "$root/" "$host:$dir/"
 }
 

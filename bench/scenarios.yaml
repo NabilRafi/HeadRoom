@@ -1,0 +1,20 @@
+# What bench/run_bench.py measures. The reasons are in docs/BENCHMARKING.md.
+
+# The interactive program: build/latprobe wakes up every period and computes for work_us.
+probe:
+  period_us: 5000
+  work_us: 500
+
+# The background load: build/stressgen with workers_per_cpu workers for each CPU used.
+# spare_cpus: the probe and the load stay away from that many CPUs. In a virtual machine this leaves
+# the host a CPU of its own, so that it takes less time away from the measurement.
+scenarios:
+  idle:
+    load: null
+  loaded:
+    load: {kind: cpu, workers_per_cpu: 2}
+  loaded-spare:
+    load: {kind: cpu, workers_per_cpu: 2}
+    spare_cpus: 1
+  mixed:
+    load: {kind: mixed, workers_per_cpu: 2}
