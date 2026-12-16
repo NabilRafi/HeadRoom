@@ -40,9 +40,11 @@ headroom/
     procread.c/.h                 # reads one process from /proc, with all its threads
     procparse.c/.h                # parse stat/schedstat/status text -> struct (unit tested)
     classifier.c/.h               # EMA, features, hysteresis, spawner credits (pure, unit tested)
-    policy.c/.h                   # syscall setters, per-thread save/restore table
+    policy.c/.h                   # who gets what; saves, changes and restores in that order
+    change.c/.h                   # one changed process: the own settings of its threads, apply, undo
+    schedctl.c/.h                 # the setter system calls for one thread, and nothing else has them
     cgroup.c/.h                   # cgroup v2 group setup, move pid, root fallback, teardown
-    statefile.c/.h                # saved-originals state file for --restore (unit tested)
+    statefile.c/.h                # saved-originals state file for --restore (unit tested), lock
     ringbuf.c/.h                  # bounded buffer, mutex + condvars
     proctable.c/.h                # hash map (pid, starttime) -> proc_state_t
     ipc.c/.h                      # JSON line writer, command reader
@@ -60,6 +62,7 @@ headroom/
     test.h                        # tiny CHECK() harness (no external framework)
     test_sched_attr.c test_log.c test_procparse.c test_sampler.c test_classifier.c
     test_ringbuf.c test_config.c test_statefile.c test_ipc.c test_util.c test_proctable.c
+    test_policy.c                 # real child processes, as a user and as root
     test_dump.py                  # pytest: headroomd --dump against ps
     test_tools.py                 # pytest: latprobe, stressgen and run_bench.py
     test_classify.py              # pytest: headroomd --dry-run with real processes
@@ -96,15 +99,17 @@ typedef struct {               /* one raw reading of one process, like a slice o
     bool detailed;             /* read in full this tick; if not, all but cpu_ns is the last reading */
 } proc_sample_t;
 
-typedef struct {               /* saved originals of one thread the daemon changed */
-    pid_t tid;
+typedef struct {               /* how the kernel schedules one thread */
     int nice, policy;
-    cpu_set_t affinity;
-} thread_orig_t;
+    unsigned long long flags;  /* SCHED_FLAG_RESET_ON_FORK: kept as it is */
+    unsigned long long slice;  /* a time slice that the program has chosen itself; 0: the default */
+    cpu_set_t cpus;            /* affinity */
+} sched_settings_t;
 
 typedef struct {               /* what the daemon remembers between samples */
     proc_sample_t last;        /* last full reading (last.t says when it was taken) */
     double tau_burst_ms;       /* Ch5 exponential average of the CPU burst */
+    double burst_ms;           /* CPU time since it last gave up the CPU by itself */
     double cpu_share, run_share, vol_ratio, d_state_share;
     unsigned d_hist;           /* last 10 samples, 1 bit each: was it in state D? */
     unsigned idle_ticks;       /* consecutive samples below the IDLE threshold */
@@ -112,11 +117,27 @@ typedef struct {               /* what the daemon remembers between samples */
     hr_class_t prev_cls; bool changed;                /* for the log: class changed in this tick */
     bool young;                /* not labelled yet, and followed since its birth */
     bool ours, denied;         /* the daemon or an ancestor of it; never to be changed */
-    bool is_fg, spawner, of_spawner, touched;  /* of_spawner: started by a spawner */
-    double credit_t[8]; int n_credits;                /* ring of recent spawner credits */
-    struct { char *cgroup; thread_orig_t *threads; size_t n_threads; } original;
-    struct { int nice, policy; bool affinity_limited; const char *group; } applied;
+    bool is_fg, spawner, of_spawner;                  /* of_spawner: started by a spawner */
+    bool fresh, hands_off;     /* new in this tick; the kernel does not let us change it */
+    struct change *change;     /* NULL: it has its own settings */
+    double credit_t[8]; int n_credits; double job_t;  /* recent spawner credits, last job seen */
 } proc_state_t;
+
+typedef struct {               /* what the daemon does to a kind of process (SPEC F4) */
+    int nice;                  /* added to the own nice value of every thread */
+    bool batch, group;         /* SCHED_BATCH; moves to the cgroup for batch jobs */
+    int skip_cpu;              /* the reserved CPU, or -1 */
+} treatment_t;
+
+typedef struct change {        /* one changed process (daemon/change.h) */
+    pid_t pid; unsigned long long starttime;
+    treatment_t now, before;   /* in effect, and until the last change */
+    unsigned long since;       /* tick of the last change */
+    bool from_file;            /* left behind by a daemon that was killed */
+    char *cgroup;              /* its own cgroup; NULL: it is not moved */
+    struct { pid_t tid; sched_settings_t s; } *orig;  /* own settings: main thread first, others */
+    size_t n_orig, cap_orig;                          /* only if they differ from it */
+} change_t;
 ```
 Snapshot (`snapshot_t`) = array of `proc_sample_t` for all user processes + `/proc/stat` totals + PSI +
 timestamps. Kernel threads are only counted: the daemon never touches them, so they stop here.
@@ -133,30 +154,33 @@ Ring buffer: capacity 4 snapshots, `pthread_mutex_t` + `not_full`/`not_empty` co
 If the consumer falls behind, the producer drops the oldest snapshot (counted and reported),
 so sampling never blocks. This is the classic bounded-buffer problem; say so in comments and report.
 
-Signal handling: handlers only set `g_running = false`; all cleanup runs in main after joins
-(async-signal-safe). Restore order: spawners first (so no more demoted children are forked); then
-for each touched process move it back to its original cgroup (root cgroup if that fails, logged)
-and restore affinity, policy and nice of each touched thread; then rescan `cgroup.procs` of the
-`headroom` groups for stragglers forked in the meantime and restore them from their parent's
-originals; finally remove the `headroom` groups and the state file.
+Signal handling: the handler for SIGINT, SIGTERM, SIGHUP and SIGQUIT only sets `g_running = false`;
+all cleanup runs in main after joins (async-signal-safe). SIGPIPE is ignored: if nobody reads the
+output any more, the daemon must still be able to clean up.
+
+Restore: take every process of the last snapshot back to its own settings, then go on with new
+snapshots until three in a row show nothing left to do, because processes fork in the meantime. At
+last, give everyone who is still in the `headroom` cgroup the settings of an ancestor, and remove the
+group and the state file.
 
 ## 5. Per-tick algorithm (policy thread)
 1. For each PID in snapshot: find or create its `proc_state_t`, keyed by (pid, starttime). Mark it as
    denied if it must never be changed (PID 1, self, the daemon's ancestors, GUI PID, deny list). It
-   still gets a class, which the GUI shows; only step 8 skips it.
+   still gets a class, which the GUI shows; only step 9 skips it.
 2. Compute deltas against `last` over `dt` = time since `last` was read (not the nominal period):
    `d_run`, `d_wait`, `d_vol`, `d_nonvol`. A process born at most two periods ago uses its counters as
    they are: they start at zero at `fork()`. (Two, because it can be found one tick late.)
 3. Features: `cpu_share = d_run / dt`; `run_share = (d_run + d_wait) / dt`; burst
-   `t = d_run / max(d_vol, 1)` (CPU time per voluntary switch: the Ch5 CPU burst);
+   `t = d_run / max(d_vol, 1)` (CPU time per voluntary switch: the Ch5 CPU burst). With `d_vol = 0` the
+   burst goes on, and `d_run` is added to it in the next window, up to one period;
    `vol_ratio = d_vol / (d_vol + d_nonvol)` (0 if it ran without any switch); `d_state_share` over
    the last 10 samples.
 4. If `d_run > 0`: `tau = a*t + (1-a)*tau` (`tau` starts at the first measured `t`).
 5. Candidate class from rules (thresholds from config, defaults):
-   - IDLE: cpu_share < 1% for 5 s;
+   - IDLE: cpu_share < 1% for 5 s, and not in state R (ready, but without a CPU);
    - IO_BOUND: d_state_share > 30%;
    - BATCH: run_share > 60% and tau > 8 ms and vol_ratio < 0.5;
-   - no class yet: a newborn process that has not paused once and has not run for 8 ms;
+   - no class yet: a process without a class that has not paused once and has not run for 8 ms;
    - INTERACTIVE: otherwise if it ran at all (short bursts, mostly voluntary switches).
    FOREGROUND flag overrides to INTERACTIVE and boosts. It is set for the process with the active
    window and for those of its descendants that have no shell (`spawner_never`) in between.
@@ -166,16 +190,25 @@ originals; finally remove the `headroom` groups and the state file.
    before the first one that is denied, in `spawner_never` or part of the foreground app. An
    ancestor with 3 credits within 5 s becomes a spawner. It and everything it has started (up to a
    shell or a denied process) get the BATCH row, also the processes that only wait in between, such
-   as `gcc`. They are restored after 5 s without a new credit.
-8. If the optimizer is enabled and the target row differs from what is in effect (observed nice and
-   policy of the main thread, tracked values for the other threads, threads not seen before): save
-   originals (first time only; from the parent's saved originals if the daemon changed the parent),
-   then apply the row to every thread (`setpriority`; `hr_sched_setattr` always with the target nice,
-   because it also sets nice; `sched_setaffinity`) and move the PID to its group. Threads on
-   SCHED_FIFO/RR/DEADLINE are never touched. In `--dry-run`, log instead. Rewrite the state file if
-   anything changed.
-9. Remove states for PIDs that vanished (no restore needed, they are gone).
-10. Emit one JSON line.
+   as `gcc`. They are restored 5 s after the last BATCH job has ended.
+8. A new child of a changed process gets a record: its own settings are worked out from those of its
+   parent. A process without a known parent that is in the `headroom` cgroup gets the usual settings
+   as its own (nice 0, SCHED_OTHER, root cgroup).
+9. Choose the treatment (SPEC F4): none if the optimizer is disabled or the process is denied, boost
+   for the foreground, demotion for BATCH. A process without a class keeps a demotion that it has
+   inherited. If the treatment differs from the one in effect:
+   1. read the settings of all threads that are not known yet;
+   2. write the state file with the records of all changed processes (like the journal of a file
+      system: first note how it was, then change it);
+   3. change every thread: `hr_sched_setattr` if the policy changes (it sets the nice value as well),
+      otherwise `setpriority`, and `sched_setaffinity`. Repeat until a pass changes nothing.
+      A value that is not what the daemon has set is left alone;
+   4. move the process into the group last, or out of it first. So a child that is forked in between
+      never sits in the group without being recognisable as changed.
+   In `--dry-run`, log instead.
+10. Forget the processes that have exited. If one has only been missed by the sampler, it gets its own
+    settings back first. After a restore the record stays for 5 ticks, for children that show up late.
+11. Emit one JSON line.
 
 Sampling cost (keeps a tick under 2 ms): opening a file costs several times more than one plain
 system call. `sampler.c` therefore decides what is worth reading, and `procread.c` reads it:
@@ -205,19 +238,20 @@ sums never go down. Kernel threads are recognised by their flag and not read aga
  "fg_pid":4242,"reserved_cpu":-1,
  "procs":[{"pid":4242,"comm":"firefox","cls":"INTERACTIVE","fg":true,"spawner":false,
            "cpu":12.5,"run":14.0,"tau_ms":1.8,"nice":-5,"policy":"OTHER","cpu_last":2,
-           "group":"fg"}]}
+           "act":"boost"}]}
 ```
+`act` is what the daemon does with the process: `boost`, `demote`, or empty for its own settings.
 `reserved_cpu` is -1 unless `--reserve-core` is on. `cpu` and `run` are the CPU share and runnable
 share in percent of one CPU.
 Commands on stdin, one per line: `enable`, `disable`, `dryrun on|off`, `fg <pid>`, `period <ms>`, `quit`.
 Errors go to stderr as `{"error":"...","errno":3,"pid":123}` so stdout stays parseable.
 
 ## 7. Privileges
-- **Full mode** (root or CAP_SYS_NICE + write access to the cgroup tree): everything.
+- **Full mode** (root, or CAP_SYS_NICE, which `capget` tells): everything. Only root uses a cgroup.
 - **User mode**: can only raise nice of own processes and cannot lower it back (kernel rule without
   CAP_SYS_NICE unless RLIMIT_NICE allows it). So in user mode the daemon only demotes BATCH jobs
-  (IDLE is a label only) and warns that restore is partial. This is a real OS constraint worth a
-  paragraph in the report.
+  (IDLE is a label only) and warns that restore is partial: policy and affinity come back, the nice
+  value stays. This is a real OS constraint worth a paragraph in the report.
 - The lock and state file live in `/run/headroom/` in full mode and in
   `$XDG_RUNTIME_DIR/headroom/` in user mode (both are tmpfs, so a reboot clears them, which is
   right: after a reboot there is nothing left to restore).
@@ -239,6 +273,16 @@ Errors go to stderr as `{"error":"...","errno":3,"pid":123}` so stdout stays par
   only; summing over `task/*` and applying to every TID avoids half-tuned multithreaded programs.
 - **First label at once, hysteresis only for changes, spawners**: catches short jobs; `fork()`
   inheritance (Ch3) covers jobs too short to be seen at all.
+- **Only the foreground and batch jobs are changed**: demoting the few processes that use the CPU has
+  the same effect as boosting all others, with far fewer changes to undo. Measured once with and
+  without groups for the interactive processes: no difference.
+- **Changes are relative to the own value**: the nice values that users and programs have chosen keep
+  their meaning, and undoing a change is the same operation backwards.
+- **The user has the last word**: only what still has the value that the daemon set is taken back.
+- **Originals go to disk before the change**: whenever the daemon is killed, the file knows more than
+  has been changed, never less.
+- **One file with setters** (`schedctl.c`): it refuses real-time policies, PID 1 and the daemon itself,
+  whatever goes wrong above it.
 - **IDLE is a label, core reservation is off by default**: demoting idle processes gains nothing
   and can stall the desktop; reserving a core costs up to 1/N of batch throughput.
 - **(pid, starttime) identity and a state file**: a recycled PID is never "restored", and a

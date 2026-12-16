@@ -50,9 +50,11 @@ If a target is missed, report the real number and explain why in the report.
     or waiting in the run queue (`wait` is field 2 of `schedstat`). A CPU hog that shares a core
     with another hog runs only ~50% of the time but is runnable ~100% of the time;
   - CPU burst `t = d_run / max(d_vol, 1)`: CPU time per **voluntary** switch, i.e. per block or
-    sleep. This is the Ch5 CPU burst (the task runs until it waits for I/O or an event). Time per
-    timeslice is *not* used: under load EEVDF preempts every task every few ms, so per-slice bursts
-    look short for CPU hogs and interactive tasks alike;
+    sleep. This is the Ch5 CPU burst (the task runs until it waits for I/O or an event). A burst that
+    has not ended within `dt` goes on in the next window, so the bursts of a demoted job stay long
+    although it gets little CPU time (one period is the longest that counts). Time per timeslice is
+    *not* used: under load EEVDF preempts every task every few ms, so per-slice bursts look short for
+    CPU hogs and interactive tasks alike;
   - predicted burst `tau` with exponential averaging, `tau(n+1) = a*t(n) + (1-a)*tau(n)`, `a = 0.5`
     (Silberschatz Ch5, SJF burst prediction), updated only when the process ran, starting from its
     first measured burst;
@@ -64,8 +66,8 @@ If a target is missed, report the real number and explain why in the report.
   - **First label at once, hysteresis for changes.** A process gets its first class as soon as it
     has one window of data: after its second sample, or after its first if it was born since the
     last samples (its counters start at zero at `fork()`, so they are already deltas since birth).
-    A newborn process that has not paused yet is still in its first CPU burst; as long as that is
-    shorter than the BATCH threshold, it gets no class. After the first class, a class *change*
+    A process that has not paused yet is still in the first CPU burst that the daemon sees; as long as
+    that is shorter than the BATCH threshold, it gets no class. After the first class, a class *change*
     needs **3 consecutive samples** (hysteresis) to stop flapping.
   - **Spawners.** Short jobs (one `cc1` per file in `make -j`) can finish before they are seen
     twice. When the first class of a newborn process is BATCH, its ancestors are credited, up to but
@@ -75,7 +77,7 @@ If a target is missed, report the real number and explain why in the report.
     from then on start demoted (nice, policy, affinity and cgroup are inherited across `fork()`,
     Ch3). Everything it has started gets that row as well: `gcc`, which stands between `make` and
     the compiler, only waits and would otherwise pass normal settings on. All of them are restored
-    after 5 s without a new credit.
+    5 s after the last of the BATCH jobs has ended.
   Thresholds live in `config/headroom.conf`, not hard-coded.
 - **F3 Foreground detection.** On X11, read `_NET_ACTIVE_WINDOW` and `_NET_WM_PID` (via a small
   helper or python-xlib in the GUI that passes the PID to the daemon). On Wayland, fall back to
@@ -83,51 +85,63 @@ If a target is missed, report the real number and explain why in the report.
   processes are always treated as INTERACTIVE. Helpers are its descendants, for example the processes
   that draw a browser's pages, but not what was started through a shell: a compiler that runs in the
   active terminal is background work. Shells and terminals are the names in `spawner_never`.
-- **F4 Policy engine.** Apply with syscalls:
+- **F4 Policy engine.** Only the foreground app and batch jobs are changed. Every other process keeps
+  the settings that it has. "Own" is what a process had before the daemon touched it.
   | Class | nice (`setpriority`) | policy (`sched_setattr`) | affinity (`sched_setaffinity`) | cgroup v2 `cpu.weight` |
   |---|---|---|---|---|
-  | FOREGROUND | -5 (full mode) or unchanged | SCHED_OTHER | all CPUs | 1000 |
-  | INTERACTIVE | 0 | SCHED_OTHER | all CPUs | 400 |
-  | IO_BOUND | 0 | SCHED_OTHER | all CPUs | 200 |
-  | BATCH | +10 | SCHED_BATCH | all CPUs (all but the reserved core with `--reserve-core`) | 50 |
-  | IDLE | unchanged | unchanged | unchanged | not moved |
+  | FOREGROUND | own - 5 (full mode only) | own | own | stays in its own cgroup |
+  | BATCH | own + 10 | SCHED_BATCH | own (without the reserved core with `--reserve-core`) | moves to `/headroom`, weight 10 |
+  | INTERACTIVE, IO_BOUND, IDLE, no class yet | own | own | own | stays in its own cgroup |
+  - **Relative to the own value.** A process that its user has started with `nice -n 5` goes to 15. So
+    processes, and the threads of one program, keep their order among each other.
   - **IDLE is a label only.** A process under 1% CPU frees no CPU when demoted, and demoting
     mostly-idle desktop processes (display server, compositor, audio server) makes them stall when
     they wake under load.
+  - **One cgroup, for batch jobs only.** `nice` ranks processes only within one cgroup, and every login
+    session has a cgroup of its own. `/sys/fs/cgroup/headroom` collects the batch jobs of all sessions,
+    and its weight of 10 counts against the 100 that other cgroups have. Moving the interactive
+    processes into groups as well was tried and brought nothing (PROGRESS.md, Phase 4). It would also
+    do harm: systemd ends a login session when its cgroup is empty.
+    Only processes from `/user.slice` and from the root cgroup are moved. A system service keeps its
+    cgroup, because its limits belong to it; it only gets the nice value and SCHED_BATCH.
   - **Core reservation is off by default** (`--reserve-core` or `reserve_core = 1` turns it on).
     The reserved core is the one the foreground app last ran on (field `processor`), re-picked at
     most every 5 s, and only used when the machine has 4 or more CPUs. Taking 1 of N CPUs away from
     CPU-bound work costs up to 1/N of its throughput (25% on 4 CPUs), which breaks the 10% target,
     so it is measured as an ablation, not used in the headline mode.
   - **Every thread.** `setpriority`, `sched_setattr` and `sched_setaffinity` act on one thread
-    (TID). The engine applies the row to every thread in `/proc/[pid]/task/`, saves originals per
-    thread, and picks up new threads on later ticks. A cgroup move (`cgroup.procs`) moves all
+    (TID). The engine goes through `/proc/[pid]/task/` until a pass finds nothing left to change. From
+    then on new threads inherit the new settings (Ch4). A cgroup move (`cgroup.procs`) moves all
     threads of the process at once.
   - **Never touched:** PID 1, kernel threads, the daemon itself and its ancestors (the shell,
-    sudo/pkexec and GUI that started it), the GUI, any thread currently on SCHED_FIFO, SCHED_RR or
-    SCHED_DEADLINE, and the deny list in `config/headroom.conf`. The default deny list covers the
-    display server, window manager, desktop shell and panel, audio server, systemd, D-Bus, polkit
-    and sshd (e.g. `Xorg`, `xfwm4`, `xfce4-panel`, `gnome-shell`, `pipewire*`, `wireplumber`,
-    `systemd*`, `dbus-*`, `polkitd`, `sshd`).
-  - **Save and restore.** Originals are saved before the first change and restored on exit, on
-    SIGINT/SIGTERM/SIGHUP and when the optimizer is switched off (see CLAUDE.md safety rules). A
-    process forked by a process the daemon changed starts with the changed settings, so its
-    originals are taken from its parent's saved originals.
-  - **cgroups.** Groups live under `/sys/fs/cgroup/headroom/{fg,interactive,io,batch}` (not
-    `*.slice`, which is systemd's naming for its own units); processes are moved by writing their
-    PID to `cgroup.procs`. On restore, if the original cgroup is gone (systemd deletes a scope's
-    cgroup once it is empty) or refuses the process (cgroup v2 "no internal processes" rule), the
-    process is moved to the root cgroup and the daemon logs it. If cgroup setup fails, keep working
-    with nice/policy/affinity only and say so.
+    sudo/pkexec and GUI that started it), the GUI, any thread under SCHED_FIFO, SCHED_RR,
+    SCHED_DEADLINE or SCHED_IDLE, and the deny list in `config/headroom.conf`. The default deny list
+    covers the display server, window manager, desktop shell and panel, audio server, systemd, D-Bus,
+    polkit and sshd (e.g. `Xorg`, `xfwm4`, `xfce4-panel`, `gnome-shell`, `pipewire*`, `wireplumber`,
+    `systemd*`, `dbus-*`, `polkitd`, `sshd`). One exception: if such a process has inherited changes
+    from a batch job that started it, those are taken back.
+  - **Save and restore.** The settings of every thread are written to the state file (F5) before the
+    first change, and restored on exit, on SIGINT, SIGTERM, SIGHUP and SIGQUIT, and when the optimizer
+    is switched off (see CLAUDE.md safety rules). A process forked by a changed process starts with the
+    changed settings, so its own ones are worked out from those of its parent.
+    Only what the daemon has set is taken back. If the user has chosen another value in the meantime,
+    for example with `renice`, that value stays.
+  - **If a cgroup is gone.** systemd deletes the cgroup of an app once it is empty, and a cgroup that
+    has others below it takes no processes (cgroup v2 "no internal processes" rule). Then the process
+    goes to the root cgroup on restore, and the daemon logs it. If cgroup setup fails, the daemon keeps
+    working with nice/policy/affinity only and says so.
 - **F5 Daemon** `headroomd`: multithreaded C (sampler, classifier+policy, IPC threads) with a
   bounded producer-consumer ring buffer guarded by a mutex and two condition variables (Ch6).
   Flags: `--dry-run`, `--period-ms N`, `--no-cgroup`, `--reserve-core`, `--fg PID`, `--dump`,
   `--json`, `--verbose`, `--config PATH`, `--restore`. Clean shutdown restores everything.
-  - Only one instance runs at a time (`flock` on a lock file next to the state file).
+  - Only one instance runs at a time (`flock` on a lock file next to the state file). In user mode the
+    daemon also refuses to start while one runs as root: each would take the changes of the other for
+    the own settings of the processes.
   - While running, the daemon keeps its table of saved originals in a state file
     (`/run/headroom/state`, or `$XDG_RUNTIME_DIR/headroom/state` in user mode), rewritten
     atomically (write a temp file, then `rename`) whenever it changes. After a crash or `kill -9`,
-    `headroomd --restore` reads it and undoes every change whose (pid, starttime) still matches.
+    `headroomd --restore` reads it and undoes every change whose (pid, starttime) still matches. After
+    that it empties the `headroom` cgroup, which can hold children that were forked in the last moment.
     A normal start that finds a leftover state file runs this restore first.
 - **F6 IPC.** Daemon writes one JSON object per sample to stdout (pipe to the GUI) and reads simple
   line commands on stdin (`enable`, `disable`, `fg <pid>`, `period <ms>`, `quit`). Optional Unix
@@ -165,17 +179,18 @@ HWE kernel has it, the original 6.8 kernel does not.
 | Syscall | Where |
 |---|---|
 | `open`/`openat`, `read`/`pread`, `close`, `getdents64` (via `readdir`) | sampler, procfs and cgroupfs |
-| `write` | cgroup files, IPC |
-| `setpriority`, `getpriority` | policy engine, nice |
+| `write` | cgroup files, state file, IPC |
+| `setpriority` | policy engine, nice |
 | `sched_setattr`, `sched_getattr` (via `syscall()`, wrapped as `hr_sched_setattr`/`hr_sched_getattr`) | policy engine, SCHED_BATCH, saving and restoring policies |
 | `sched_setaffinity`, `sched_getaffinity` | policy engine, saving affinity, core reservation (optional) |
+| `capget` | is the daemon allowed to raise priorities (full mode)? |
 | `clock_gettime`, `clock_nanosleep` | sampler timing, CPU-time clocks of other processes, latprobe |
 | `fork`, `execve`, `waitpid`, `pipe`, `dup2`, `kill` | stressgen, GUI launching daemon |
 | `sigaction` | clean shutdown and restore |
 | `getrusage` | daemon overhead measurement |
 | `mkdir`, `rmdir` | cgroup creation and teardown |
 | `flock` | single daemon instance |
-| `rename` | atomic state file for `--restore` |
+| `rename`, `unlink` | atomic state file for `--restore` |
 | `bpf` (stretch) | sched_ext map updates |
 
 ## 5. Definition of done

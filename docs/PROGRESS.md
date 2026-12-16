@@ -266,3 +266,70 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
      boosted a compile as well. Now only helpers that were not started through a shell are boosted.
   4. One sample says nothing about behaviour, so `--dump` takes two, one period apart.
 - Next step: Phase 4 (policy engine).
+
+### 2026-12-16: Phase 4, policy engine
+- Done:
+  - `schedctl.c`: the only file with setter system calls (`setpriority`, `sched_setattr`,
+    `sched_setaffinity`). `change.c`: the own settings of every thread of a changed process, how to
+    change them and how to take that back. `cgroup.c`: the group for batch jobs. `statefile.c`: the
+    records on disk and the lock. `policy.c`: who gets what, in which order.
+  - `headroomd` without an option now really works on the system. `--dry-run` only reports, `--restore`
+    cleans up after a `kill -9`, `--no-cgroup` and `--reserve-core` are there for the ablations.
+  - Tests: `test_policy` works on real child processes and asks the kernel after every step (190 checks
+    as a user, 199 as root), `test_statefile`, and pytest tests for signals and for a log that nobody
+    reads. ASan, UBSan and valgrind are clean, also for a real run as root.
+  - `bench/run_bench.py` knows the mode `optimized` and the ablations.
+- Acceptance: `scripts/verify_restore.sh` passes. After 20 s of work all 435 threads on the machine have
+  the nice value, policy, real-time priority, allowed CPUs and cgroup from before, both after SIGTERM and
+  after SIGKILL with `--restore`.
+- Changes to the first design, and why:
+  1. **One cgroup, for batch jobs only**, instead of one group for each class. Tried in `loaded` with 5
+     alternating rounds of 20 s (medians; one-off, no CSV, and the Mac was not quiet, so not for the
+     report):
+
+     | Setup | Lateness p50 | p95 | p99 | Run-queue wait p95 | p99 |
+     |---|---|---|---|---|---|
+     | default | 4.0 ms | 26.3 ms | 72.3 ms | 7.43 ms | 12.54 ms |
+     | nice +10 and SCHED_BATCH, no groups | 3.0 ms | 9.8 ms | 17.2 ms | 0.27 ms | 6.97 ms |
+     | the same, batch jobs in a group with weight 10 | 3.1 ms | 11.3 ms | 29.7 ms | 0.26 ms | 3.87 ms |
+     | the same, and the probe in a group with weight 1000 | 3.0 ms | 11.1 ms | 25.2 ms | 0.26 ms | 4.55 ms |
+     | floor (real-time probe, no daemon) | 2.9 ms | 9.5 ms | 15.2 ms | 0.03 ms | 0.17 ms |
+
+     Groups for the other classes brought nothing, and they could do harm: systemd ends a login
+     session when its group gets empty. The group for batch jobs stays, because `nice` alone has no
+     effect between two login sessions (finding 1 of Phase 0).
+  2. INTERACTIVE and IO_BOUND processes keep their own settings. Demoting the few batch jobs has the
+     same effect as boosting all the others, and there is much less to undo.
+  3. Changes are relative: +10 on top of the value that the thread has itself. So `nice -n 5` keeps its
+     meaning, and so do the priorities that a program gives to its own threads.
+  4. Only values that are still what the daemon has set are taken back. If the user has used `renice`
+     in the meantime, that stays.
+  5. A thread that is created later is not changed later, as planned, because it does not have to be:
+     the engine repeats its pass over the threads until nothing changes, and from then on every new
+     thread inherits the settings (Ch4).
+- Problems and fixes:
+  1. **Feedback loop.** A demoted CPU hog got only 4% of a CPU. Its bursts per sample looked short, it was
+     classified INTERACTIVE, got its priority back, and hogged the CPU again. Now a burst goes on until
+     the process gives up the CPU by itself, over several samples if needed. That is also the textbook
+     definition (Ch5).
+  2. A spawner with few but long jobs lost its status after 5 s, while the jobs were still running. Now
+     it stays one as long as one of its jobs runs.
+  3. A child can be forked while its parent is being changed. Two rules keep it recognisable: into the
+     cgroup last and out of it first, and every child of a changed process gets a record of its own.
+  4. The safety audit (`/check-safety`) found four ways in which changes could have stayed behind, all
+     fixed and tested now:
+     - The daemon died from SIGPIPE when nobody read its log any more (`headroomd --verbose | head`), and
+       from SIGQUIT (Ctrl+\).
+     - A program that ends only its main thread looks like a zombie, while its other threads go on. It was
+       skipped.
+     - If the sampler missed a process once, its record was thrown away.
+     - Children that had inherited a change were not in the state file until the next change.
+- Limits that stay:
+  - A system service keeps its cgroup. There its nice value only ranks it among its own processes.
+  - An app whose cgroup systemd has removed in the meantime comes back to the root cgroup (logged).
+  - With `--no-cgroup`, a child that was forked less than one period before a `kill -9` stays changed.
+  - User mode can only lower priorities and not raise them again.
+- Not done / stubs: **the effect on latency has not been measured properly yet.** The first try was spoiled
+  by a browser on the Mac: even the probe at real-time priority was 2 s late. Threads, IPC and the JSON
+  stream are Phase 5.
+- Next step: Phase 5 (threads, ring buffer, IPC, overhead).

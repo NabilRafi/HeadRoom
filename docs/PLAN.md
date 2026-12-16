@@ -78,25 +78,28 @@ BATCH and latprobe INTERACTIVE within 2 s, and labels stay stable for 60 s.
 *Passed 2026-12-16: all labels 0.2 s after the start, none changed in 60 s.*
 
 ## Phase 4: Policy engine (syscalls)
-- [ ] `hr_sched_attr.h`: wrappers `hr_sched_setattr`/`hr_sched_getattr` via `syscall()` around
+- [x] `hr_sched_attr.h`: wrappers `hr_sched_setattr`/`hr_sched_getattr` via `syscall()` around
       `struct hr_sched_attr` (prefixed so they never clash with glibc >= 2.41's `sched_setattr`).
-- [ ] `policy.c`: save originals per thread, apply per-class row (nice, policy, affinity) to every
-      thread (new threads picked up on later ticks), diff-based, restore single PID and restore
-      all; children of changed processes take their parent's originals; spawners.
-- [ ] `cgroup.c`: create `/sys/fs/cgroup/headroom` + subgroups (fg, interactive, io, batch),
-      enable `cpu` controller in `cgroup.subtree_control`, set `cpu.weight`, move PIDs, teardown.
-      Restore falls back to the root cgroup (logged) when the original cgroup is gone or refuses
-      the PID. Graceful fallback when cgroups are unavailable.
-- [ ] Deny list with defaults, kthread/PID 1/self/ancestor filtering, never touch threads on
-      SCHED_FIFO/RR/DEADLINE, no RT policies (assert). IDLE is a label only.
-- [ ] State file, `--restore` and single-instance lock (`flock`), as SPEC F5.
-- [ ] `sigaction` for SIGINT/SIGTERM/SIGHUP -> clean restore. Test: kill daemon mid-run and check
-      with `ps -o ni,cls,psr` that every touched process is back to its original values.
-**Accept:** `scripts/verify_restore.sh` passes (start load, run daemon 20 s, SIGTERM, compare
-before/after `ps -eLo pid,lwp,ni,cls,psr` snapshots: identical for surviving processes and all
-their threads). It also covers a multithreaded process, a process whose original cgroup was
-removed during the run (it must end in the root cgroup, with a log line), and `kill -9` of the
-daemon followed by `headroomd --restore`.
+- [x] `policy.c`, `change.c`, `schedctl.c`: save originals per thread, apply the row of SPEC F4 (nice,
+      policy, affinity) to every thread, diff-based, restore single PID and restore all; children of
+      changed processes take their parent's originals; spawners.
+- [x] `cgroup.c`: create `/sys/fs/cgroup/headroom` for the batch jobs, enable the `cpu` controller in
+      `cgroup.subtree_control`, set `cpu.weight`, move PIDs, teardown. Restore falls back to the root
+      cgroup (logged) when the original cgroup is gone or refuses the PID. Graceful fallback when
+      cgroups are unavailable.
+- [x] Deny list with defaults, kthread/PID 1/self/ancestor filtering, never touch threads on
+      SCHED_FIFO/RR/DEADLINE/IDLE, no RT policies (refused by `schedctl_set`). IDLE is a label only.
+- [x] State file, `--restore` and single-instance lock (`flock`), as SPEC F5.
+- [x] `sigaction` for SIGINT/SIGTERM/SIGHUP/SIGQUIT -> clean restore. Test: kill daemon mid-run and
+      check that every touched process is back to its original values.
+**Accept:** `scripts/verify_restore.sh` passes: start load, run daemon 20 s, SIGTERM, compare nice
+value, policy, real-time priority, allowed CPUs and cgroup of every thread on the machine before and
+after: identical for all that still exist. It also covers a multithreaded process, a process whose
+original cgroup was removed during the run (it must end in the root cgroup, with a log line), and
+`kill -9` of the daemon followed by `headroomd --restore`.
+*Passed 2026-12-16 (435 threads compared). Two changes to the plan, reasons in PROGRESS.md: one cgroup
+for batch jobs instead of four, and the allowed CPUs are compared instead of `psr`, the CPU that a
+thread ran on last, which changes all the time.*
 
 ## Phase 5: Multithreaded daemon and IPC
 - [ ] `ringbuf.c` bounded buffer with mutex + condvars, drop-oldest policy, unit test with 2 threads
