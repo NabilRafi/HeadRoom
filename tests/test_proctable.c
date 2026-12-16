@@ -35,11 +35,11 @@ static void test_recycled_pid(void)
     proctable_t *t = proctable_new();
     bool is_new;
     proctable_begin(t);
-    proctable_see(t, 100, 5000, &is_new)->touched = true;
+    proctable_see(t, 100, 5000, &is_new)->spawner = true;
     proctable_end(t);
     proctable_begin(t);
     proc_state_t *b = proctable_see(t, 100, 9000, &is_new);
-    CHECK(is_new && !b->touched);
+    CHECK(is_new && !b->spawner);
     CHECK(proctable_find(t, 100) == b); /* also before the old one is forgotten */
     proctable_end(t);
     CHECK(proctable_count(t) == 1 && proctable_find(t, 100) == b);

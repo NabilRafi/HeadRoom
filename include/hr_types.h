@@ -66,12 +66,16 @@ typedef struct {
     size_t n_kthreads, n_detailed;
 } snapshot_t;
 
-/* Saved originals of one thread the daemon changed; restored on exit or when switched off. */
+/* How the kernel schedules one thread (Ch5). */
 typedef struct {
-    pid_t tid;
     int nice, policy;
-    cpu_set_t affinity;
-} thread_orig_t;
+    unsigned long long flags; /* SCHED_FLAG_RESET_ON_FORK: kept as it is */
+    unsigned long long slice; /* time slice that the program has chosen itself, 0: the default */
+    cpu_set_t cpus;           /* affinity: where it may run */
+} sched_settings_t;
+
+/* What the daemon has changed about a process (daemon/change.h). */
+struct change;
 
 /* What the daemon remembers about one process between samples. */
 typedef struct {
@@ -90,19 +94,11 @@ typedef struct {
     bool is_fg;                  /* the foreground app or a helper of it */
     bool spawner;                /* parent of many short CPU-bound jobs */
     bool of_spawner;             /* started by a spawner, directly or not: part of the same job */
-    bool touched;
-    double credit_t[8]; /* ring of recent spawner credit times (CLOCK_MONOTONIC, s) */
+    bool fresh;                  /* seen for the first time in this tick */
+    bool hands_off;              /* the kernel does not let the daemon change it */
+    struct change *change; /* what is different from before, NULL: nothing (owner: policy.c) */
+    double credit_t[8];    /* ring of recent spawner credit times (CLOCK_MONOTONIC, s) */
     int n_credits;
-    struct {
-        char *cgroup; /* original cgroup path (heap) */
-        thread_orig_t *threads;
-        size_t n_threads;
-    } original;
-    struct {
-        int nice, policy;
-        bool affinity_limited;
-        const char *group;
-    } applied;
 } proc_state_t;
 
 #endif /* HR_TYPES_H */

@@ -52,9 +52,8 @@ static void test_layout_matches_kernel_header(void)
 /* Read-only round trip through the running kernel, via the arch's own SYS_* numbers. */
 static void test_getattr_matches_running_kernel(void)
 {
-    struct hr_sched_attr attr = {0};
-    long rc = syscall(SYS_sched_getattr, 0, &attr, sizeof(attr), 0);
-    CHECK(rc == 0);
+    struct hr_sched_attr attr;
+    CHECK(hr_sched_getattr(0, &attr) == 0);
     CHECK(attr.size == HR_SCHED_ATTR_SIZE_VER1);
 
     long policy = syscall(SYS_sched_getscheduler, 0);
