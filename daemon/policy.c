@@ -34,6 +34,7 @@ struct policy {
     int lock;
     cgroup_t group;
     bool has_group, can_raise;
+    long n_cpus;
     int reserved_cpu; /* -1: none */
     double reserved_since, start;
     unsigned long tick;
@@ -120,7 +121,7 @@ static treatment_t choose(const policy_t *p, const proc_state_t *st)
 static void choose_reserved_cpu(policy_t *p, const snapshot_t *snap, pid_t fg_pid)
 {
     const proc_state_t *fg = fg_pid > 0 ? proctable_find(p->table, fg_pid) : NULL;
-    if (!p->opt.reserve_core || fg == NULL || snap->n_cpus < RESERVE_MIN_CPUS) {
+    if (!p->opt.reserve_core || fg == NULL || p->n_cpus < RESERVE_MIN_CPUS) {
         p->reserved_cpu = -1;
     } else if (p->reserved_cpu < 0 || snap->t_mono - p->reserved_since >= RESERVE_FOR_S) {
         p->reserved_cpu = fg->last.processor;
@@ -412,6 +413,7 @@ policy_t *policy_new(const config_t *cfg, const policy_options_t *opt, proctable
     }
     *p = (policy_t){.cfg = cfg, .opt = *opt, .table = table, .lock = -1, .reserved_cpu = -1};
     p->start = now_s(CLOCK_MONOTONIC);
+    p->n_cpus = sysconf(_SC_NPROCESSORS_ONLN);
     proctable_on_forget(table, on_forget, p);
     if (open_resources(p))
         return p;

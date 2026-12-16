@@ -136,7 +136,7 @@ static void begin(const policy_options_t *opt)
     table = proctable_new();
     policy = policy_new(&cfg, opt, table);
     CHECK(policy != NULL);
-    snap = (snapshot_t){.procs = procs, .n_cpus = 4};
+    snap = (snapshot_t){.procs = procs};
 }
 
 static void end(void)
@@ -333,8 +333,8 @@ static void test_reserved_cpu(void)
 {
     cpu_set_t all, now;
     CHECK(sched_getaffinity(0, sizeof(all), &all) == 0);
-    if (!CPU_ISSET(1, &all) || CPU_COUNT(&all) < 2)
-        return;
+    if (!CPU_ISSET(1, &all) || CPU_COUNT(&all) < 4)
+        return; /* with fewer CPUs none is reserved */
     child_t fg = start_child(), batch = start_child();
     begin(&(policy_options_t){.reserve_core = true});
     see((pid_t[]){fg.pid, batch.pid, 0});

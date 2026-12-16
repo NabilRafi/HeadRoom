@@ -24,6 +24,7 @@
 
 #define FULL_READ_EVERY_MS 10000 /* notices outside changes, such as renice */
 #define MAX_PROBES 200           /* more new PIDs than this: listing /proc is cheaper */
+#define STEADY_AFTER 10          /* full readings in a row; then every second tick will do */
 
 typedef struct {
     proc_rec_t *v;
@@ -33,8 +34,10 @@ typedef struct {
 struct sampler {
     reader_t r;
     int stat_fd, pressure_fd, loadavg_fd; /* stay open: opening a file costs more than reading it */
-    unsigned long long min_cpu_ns;        /* CPU use that calls for another full reading */
-    unsigned long full_every;             /* ticks between full readings if it hardly runs */
+    int period_ms;
+    unsigned long long min_cpu_ns; /* CPU use that calls for another full reading */
+    unsigned long full_every;      /* ticks between full readings if it hardly runs */
+    unsigned long load_every;      /* ticks between readings of the load of the CPUs */
     unsigned long tick;
     pid_t last_pid[2];    /* last PID handed out, at the last tick and the one before */
     bool reread_all;      /* this tick: PIDs may have been recycled, trust nothing */
@@ -91,16 +94,27 @@ static bool keep_record(sampler_t *s, snapshot_t *snap, proc_rec_t *p)
     return true;
 }
 
-/* Is a full reading of a process that we know due? */
+/* Adding the PID spreads the readings of all processes evenly over the ticks. */
+static unsigned long own_tick(const sampler_t *s, const proc_rec_t *p)
+{
+    return s->tick + (unsigned long)p->s.pid;
+}
+
+/* A process that has been busy for a while takes a rest from being read on every second tick. */
+static bool rests(const sampler_t *s, const proc_rec_t *p)
+{
+    return p->streak > STEADY_AFTER && own_tick(s, p) % 2 == 1;
+}
+
+/* Is a full reading of a process that we know due? Also true if it has exited. */
 static bool is_due(sampler_t *s, proc_rec_t *p)
 {
     if (s->reread_all)
         return true;
     if (p->kthread)
         return false;
-    /* Adding the PID spreads the regular full readings evenly over the ticks. */
-    return (s->tick + (unsigned long)p->s.pid) % s->full_every == 0 ||
-           procread_used_cpu(&s->r, p, s->min_cpu_ns);
+    return own_tick(s, p) % s->full_every == 0 ||
+           procread_used_cpu(&s->r, p, rests(s, p) ? ULLONG_MAX : s->min_cpu_ns);
 }
 
 /*
@@ -112,7 +126,8 @@ static bool sample_process(sampler_t *s, snapshot_t *snap, proc_rec_t *old, pid_
     proc_rec_t p = old != NULL ? procread_take(old) : PROC_REC_EMPTY;
     p.s.detailed = false;
     if (old != NULL && !is_due(s, &p)) {
-        procread_skip(&s->r, &p);
+        if (!rests(s, &p))
+            procread_skip(&s->r, &p);
     } else if (!procread_full(&s->r, &p, pid)) { /* it has exited */
         procread_forget(&s->r, &p);
         return true;
@@ -165,12 +180,13 @@ static bool sample_new(sampler_t *s, snapshot_t *snap, pid_t last_pid)
 
 /* ---- the tick ---- */
 
-/* The time, the load of each CPU and the CPU pressure. A missing file costs only its numbers. */
-static void read_system(sampler_t *s, snapshot_t *snap)
+/* The load of each CPU and the CPU pressure. A missing file costs only its numbers. */
+static void read_load(sampler_t *s, snapshot_t *snap)
 {
-    snap->t_mono = now_s(CLOCK_MONOTONIC);
-    snap->t_boot = now_s(CLOCK_BOOTTIME);
-    snap->t_wall = now_s(CLOCK_REALTIME);
+    snap->n_cpus = 0;
+    snap->psi_cpu_avg10 = -1;
+    if (s->load_every == 0 || s->tick % s->load_every != 0)
+        return;
     if (!procread_text(&s->r, s->stat_fd) ||
         procparse_cpu_ticks(s->r.buf, &snap->cpu_all, snap->cpus, HR_MAX_CPUS, &snap->n_cpus) != 0)
         snap->n_cpus = 0;
@@ -195,7 +211,11 @@ static void finish_tick(sampler_t *s, snapshot_t *snap)
 int sampler_sample(sampler_t *s, snapshot_t *snap)
 {
     snap->n_procs = snap->n_kthreads = snap->n_detailed = 0;
-    read_system(s, snap);
+    snap->period_ms = s->period_ms;
+    snap->t_mono = now_s(CLOCK_MONOTONIC);
+    snap->t_boot = now_s(CLOCK_BOOTTIME);
+    snap->t_wall = now_s(CLOCK_REALTIME);
+    read_load(s, snap);
 
     /* Read before any process is looked at: whatever is created from now on gets a later PID. */
     pid_t last_pid = 0;
@@ -219,6 +239,18 @@ int sampler_sample(sampler_t *s, snapshot_t *snap)
     return ok ? 0 : -1;
 }
 
+void sampler_set_period(sampler_t *s, int period_ms)
+{
+    s->period_ms = period_ms;
+    s->min_cpu_ns = (unsigned long long)period_ms * 1000000ULL / 100; /* 1% of one CPU */
+    s->full_every = period_ms < FULL_READ_EVERY_MS ? FULL_READ_EVERY_MS / period_ms : 1;
+}
+
+void sampler_load_every(sampler_t *s, unsigned long n)
+{
+    s->load_every = n;
+}
+
 sampler_t *sampler_new(const char *root, int period_ms, cpu_time_fn cpu_time)
 {
     sampler_t *s = calloc(1, sizeof(*s));
@@ -226,8 +258,8 @@ sampler_t *sampler_new(const char *root, int period_ms, cpu_time_fn cpu_time)
         log_error(errno, 0, "cannot create the sampler");
         return NULL;
     }
-    s->min_cpu_ns = (unsigned long long)period_ms * 1000000ULL / 100; /* 1% of one CPU */
-    s->full_every = period_ms < FULL_READ_EVERY_MS ? FULL_READ_EVERY_MS / period_ms : 1;
+    sampler_set_period(s, period_ms);
+    sampler_load_every(s, 1);
     s->stat_fd = s->pressure_fd = s->loadavg_fd = -1;
     if (!procread_init(&s->r, root, cpu_time) ||
         (s->stat_fd = openat(s->r.proc_fd, "stat", O_RDONLY | O_CLOEXEC)) < 0 ||

@@ -16,6 +16,7 @@ struct classifier {
     pid_t self;
     proctable_t *table;
     double clock_ticks; /* per second; unit of starttime */
+    double period_ms;   /* between two snapshots */
     bool started;       /* the first snapshot has been seen */
 };
 
@@ -46,15 +47,15 @@ static double grown(unsigned long long now, unsigned long long before)
  * job that gets little CPU time because the daemon has demoted it: its bursts are still long.
  * Everything above one period is simply long, so the burst ends there.
  */
-static void update_burst(const config_t *cfg, proc_state_t *st, double run_ms, double vol)
+static void update_burst(const classifier_t *c, proc_state_t *st, double run_ms, double vol)
 {
+    double a = c->cfg->alpha;
     st->burst_ms += run_ms;
-    if (st->burst_ms > cfg->period_ms)
-        st->burst_ms = cfg->period_ms;
+    if (st->burst_ms > c->period_ms)
+        st->burst_ms = c->period_ms;
     double t = st->burst_ms / (vol > 1 ? vol : 1);
     /* The exponential average tau(n+1) = a*t(n) + (1-a)*tau(n), starting at the first burst. */
-    st->tau_burst_ms =
-        st->tau_burst_ms > 0 ? cfg->alpha * t + (1 - cfg->alpha) * st->tau_burst_ms : t;
+    st->tau_burst_ms = st->tau_burst_ms > 0 ? a * t + (1 - a) * st->tau_burst_ms : t;
     if (vol > 0)
         st->burst_ms = 0;
 }
@@ -63,7 +64,7 @@ static void update_burst(const config_t *cfg, proc_state_t *st, double run_ms, d
  * What has the process done in the last dt seconds? st->last holds the counters from before that
  * time. Returns false if it has not run at all.
  */
-static bool measure(const config_t *cfg, proc_state_t *st, const proc_sample_t *now, double dt)
+static bool measure(const classifier_t *c, proc_state_t *st, const proc_sample_t *now, double dt)
 {
     double run_ms = grown(now->run_ns, st->last.run_ns) / 1e6;
     double wait_ms = grown(now->wait_ns, st->last.wait_ns) / 1e6;
@@ -74,16 +75,16 @@ static bool measure(const config_t *cfg, proc_state_t *st, const proc_sample_t *
     st->run_share = (run_ms + wait_ms) / 1e3 / dt; /* demand: the CPU time it got or wanted */
     st->vol_ratio = vol + nonvol > 0 ? vol / (vol + nonvol) : 0;
     if (run_ms > 0)
-        update_burst(cfg, st, run_ms, vol);
+        update_burst(c, st, run_ms, vol);
     /* Ch3 (process states): D is a wait that cannot be interrupted, mostly for a disk. */
     st->d_hist = (st->d_hist << 1 | (now->state == 'D')) & ((1U << D_SAMPLES) - 1);
     st->d_state_share = (double)__builtin_popcount(st->d_hist) / D_SAMPLES;
     return run_ms > 0;
 }
 
-static bool is_idle(const config_t *cfg, const proc_state_t *st)
+static bool is_idle(const classifier_t *c, const proc_state_t *st)
 {
-    return st->idle_ticks * (double)cfg->period_ms >= cfg->idle_after_s * 1e3;
+    return st->idle_ticks * c->period_ms >= c->cfg->idle_after_s * 1e3;
 }
 
 /* A process that is ready to run (R) is not idle, however little CPU time it gets. */
@@ -94,9 +95,10 @@ static void count_idle_tick(const config_t *cfg, proc_state_t *st, char state)
 }
 
 /* The class that the latest features speak for, or UNKNOWN if they say nothing. */
-static hr_class_t candidate(const config_t *cfg, const proc_state_t *st, bool ran)
+static hr_class_t candidate(const classifier_t *c, const proc_state_t *st, bool ran)
 {
-    if (is_idle(cfg, st))
+    const config_t *cfg = c->cfg;
+    if (is_idle(c, st))
         return HR_CLASS_IDLE;
     if (st->d_state_share * 100 > cfg->io_d_state_pct)
         return HR_CLASS_IO_BOUND;
@@ -142,27 +144,31 @@ static void digest(classifier_t *c, proc_state_t *st, const proc_sample_t *now, 
          * a young process already covers a window of time: its life so far. What an old process
          * has done in hours says little about now, so that one needs a second reading. A process
          * can be found one tick late, which makes a young one up to two periods old. */
-        st->young = c->started && age < 2 * c->cfg->period_ms / 1e3;
+        st->young = c->started && age < 2 * c->period_ms / 1e3;
         dt = age > 0.01 ? age : 0.01;
     }
     if (!is_new || st->young) {
         if (dt <= 0)
             return;
-        bool ran = measure(c->cfg, st, now, dt);
+        bool ran = measure(c, st, now, dt);
         count_idle_tick(c->cfg, st, now->state);
-        decide(c->cfg, st, candidate(c->cfg, st, ran));
+        decide(c->cfg, st, candidate(c, st, ran));
     }
     st->last = *now;
 }
 
-/* The process used less than 1% of a CPU since its last full reading, so it was not read again. */
+/*
+ * The process was not read again. Either it has used less than 1% of a CPU since its last full
+ * reading, or it has been busy for so long that it is only read on every second tick.
+ */
 static void digest_quiet(classifier_t *c, proc_state_t *st, const proc_sample_t *now, double t)
 {
     double dt = t - st->last.t;
     st->cpu_share = dt > 0 ? grown(now->cpu_ns, st->last.cpu_ns) / 1e9 / dt : 0;
-    st->run_share = st->cpu_share;
     count_idle_tick(c->cfg, st, now->state);
-    if (is_idle(c->cfg, st))
+    if (st->cpu_share * 100 < c->cfg->idle_cpu_pct)
+        st->run_share = st->cpu_share;
+    if (is_idle(c, st))
         decide(c->cfg, st, HR_CLASS_IDLE);
 }
 
@@ -173,15 +179,12 @@ static proc_state_t *parent_of(classifier_t *c, const proc_state_t *st)
     return st->last.ppid > 0 ? proctable_find(c->table, st->last.ppid) : NULL;
 }
 
-/* Shells and terminals: what they start is a job of its own, not a part of them. */
-static bool is_shell(const classifier_t *c, const proc_state_t *st)
-{
-    return name_list_has(&c->cfg->spawner_never, st->last.comm);
-}
-
-static void update_denied(const classifier_t *c, proc_state_t *st)
+/* What depends on the name of a process. Comparing names costs time, so the result is kept. */
+static void update_by_name(const classifier_t *c, proc_state_t *st)
 {
     st->denied = st->ours || st->last.pid == 1 || name_list_has(&c->cfg->deny, st->last.comm);
+    /* Shells and terminals: what they start is a job of its own, not a part of them. */
+    st->shell = name_list_has(&c->cfg->spawner_never, st->last.comm);
 }
 
 /* The daemon and everything that started it: sudo, the shell, the terminal or the GUI. */
@@ -189,8 +192,7 @@ static void find_ours(classifier_t *c)
 {
     proc_state_t *st = proctable_find(c->table, c->self);
     for (int i = 0; st != NULL && i < MAX_ANCESTORS; st = parent_of(c, st), i++) {
-        st->ours = true;
-        update_denied(c, st);
+        st->ours = st->denied = true;
     }
 }
 
@@ -205,7 +207,7 @@ static bool is_foreground(classifier_t *c, const proc_state_t *st, pid_t fg_pid)
     for (int i = 0; st != NULL && i < MAX_ANCESTORS; st = parent_of(c, st), i++) {
         if (st->last.pid == fg_pid)
             return true;
-        if (is_shell(c, st))
+        if (st->shell)
             return false;
     }
     return false;
@@ -244,7 +246,7 @@ static void find_spawner(classifier_t *c, proc_state_t *st, double t)
 {
     const proc_state_t *child = st;
     st->of_spawner = false;
-    for (int i = 0; i < MAX_ANCESTORS && !child->denied && !is_shell(c, child); i++) {
+    for (int i = 0; i < MAX_ANCESTORS && !child->denied && !child->shell; i++) {
         proc_state_t *parent = parent_of(c, child);
         if (parent == NULL)
             return;
@@ -262,7 +264,7 @@ static void credit_ancestors(classifier_t *c, const proc_state_t *child, double 
 {
     proc_state_t *st = parent_of(c, child);
     for (int i = 0; st != NULL && i < MAX_ANCESTORS; st = parent_of(c, st), i++) {
-        if (st->denied || st->is_fg || is_shell(c, st))
+        if (st->denied || st->is_fg || st->shell)
             return;
         add_credit(c->cfg, st, t);
     }
@@ -286,7 +288,7 @@ static bool update_process(classifier_t *c, const snapshot_t *snap, const proc_s
         double uptime = snap->t_boot + (now->t - snap->t_mono);
         digest(c, st, now, is_new, uptime - (double)now->starttime / c->clock_ticks);
         if (is_new || renamed)
-            update_denied(c, st);
+            update_by_name(c, st);
     } else {
         digest_quiet(c, st, now, snap->t_mono);
     }
@@ -296,6 +298,7 @@ static bool update_process(classifier_t *c, const snapshot_t *snap, const proc_s
 bool classifier_tick(classifier_t *c, const snapshot_t *snap, pid_t fg_pid)
 {
     bool ok = true;
+    c->period_ms = snap->period_ms;
     proctable_begin(c->table);
     for (size_t i = 0; i < snap->n_procs; i++)
         ok = update_process(c, snap, &snap->procs[i]) && ok;

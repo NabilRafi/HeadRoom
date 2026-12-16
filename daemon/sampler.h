@@ -5,8 +5,10 @@
  * them for every process on every tick would cost more than the 2 ms per 200 ms tick we allow, so
  * the sampler first asks each process's CPU-time clock how long the process has run (one system
  * call) and opens the files only for processes that are new, that used at least 1% of a CPU since
- * their last full reading, or that have not been read for 10 seconds. It does not even list /proc
- * on every tick: the kernel tells which PID it handed out last, and that shows what is new.
+ * their last full reading, or that have not been read for 10 seconds. A process that has been busy
+ * for 10 ticks will mostly go on like that, so from then on it is read on every second tick. It
+ * does not even list /proc on every tick: the kernel tells which PID it handed out last, and that
+ * shows what is new.
  *
  * Ch4 (threads): the kernel schedules threads, and the per-process files schedstat and status cover
  * only the main thread, so the counters of a multithreaded process are summed over all its threads.
@@ -24,6 +26,15 @@ typedef struct sampler sampler_t;
  * Returns NULL (logged) if root cannot be read or there is no memory.
  */
 sampler_t *sampler_new(const char *root, int period_ms, cpu_time_fn cpu_time);
+
+/* From now on it will be called every period_ms. */
+void sampler_set_period(sampler_t *s, int period_ms);
+
+/*
+ * Read the load of the CPUs and the CPU pressure only on every n-th tick, 0: never. Nobody but the
+ * user needs them, and /proc/stat is expensive. At first it is on every tick.
+ */
+void sampler_load_every(sampler_t *s, unsigned long n);
 
 /*
  * Takes one snapshot. *snap must be zeroed before its first use; its memory is reused by the next

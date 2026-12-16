@@ -26,7 +26,7 @@ static void begin(void)
     c = classifier_new(&cfg, 4000); /* the PID of the daemon */
     CHECK(c != NULL);
     memset(procs, 0, sizeof(procs));
-    snap = (snapshot_t){.procs = procs};
+    snap = (snapshot_t){.procs = procs, .period_ms = 200};
     now = 500;
 }
 

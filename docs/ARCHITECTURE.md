@@ -117,6 +117,7 @@ typedef struct {               /* what the daemon remembers between samples */
     hr_class_t prev_cls; bool changed;                /* for the log: class changed in this tick */
     bool young;                /* not labelled yet, and followed since its birth */
     bool ours, denied;         /* the daemon or an ancestor of it; never to be changed */
+    bool shell;                /* in spawner_never: what it starts is a job of its own */
     bool is_fg, spawner, of_spawner;                  /* of_spawner: started by a spawner */
     bool fresh, hands_off;     /* new in this tick; the kernel does not let us change it */
     struct change *change;     /* NULL: it has its own settings */
@@ -140,7 +141,7 @@ typedef struct change {        /* one changed process (daemon/change.h) */
 } change_t;
 ```
 Snapshot (`snapshot_t`) = array of `proc_sample_t` for all user processes + `/proc/stat` totals + PSI +
-timestamps. Kernel threads are only counted: the daemon never touches them, so they stop here.
+timestamps + the period, which can change at run time. Kernel threads are only counted: the daemon never touches them, so they stop here.
 
 ## 4. Threads and synchronization (Ch4, Ch6)
 | Thread | Does | Shares |
@@ -218,6 +219,12 @@ system call. `sampler.c` therefore decides what is worth reading, and `procread.
   at least 1% of a CPU since their last one, and for every process once in 10 s (spread over the
   ticks), which catches outside changes such as `renice`. In between, a sample repeats the last full
   reading with `detailed = false`, and the classifier skips it.
+- **Steady processes**: after 10 full readings in a row a process is read on every second tick. What it
+  does rarely changes, so this halves the cost of a busy system. A class change then takes up to 1.2 s
+  instead of 0.6 s.
+- **The load of the CPUs** (`/proc/stat`, PSI) is only read for `--dump` and once a second for the GUI.
+  The kernel goes through the counters of all interrupts to write `/proc/stat`, which makes it the most
+  expensive file of all.
 - **Files stay open** for processes that are read on every tick, up to 400 files in total. Such a
   file belongs to the process, not to the PID: after an exit, reading it fails even if the PID has a
   new owner.

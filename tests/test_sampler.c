@@ -459,6 +459,81 @@ static void test_files_of_busy_processes_stay_open(void)
     CHECK(open_files() == at_start);
 }
 
+/* A process that has been busy for a while is read on every second tick, as long as it is busy. */
+static void test_steady_process(void)
+{
+    snapshot_t snap = {0};
+    sampler_t *s = begin();
+    int idle = open_files(), full = 0;
+    unsigned long long ms = 10;
+    put_process(101, 500);
+    for (int i = 1; i <= 40; i++) {
+        bool was_detailed = find(&snap, 101)->detailed;
+        ms += 10;
+        put_counts(101, 0, ms, 4 + i, 3);
+        set_clock(101, ms * MS);
+        CHECK(sampler_sample(s, &snap) == 0);
+        const proc_sample_t *p = find(&snap, 101);
+        CHECK(p->cpu_ns == ms * MS); /* the clock is read on every tick */
+        CHECK(p->detailed ? p->run_ns == ms * MS : p->run_ns == (ms - 10) * MS);
+        CHECK(p->detailed || was_detailed); /* never two ticks in a row without a reading */
+        full += i > 20 && p->detailed;
+        CHECK(i <= 10 ? p->detailed : open_files() == idle + 3);
+    }
+    CHECK(full == 10);
+
+    drop_clock(101); /* it exits: that is noticed at once, also on a tick without a reading */
+    char path[128];
+    snprintf(path, sizeof(path), "%s/101", root);
+    remove_tree(path);
+    CHECK(sampler_sample(s, &snap) == 0 && snap.n_procs == 0);
+
+    put_process(1001, 900); /* this one stops running: from then on it is a quiet process */
+    set_last_pid(1001);
+    for (int i = 1; i <= 20; i++) {
+        set_clock(1001, (10 + 10ULL * (unsigned)i) * MS);
+        CHECK(sampler_sample(s, &snap) == 0);
+    }
+    for (int i = 0; i < 3; i++) /* what it did last, perhaps a rest, and nothing new */
+        CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(open_files() == idle && !find(&snap, 1001)->detailed);
+    end(s, &snap);
+}
+
+/* Only users want to see the load of the CPUs, so it is read when they do. */
+static void test_load_on_request(void)
+{
+    snapshot_t snap = {0};
+    sampler_t *s = begin();
+    int with_load = 0;
+    CHECK(sampler_sample(s, &snap) == 0 && snap.n_cpus == 1 && snap.period_ms == PERIOD_MS);
+    sampler_load_every(s, 5);
+    for (int i = 0; i < 20; i++)
+        with_load += sampler_sample(s, &snap) == 0 && snap.n_cpus == 1;
+    CHECK(with_load == 4);
+    sampler_load_every(s, 0);
+    for (int i = 0; i < 20; i++)
+        CHECK(sampler_sample(s, &snap) == 0 && snap.n_cpus == 0 && snap.psi_cpu_avg10 == -1);
+    end(s, &snap);
+}
+
+static void test_other_period(void)
+{
+    snapshot_t snap = {0};
+    sampler_t *s = begin();
+    put_process(101, 500);
+    CHECK(sampler_sample(s, &snap) == 0);
+    sampler_set_period(s, 1000); /* so 1% of the period is 10 ms now */
+    put_counts(101, 0, 19, 5, 3);
+    set_clock(101, 19 * MS);
+    CHECK(sampler_sample(s, &snap) == 0);
+    CHECK(snap.period_ms == 1000 && !find(&snap, 101)->detailed);
+    put_counts(101, 0, 20, 6, 3);
+    set_clock(101, 20 * MS);
+    CHECK(sampler_sample(s, &snap) == 0 && find(&snap, 101)->detailed);
+    end(s, &snap);
+}
+
 /* The number of open files is limited: too many busy processes must not stop the sampler. */
 static void test_limit_on_open_files(void)
 {
@@ -651,6 +726,9 @@ int main(void)
     test_many_new_processes();
     test_pid_counter_starts_again();
     test_files_of_busy_processes_stay_open();
+    test_steady_process();
+    test_load_on_request();
+    test_other_period();
     test_limit_on_open_files();
     test_missing_proc();
     test_real_multithreaded_process();

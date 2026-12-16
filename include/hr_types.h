@@ -58,8 +58,9 @@ typedef struct {
 /* One reading of the whole system: what the sampler hands to the policy thread every period. */
 typedef struct {
     double t_mono, t_boot, t_wall; /* CLOCK_MONOTONIC, _BOOTTIME and _REALTIME, seconds */
+    int period_ms;                 /* the planned time between two snapshots */
     cpu_ticks_t cpu_all, cpus[HR_MAX_CPUS];
-    int n_cpus;
+    int n_cpus;           /* 0: the load was not read this time (sampler_load_every) */
     double psi_cpu_avg10; /* % of the last 10 s in which some task waited for a CPU; -1 = no PSI */
     proc_sample_t *procs; /* user processes in pid order (heap); kernel threads are left out */
     size_t n_procs, cap_procs;
@@ -92,6 +93,7 @@ typedef struct {
     bool young;                  /* not labelled yet, and followed since its birth */
     bool ours;                   /* the daemon itself, or a process that started it */
     bool denied;                 /* never to be changed: ours, PID 1 or on the deny list */
+    bool shell;                  /* what it starts is a job of its own (spawner_never) */
     bool is_fg;                  /* the foreground app or a helper of it */
     bool spawner;                /* parent of many short CPU-bound jobs */
     bool of_spawner;             /* started by a spawner, directly or not: part of the same job */

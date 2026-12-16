@@ -42,7 +42,7 @@ typedef struct {
     bool kthread;
     clockid_t clk;                  /* its CPU-time clock */
     unsigned long long full_cpu_ns; /* CPU time at the last full reading */
-    unsigned streak;                /* full readings in a row, one per tick */
+    unsigned streak;                /* full readings since it was last skipped */
     int stat_fd;                    /* -1: not open */
     thread_rec_t *threads;
     size_t n_threads;

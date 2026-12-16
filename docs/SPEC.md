@@ -29,7 +29,8 @@ If a target is missed, report the real number and explain why in the report.
   `/proc/[pid]/stat` (state, utime, stime, nice, policy, processor, flags, ppid, num_threads,
   starttime; `comm` also comes from here), `/proc/[pid]/schedstat` (on-CPU ns, run-queue wait ns,
   number of timeslices), `/proc/[pid]/status` (voluntary and nonvoluntary context switches).
-  Also `/proc/stat` for total CPU and `/proc/pressure/cpu` (PSI) for system load.
+  Also `/proc/stat` for the load of each CPU and `/proc/pressure/cpu` (PSI) for system load, but only
+  when somebody looks at them: the daemon's decisions do not need them.
   - **Whole process, not just the main thread.** `/proc/[pid]/schedstat` and the switch counts in
     `/proc/[pid]/status` describe only the main thread. For a process with more than one thread
     that used CPU since the last sample, the sampler reads `/proc/[pid]/task/[tid]/schedstat` for
@@ -39,7 +40,8 @@ If a target is missed, report the real number and explain why in the report.
     clock of every known process how long it has run (one `clock_gettime` on the clock from
     `clock_getcpuclockid`), and reads `stat`, `schedstat` and `status` only for new processes, for
     those that used at least 1% of a CPU since their last full reading, and for every process at
-    least once in 10 s. New processes are found by their PIDs: the kernel hands them out in
+    least once in 10 s. A process that has been busy for 10 ticks in a row is read on every second tick
+    from then on. New processes are found by their PIDs: the kernel hands them out in
     increasing order, and `/proc/loadavg` shows the last one, so `/proc` is listed only once in
     10 s. Kernel threads are recognised once and not read again.
   - **Identity.** A process is identified by (pid, starttime), never by pid alone, so a recycled
