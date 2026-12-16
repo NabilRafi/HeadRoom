@@ -152,6 +152,17 @@ check_session() {
     esac
 }
 
+# The clock behind clock_gettime(). Some virtual machines fall back to one that takes a trip to the
+# hypervisor for every reading, which costs CPU time and blurs latency measurements.
+check_clock() {
+    local src
+    src=$(cat /sys/devices/system/clocksource/clocksource0/current_clocksource 2>/dev/null)
+    case "$src" in
+    tsc* | kvm-clock | arch_sys_counter) ok "clock" "$src" ;;
+    *) warn "clock" "${src:-unknown}: slow to read, see 'Clock' in docs/BENCHMARKING.md" ;;
+    esac
+}
+
 # sched_ext is only needed for the phase 9 stretch goal.
 check_sched_ext() {
     if [ -d /sys/kernel/sched_ext ]; then
@@ -213,6 +224,7 @@ main() {
     check_cgroup
     check_schedstat
     check_psi
+    check_clock
     check_session
     check_sched_ext
     check_governor

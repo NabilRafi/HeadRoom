@@ -10,6 +10,16 @@ The grade depends on a convincing, honest before/after. Follow this exactly.
   Inside a VM there is usually no governor: skip it and say so.
 - On a Mac host: plugged in, heavy host apps closed, no sleep, same VM settings for every run.
   In the report, state that numbers come from a VM and compare only runs from the same VM.
+- **Clock**: `scripts/check_env.sh` must report a fast clock source (`tsc`, `tsc-early`, `kvm-clock`
+  or `arch_sys_counter`). In UTM on an Intel Mac the kernel cannot calibrate the TSC and falls back to
+  `acpi_pm`, where one `clock_gettime` takes 32 us instead of 0.06 us. Fix inside the VM: create
+  `/etc/default/grub.d/50-headroom-clock.cfg` with the line
+  `GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT tsc_early_khz=2700000 tsc=reliable"`, run
+  `sudo update-grub` and restart. The number is the frequency of the host's TSC in kHz; on the Mac,
+  `sysctl machdep.tsc.frequency` shows it in Hz.
+- **Host CPU speed**: macOS can cap the speed of the CPU. `pmset -g therm` shows the current
+  `CPU_Speed_Limit`; record it before and after every set of runs, and do not compare runs made
+  under different limits.
 - Close browsers and other heavy apps. Same machine, same power source (laptop on AC) for every run.
 - Turn off our daemon between runs; check nothing from a previous run is still alive.
 
