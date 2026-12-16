@@ -1,62 +1,29 @@
 /*
- * daemon/main.c: headroomd entry point.
- *
- * Samples all processes every period, classifies them and gives each the priority that fits. When
- * it ends, every process gets its own settings back. Still to come: the threads and the JSON stream
- * for the GUI (Phase 5).
+ * daemon/main.c: headroomd entry point: the options, the configuration file, and --dump, which
+ * prints one snapshot of all processes and exits. The daemon that keeps running is in engine.c.
  */
 #include <errno.h>
 #include <getopt.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/resource.h>
 #include <unistd.h>
 
 #include "classifier.h"
 #include "config.h"
+#include "engine.h"
 #include "ipc.h"
 #include "log.h"
-#include "policy.h"
 #include "sampler.h"
-#include "schedctl.h"
 #include "util.h"
 
-#define HR_VERSION "0.4.0 (phase 4: policy engine)"
+#define HR_VERSION "0.5.0 (phase 5: threads and IPC)"
 
 typedef struct {
     bool dump, json, dry_run, verbose, restore, no_cgroup, reserve_core;
     int period_ms, fg_pid; /* 0: not given */
     const char *config;
 } options_t;
-
-static volatile sig_atomic_t stop;
-
-static void on_signal(int sig)
-{
-    (void)sig;
-    stop = 1;
-}
-
-/*
- * Ctrl+C, Ctrl+\, kill, or the terminal has been closed: leave the main loop, then clean up there.
- * SIGPIPE means that nobody reads the log any more, as in "headroomd --verbose 2>&1 | head". That
- * must not end the daemon, because it would not clean up.
- */
-static bool catch_signals(const options_t *opt)
-{
-    static const int ending[] = {SIGINT, SIGQUIT, SIGTERM, SIGHUP};
-    struct sigaction action = {.sa_handler = on_signal}, ignore = {.sa_handler = SIG_IGN};
-    sigemptyset(&action.sa_mask);
-    sigemptyset(&ignore.sa_mask);
-    bool ok = opt->dump || sigaction(SIGPIPE, &ignore, NULL) == 0;
-    for (size_t i = 0; ok && i < sizeof(ending) / sizeof(ending[0]); i++)
-        ok = sigaction(ending[i], &action, NULL) == 0;
-    if (!ok)
-        log_error(errno, 0, "cannot catch signals");
-    return ok;
-}
 
 /* ---- configuration ---- */
 
@@ -97,10 +64,11 @@ static bool load_config(const options_t *opt, config_t *cfg)
     return true;
 }
 
-/* ---- what the program does ---- */
+/* ---- one snapshot (--dump) ---- */
 
-/* Prints all processes with their classes. Behaviour only shows between two samples. */
-static int dump(const options_t *opt, sampler_t *sampler, classifier_t *classifier, int period_ms)
+/* Behaviour only shows between two samples, so it takes two. */
+static int print_snapshot(const options_t *opt, sampler_t *sampler, classifier_t *classifier,
+                          int period_ms)
 {
     snapshot_t before = {0}, now = {0};
     struct timespec deadline;
@@ -125,95 +93,16 @@ static int dump(const options_t *opt, sampler_t *sampler, classifier_t *classifi
     return status;
 }
 
-/* --verbose: says which processes have got another class in this tick, and why. */
-static void log_changes(proctable_t *table, double uptime_s)
+/* Prints all processes with their classes. */
+static int dump(const options_t *opt, const config_t *cfg)
 {
-    const proc_state_t *st;
-    for (size_t pos = 0; (st = proctable_next(table, &pos)) != NULL;)
-        if (st->changed)
-            log_info("%.1f s: pid %d (%s) %s -> %s: got %.0f%% of a CPU, wanted %.0f%%, burst "
-                     "%.2f ms, %.0f%% of switches voluntary",
-                     uptime_s, (int)st->last.pid, st->last.comm, class_name(st->prev_cls),
-                     class_name(st->cls), st->cpu_share * 100, st->run_share * 100,
-                     st->tau_burst_ms, st->vol_ratio * 100);
-}
-
-/* What the daemon itself has cost: its CPU time as a share of one CPU. */
-static void report_cost(double seconds)
-{
-    struct rusage used;
-    if (getrusage(RUSAGE_SELF, &used) != 0) {
-        log_error(errno, 0, "cannot read the CPU time of the daemon");
-        return;
-    }
-    double cpu = (double)(used.ru_utime.tv_sec + used.ru_stime.tv_sec) +
-                 (double)(used.ru_utime.tv_usec + used.ru_stime.tv_usec) / 1e6;
-    log_info("ran for %.1f s, used %.2f%% of one CPU, made %lu system calls to change priorities",
-             seconds, 100 * cpu / seconds, schedctl_count());
-}
-
-/*
- * Takes back everything. Processes that were forked in the meantime show up in the next samples, so
- * this goes on until three in a row have brought nothing new.
- */
-static void take_back(sampler_t *sampler, classifier_t *classifier, policy_t *policy,
-                      snapshot_t *snap)
-{
-    size_t changed = policy_changed(policy);
-    policy_tick(policy, snap, 0, false);
-    for (int round = 0, quiet = 0; round < 20 && quiet < 3; round++) {
-        bool ok = sampler_sample(sampler, snap) == 0 && classifier_tick(classifier, snap, 0);
-        policy_tick(policy, snap, 0, false);
-        quiet = ok && policy_changed(policy) == 0 ? quiet + 1 : 0;
-    }
-    if (changed > 0)
-        log_info("gave %zu processes their own settings back", changed - policy_changed(policy));
-}
-
-static void say_hello(const options_t *opt, const policy_t *policy)
-{
-    const char *mode = policy_full_mode(policy)
-                           ? "full mode"
-                           : "user mode: can only lower the priority of your own processes, and "
-                             "cannot raise it again";
-    log_info("%s%s; Ctrl+C ends it", mode, opt->dry_run ? "; dry run: nothing is changed" : "");
-}
-
-/* Classifies every period and adjusts the priorities, until a signal arrives. */
-static int run(const options_t *opt, const config_t *cfg, sampler_t *sampler,
-               classifier_t *classifier)
-{
-    policy_options_t how = {.dry_run = opt->dry_run,
-                            .verbose = opt->verbose,
-                            .no_cgroup = opt->no_cgroup,
-                            .reserve_core = cfg->reserve_core != 0};
-    policy_t *policy = policy_new(cfg, &how, classifier_table(classifier));
-    if (policy == NULL)
-        return 1;
-    say_hello(opt, policy);
-    snapshot_t snap = {0};
-    struct timespec deadline;
-    double start = now_s(CLOCK_MONOTONIC);
-    int err = 0;
-    clock_gettime(CLOCK_MONOTONIC, &deadline);
-    while (!stop && err == 0) {
-        if (sampler_sample(sampler, &snap) == 0 &&
-            classifier_tick(classifier, &snap, opt->fg_pid)) {
-            if (opt->verbose)
-                log_changes(classifier_table(classifier), now_s(CLOCK_MONOTONIC) - start);
-            policy_tick(policy, &snap, opt->fg_pid, true);
-        }
-        err = sampler_wait(&deadline, cfg->period_ms);
-        if (err == EINTR)
-            err = 0; /* a signal has cut the wait short, and perhaps set stop */
-    }
-    if (err != 0)
-        log_error(err, 0, "cannot wait for the next sample");
-    report_cost(now_s(CLOCK_MONOTONIC) - start);
-    take_back(sampler, classifier, policy, &snap);
-    int status = err == 0 && policy_changed(policy) == 0 ? 0 : 1;
-    policy_free(policy);
-    snapshot_free(&snap);
+    int status = 1;
+    sampler_t *sampler = sampler_new("/proc", cfg->period_ms, NULL);
+    classifier_t *classifier = classifier_new(cfg, getpid());
+    if (sampler != NULL && classifier != NULL)
+        status = print_snapshot(opt, sampler, classifier, cfg->period_ms);
+    classifier_free(classifier);
+    sampler_free(sampler);
     return status;
 }
 
@@ -232,7 +121,8 @@ static void usage(FILE *out)
             "  --reserve-core  keep background work off the CPU of the foreground app\n"
             "  --period-ms N   time between two samples, instead of the configured one\n"
             "  --config PATH   configuration file (config/headroom.conf of this build)\n"
-            "  --json          with --dump: one line of JSON instead of a table\n"
+            "  --json          write one line of JSON per sample to stdout and read commands\n"
+            "                  from stdin; with --dump: one line of JSON instead of a table\n"
             "  --version, --help\n");
 }
 
@@ -272,7 +162,7 @@ static int parse_options(int argc, char **argv, options_t *opt)
             ok = parse_int(optarg, 1, 1 << 22, &opt->fg_pid);
             break;
         case 'p':
-            ok = parse_int(optarg, 10, 10000, &opt->period_ms);
+            ok = parse_int(optarg, MIN_PERIOD_MS, MAX_PERIOD_MS, &opt->period_ms);
             break;
         case 'c':
             opt->config = optarg;
@@ -302,20 +192,6 @@ static int parse_options(int argc, char **argv, options_t *opt)
     return 2;
 }
 
-/* Everything but --restore needs a sampler and a classifier. */
-static int dump_or_run(const options_t *opt, const config_t *cfg)
-{
-    int status = 1;
-    sampler_t *sampler = sampler_new("/proc", cfg->period_ms, NULL);
-    classifier_t *classifier = classifier_new(cfg, getpid());
-    if (sampler != NULL && classifier != NULL)
-        status = opt->dump ? dump(opt, sampler, classifier, cfg->period_ms)
-                           : run(opt, cfg, sampler, classifier);
-    classifier_free(classifier);
-    sampler_free(sampler);
-    return status;
-}
-
 int main(int argc, char **argv)
 {
     options_t opt = {0};
@@ -323,12 +199,19 @@ int main(int argc, char **argv)
     int status = parse_options(argc, argv, &opt);
     if (status >= 0)
         return status;
-    if (!catch_signals(&opt) || !load_config(&opt, &cfg))
+    if (!load_config(&opt, &cfg))
         return 1;
-    if (opt.restore)
-        status = policy_restore(&cfg) ? 0 : 1;
+    const engine_options_t how = {.dry_run = opt.dry_run,
+                                  .verbose = opt.verbose,
+                                  .no_cgroup = opt.no_cgroup,
+                                  .json = opt.json,
+                                  .fg_pid = opt.fg_pid};
+    if (opt.dump)
+        status = dump(&opt, &cfg);
+    else if (opt.restore)
+        status = engine_restore(&cfg);
     else
-        status = dump_or_run(&opt, &cfg);
+        status = engine_run(&cfg, &how);
     config_free(&cfg);
     return status;
 }
