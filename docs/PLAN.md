@@ -9,21 +9,22 @@ Get the "before" numbers (phase 2) early: the whole project is judged on the bef
 
 ---
 ## Phase 0: Environment and skeleton
-- [ ] `scripts/check_env.sh`: prints kernel version, architecture (`uname -m`, must work on aarch64
+- [x] `scripts/check_env.sh`: prints kernel version, architecture (`uname -m`, must work on aarch64
       and x86_64), virtualization (`systemd-detect-virt`), CPU count, cgroup v2 mounted
       (`/sys/fs/cgroup/cgroup.controllers` contains `cpu`), schedstats available
       (`/proc/self/schedstat` exists and counts), PSI available, X11 or Wayland session, sched_ext
       available (`/sys/kernel/sched_ext`). Exits non-zero on a missing must-have: Linux, cgroup v2
       with `cpu`, working schedstat, at least 2 CPUs, gcc and make. Missing PSI, X11, a 4th CPU,
       sched_ext or a CPU governor only warn.
-- [ ] `scripts/install_deps.sh`: apt packages (build-essential, python3-venv, python3-pyqt6,
-      libx11-dev, x11-utils, clang-format, valgrind) and `pip install -r requirements.txt` in a
-      venv made with `--system-site-packages` (Ubuntu 24.04 blocks system-wide pip, and apt's PyQt6
-      must stay visible inside the venv).
-- [ ] Repo layout from ARCHITECTURE.md with empty modules that compile; Makefile with `all`, `test`,
+- [x] `scripts/install_deps.sh`: apt packages (build-essential, python3-venv, python3-pyqt6,
+      pyqt6-dev-tools, libx11-dev, x11-utils, clang-format, valgrind) and
+      `pip install -r requirements.txt` in a venv made with `--system-site-packages` (Ubuntu 24.04
+      blocks system-wide pip, and apt's PyQt6 must stay visible inside the venv).
+- [x] Repo layout from ARCHITECTURE.md with empty modules that compile; Makefile with `all`, `test`,
       `clean`, `format` (clang-format), strict warnings.
-- [ ] `docs/PROGRESS.md` created; `.gitignore`; MIT LICENSE.
+- [x] `docs/PROGRESS.md` created; `.gitignore`; MIT LICENSE.
 **Accept:** fresh clone -> `scripts/check_env.sh && make && make test` passes.
+*Passed 2026-12-16 in the VM.*
 
 ## Phase 1: procfs sampler
 - [ ] `procparse.c`: parse `/proc/[pid]/stat` correctly even when `comm` contains spaces or `)`

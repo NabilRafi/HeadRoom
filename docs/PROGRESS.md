@@ -97,3 +97,47 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
   with SSH -> `scripts/vm.sh run scripts/check_env.sh` -> `scripts/install_deps.sh` in the VM
   (needs sudo) -> `make && make test` -> `make format` -> fresh-clone acceptance test -> tick
   Phase 0.
+
+### 2026-12-16: Phase 0 complete, verified on Linux
+- Done:
+  - The VM works: Xubuntu 24.04.5 in UTM, 4 vCPUs, 3 GB RAM, X11 desktop, kernel 7.0.0-44
+    (Ubuntu's HWE kernel). The Mac reaches it as `headroom-vm` with an SSH key, and sudo needs no
+    password there (VM only).
+  - `check_env.sh` finds every must-have. The only warning left is the missing CPU governor, which
+    is normal in a VM.
+  - `install_deps.sh` runs to the end after one fix (problem 3): apt packages, `.venv`, import
+    check. A pyqtgraph plot also draws off screen in the VM.
+  - First Linux build without warnings. `test_sched_attr`: 29/29 checks, also under valgrind. The
+    first `make format` only realigned comments in `hr_types.h`.
+  - Acceptance test passed on a fresh clone of `2c208d1` in the VM; Phase 0 is ticked in PLAN.md.
+- Not done / stubs (unchanged): every daemon module except `main.c` (Phases 1 to 5), `latprobe` and
+  `stressgen` (Phase 2).
+- Numbers measured (with CSV path): none for the report. The `nice` check below was a one-off
+  without a CSV; repeat it properly in Phase 2 if the report is to use it.
+- Problems and fixes:
+  1. The VM kept "forgetting" its setup and had no password. It was running the installer's live
+     session and nothing had been installed (the virtual disk was still 193 KB). Fix: a real
+     install, then detach the ISO, because UTM starts from it before the disk.
+  2. The rename had missed `build/libsp.a` (no underscore after `sp`). Fixed; a wider search finds
+     no other leftovers.
+  3. `install_deps.sh` failed at its import check: pyqtgraph imports `PyQt6.uic`, which Ubuntu ships
+     in `pyqt6-dev-tools`, not in `python3-pyqt6`. Fix: that package is in the list now (it is
+     architecture-independent, so arm64 is fine too).
+  4. The VM froze. The 8 GB Mac had run out of memory (4 GB VM, Chrome, Word and VS Code; load
+     average above 100), so the VM hardly got to run. Fix: the VM has 3 GB now, which is enough
+     (Xubuntu uses about 1 GB when idle). Benchmarks still need a quiet host: close other apps
+     first.
+- Findings that affect later phases:
+  1. **`nice` only ranks processes inside the same CPU cgroup.** Every login session is its own
+     group here (`session-*.scope`, weight 100). Two busy loops on one CPU, nice 0 against nice 19,
+     got 98.5% / 1.5% in the same session, but 49.8% / 50.2% in two sessions. Apps started from the
+     Xfce desktop share one group (`session-c1.scope`); anything started over SSH gets its own.
+     - Phase 2: `run_bench.py` must start the probe and the load in the same session and record
+       their cgroups in `env.json`. Otherwise the two groups split the CPU by weight, and the
+       baseline measures that instead of the problem we solve.
+     - Phase 4: user mode has no cgroups, so its `nice` changes do nothing across sessions. Only
+       full mode's `cpu.weight` can change that split.
+  2. The kernel is 7.0 while the project rules say 6.x. EEVDF, cgroup v2 and `sched_ext` are there.
+     It runs with lazy preemption and a 1000 Hz tick; both can affect wake-up latency, so
+     `env.json` should record them. Open question for the user: update the docs or change kernel?
+- Next step: Phase 1 (procfs sampler).
