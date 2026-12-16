@@ -148,8 +148,8 @@ Windows/macOS support, multi-user policy.
 **sched_ext scheduler** `scx_pilot` (BPF): a minimal kernel scheduler, loaded at runtime, that keeps
 a BPF map of PID -> class filled by `headroomd`, and dispatches FOREGROUND/INTERACTIVE tasks from
 a high-priority dispatch queue before BATCH tasks. Benchmarked with the same harness as a third
-mode ("default vs user-space optimizer vs sched_ext"). Needs kernel >= 6.12; Ubuntu 25.04+ or a
-mainline kernel.
+mode ("default vs user-space optimizer vs sched_ext"). Needs kernel >= 6.12: Ubuntu 24.04 with its
+HWE kernel has it, the original 6.8 kernel does not.
 
 ## 4. Syscalls the project must use (and where)
 | Syscall | Where |

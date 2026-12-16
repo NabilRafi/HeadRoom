@@ -137,8 +137,8 @@ gap explained in PROGRESS.md.
 
 ## Phase 9 (stretch): sched_ext scheduler
 - [ ] Check kernel >= 6.12 with `CONFIG_SCHED_CLASS_EXT=y`; install clang, libbpf-dev, bpftool.
-      Ubuntu 24.04's kernel is too old: on a Mac, use a second VM with Ubuntu 25.04+ (arm64 on
-      Apple Silicon; BPF and sched_ext work on arm64).
+      Ubuntu 24.04's HWE kernel has it (7.0 in our VM); its original 6.8 kernel is too old. BPF and
+      sched_ext work on arm64 too.
 - [ ] `scx/scx_pilot.bpf.c` + loader: two dispatch queues (fast for FG/INTERACTIVE, normal for rest),
       BPF hash map pid -> class updated by headroomd through the `bpf()` syscall (libbpf).
       Built on the documented sched_ext API; cite the kernel docs and scx examples used as reference.
