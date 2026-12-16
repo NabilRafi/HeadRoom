@@ -149,6 +149,8 @@ def test_stressgen_stops_on_sigterm_with_a_result():
     assert wait_until(lambda: len(children(parent.pid)) == 3)
     workers = children(parent.pid)
     time.sleep(0.5)
+    for pid in workers:  # this is the name that ps and our GUI show
+        assert Path(f"/proc/{pid}/comm").read_text() == "stressgen\n"
     parent.send_signal(signal.SIGTERM)
     text, _ = parent.communicate(timeout=10)
     assert parent.returncode == 0 and json.loads(text)["cpu_units"] > 0

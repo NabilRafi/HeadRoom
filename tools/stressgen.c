@@ -140,7 +140,10 @@ static int run_worker(const options_t *opt)
 /* Becomes worker number i; its standard output is the pipe. Does not return. */
 static void exec_worker(const options_t *opt, int i, int pipe_fd)
 {
-    char warmup[16], duration[16], seed[16];
+    char self[4096], warmup[16], duration[16], seed[16];
+    /* The real path, not /proc/self/exe itself: the kernel names a process after the path. */
+    ssize_t len = readlink("/proc/self/exe", self, sizeof(self) - 1);
+    self[len > 0 ? len : 0] = '\0';
     snprintf(warmup, sizeof(warmup), "%d", opt->warmup_s);
     snprintf(duration, sizeof(duration), "%d", opt->duration_s);
     snprintf(seed, sizeof(seed), "%d", opt->seed + i);
@@ -152,7 +155,7 @@ static void exec_worker(const options_t *opt, int i, int pipe_fd)
     if (prctl(PR_SET_PDEATHSIG, SIGTERM) != 0 || dup2(pipe_fd, STDOUT_FILENO) < 0)
         log_error(errno, 0, "cannot set up a worker");
     else
-        execv("/proc/self/exe", (char *const *)args); /* execve() with our environment */
+        execv(self, (char *const *)args); /* execve() with our environment */
     log_error(errno, 0, "cannot start a worker");
     _exit(127);
 }
