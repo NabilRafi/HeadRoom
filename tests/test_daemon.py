@@ -2,6 +2,7 @@
 
 Run `make` first, then `.venv/bin/pytest`. Needs Linux, but no root. Without root the daemon can
 switch its own processes to SCHED_BATCH and back, which is enough to see whether it obeys.
+HR_BUILD=build-tsan tests the daemon that `make tsan` has built (see there).
 """
 
 import array
@@ -25,14 +26,16 @@ pytestmark = [
     pytest.mark.skipif(Path("/sys/fs/cgroup/headroom").exists(), reason="a headroomd is at work"),
 ]
 
-BUILD = Path(__file__).resolve().parent.parent / "build"
+ROOT = Path(__file__).resolve().parent.parent
+HEADROOMD = ROOT / os.environ.get("HR_BUILD", "build") / "headroomd"
+STRESSGEN = ROOT / "build" / "stressgen"
 
 
 class Daemon:
     """headroomd with pipes, as the GUI starts it."""
 
     def __init__(self, *args, read=True):
-        self.process = subprocess.Popen([BUILD / "headroomd", "--json", *args], text=True,
+        self.process = subprocess.Popen([HEADROOMD, "--json", *args], text=True,
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE)
         self.lines = queue.Queue()
@@ -98,7 +101,7 @@ def start():
 def workers():
     """The PIDs of some CPU-bound processes."""
     count = 2 * len(os.sched_getaffinity(0))
-    load = subprocess.Popen([BUILD / "stressgen", "--workers", str(count), "--duration", "0"],
+    load = subprocess.Popen([STRESSGEN, "--workers", str(count), "--duration", "0"],
                             stdout=subprocess.DEVNULL)
     pids = []
     while len(pids) < count:
@@ -230,7 +233,7 @@ def test_the_gui_hangs(start, workers):
 def test_a_terminal_that_is_stopped(workers):
     """Ctrl+S: the daemon waits in the middle of a write. If it has to end, it still cleans up."""
     reader, terminal = pty.openpty()
-    daemon = subprocess.Popen([BUILD / "headroomd", "--json"], text=True, stdin=subprocess.PIPE,
+    daemon = subprocess.Popen([HEADROOMD, "--json"], text=True, stdin=subprocess.PIPE,
                               stdout=terminal, stderr=subprocess.PIPE)
     try:
         while {os.sched_getscheduler(pid) for pid in workers} != {os.SCHED_BATCH}:

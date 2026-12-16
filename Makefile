@@ -66,7 +66,8 @@ test: $(TESTS)
 
 # Builds into build-tsan/. -O1 keeps the stacks in the reports readable. Random addresses are switched
 # off (setarch -R), because the ThreadSanitizer of gcc 13 cannot cope with as many random bits as
-# newer kernels use.
+# newer kernels use. To test the daemon as well, with all its threads:
+#   HR_BUILD=build-tsan setarch -R .venv/bin/pytest tests/test_daemon.py
 tsan:
 	$(MAKE) BUILD=build-tsan OPT='-O1 -g -fsanitize=thread' LDFLAGS='-pthread -fsanitize=thread' all
 	setarch -R build-tsan/tests/test_ringbuf
