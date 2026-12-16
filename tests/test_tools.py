@@ -1,4 +1,4 @@
-"""build/latprobe, build/stressgen and bench/run_bench.py, with very short runs.
+"""build/latprobe, build/stressgen, bench/run_bench.py and bench/plot.py, with very short runs.
 
 Run `make` first, then `.venv/bin/pytest`. Needs Linux, but no root.
 """
@@ -10,6 +10,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -184,10 +185,18 @@ def bench(*args):
     return run(sys.executable, ROOT / "bench" / "run_bench.py", *args)
 
 
+def plot(folder):
+    """Runs plot.py and returns the names of the files it has made."""
+    done = run(sys.executable, ROOT / "bench" / "plot.py", folder)
+    assert done.returncode == 0, done.stderr
+    return {Path(line).name for line in done.stdout.splitlines()}
+
+
 def test_run_bench_writes_raw_data_summary_and_machine(tmp_path):
     out = tmp_path / "result"
-    done = bench("--scenario", "idle,loaded-spare", "--runs", 2, "--duration", 1, "--warmup", 1,
-                 "--cooldown", 0, "--host", "test host", "--out", out)
+    done = bench("--scenario", "idle,loaded-spare", "--modes", "default", "--runs", 2,
+                 "--duration", 1, "--warmup", 1, "--cooldown", 0, "--host", "test host",
+                 "--out", out)
     assert done.returncode == 0, done.stderr
     summary = json.loads((out / "summary.json").read_text())
     assert set(summary["scenarios"]) == {"idle", "loaded-spare"}
@@ -209,6 +218,20 @@ def test_run_bench_writes_raw_data_summary_and_machine(tmp_path):
     assert machine["host"] == "test host" and machine["cpus"] == os.cpu_count()
     for key in ("kernel", "arch", "virtualization", "clock_source", "cgroup", "commit"):
         assert machine[key], key
+    assert plot(out) == {"tables.md"}  # nothing to compare, so no figures
+    assert f"{modes['default']['median']['lateness_us']['p99'] / 1000:.1f} (" in (
+        out / "tables.md").read_text()
+
+
+def test_run_bench_compiles(tmp_path):
+    out = tmp_path / "result"
+    done = bench("--scenario", "compile", "--modes", "default", "--runs", 1, "--duration", 3,
+                 "--warmup", 2, "--out", out)
+    assert done.returncode == 0, done.stderr
+    result = json.loads((out / "summary.json").read_text())["scenarios"]["compile"]["default"]
+    assert result["median"]["files_per_s"] > 0.1
+    assert run("pgrep", "-f", "hr-compile-").stdout == ""
+    assert list(Path(tempfile.gettempdir()).glob("hr-compile-*")) == []
 
 
 @pytest.mark.skipif("HR_ROOT_TESTS" not in os.environ,
@@ -231,12 +254,31 @@ def test_run_bench_with_the_daemon(tmp_path):
     assert run("pgrep", "-x", "headroomd").stdout == ""
 
 
+@pytest.mark.skipif("HR_ROOT_TESTS" not in os.environ, reason="starts headroomd as root")
+def test_run_bench_switching_reaction_and_figures(tmp_path):
+    out = tmp_path / "result"
+    done = bench("--modes", "default,optimized,floor,nice-only,switching", "--reaction", 2,
+                 "--runs", 1, "--duration", 4, "--warmup", 2, "--cooldown", 0, "--out", out)
+    assert done.returncode == 0, done.stderr
+    summary = json.loads((out / "summary.json").read_text())
+    assert len(summary["reaction_s"]["runs"]) == 2 and summary["reaction_s"]["max"] < 2
+    result = summary["scenarios"]["loaded"]["switching"]["runs"][0]
+    assert [phase["on"] for phase in result["switches"]] == [False, True, False, True]
+    # Every worker and the probe are changed, changed back and changed again, with one call each.
+    assert result["daemon_setter_calls"] >= 3 * (result["workers"] + 1)
+    with gzip.open(out / result["csv"], "rt") as f:
+        times = [float(line.split(",")[0]) for line in f.readlines()[1:]]
+    assert times[0] < result["switches"][0]["t"] < result["switches"][-1]["t"] < times[-1]
+    assert plot(out) == {"percentiles.png", "cdf.png", "parts.png", "timeline.png", "tables.md"}
+    assert "p99 lateness went from" in (out / "tables.md").read_text()
+
+
 def test_run_bench_refuses_nonsense(tmp_path):
-    for args in (["--scenario", "nope"], ["--modes", "nope"], ["--runs", "0"]):
+    for args in (["--scenario", "nope"], ["--modes", "nope"], ["--runs", "0"], ["--plan", "nope"]):
         assert bench(*args, "--out", tmp_path / "x").returncode == 2
     other = subprocess.Popen([LATPROBE, "--duration", "10"], stdout=subprocess.DEVNULL)
     try:
-        done = bench("--runs", 1, "--duration", 1, "--out", tmp_path / "x")
+        done = bench("--modes", "default", "--runs", 1, "--duration", 1, "--out", tmp_path / "x")
         assert done.returncode == 1 and "already running" in done.stderr
     finally:
         other.terminate()

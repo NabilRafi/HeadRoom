@@ -5,7 +5,8 @@ probe:
   period_us: 5000
   work_us: 500
 
-# The background load: build/stressgen with workers_per_cpu workers for each CPU used.
+# The background load: build/stressgen with workers_per_cpu workers for each CPU used, or (compile)
+# make -j, which builds this project with one job for each CPU used, again and again.
 # spare_cpus: the probe and the load stay away from that many CPUs. In a virtual machine this leaves
 # the host a CPU of its own, so that it takes less time away from the measurement.
 scenarios:
@@ -18,3 +19,29 @@ scenarios:
     spare_cpus: 1
   mixed:
     load: {kind: mixed, workers_per_cpu: 2}
+  compile:
+    load: {kind: compile}
+
+# Sets of measurements: run_bench.py --plan <name>
+plans:
+  # All numbers in README.md and in the report. About 2 hours; the machine must be left alone.
+  # Many short runs: when something else uses the CPUs for a moment, it spoils only one of them, and
+  # the median leaves that one out.
+  final:
+    runs: 15
+    duration: 20
+    cooldown: 2
+    reaction: 20
+    modes:
+      loaded: [default, optimized, floor, nice-only, nice-batch, reserve-core, switching]
+      loaded-spare: [default, optimized, floor]
+      compile: [default, optimized, floor]
+      mixed: [default, optimized, floor]
+      idle: [default, optimized, floor]
+  # The main figure, about 7 minutes.
+  quick:
+    runs: 5
+    duration: 20
+    cooldown: 2
+    modes:
+      loaded: [default, optimized, floor]
