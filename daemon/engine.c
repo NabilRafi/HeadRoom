@@ -341,7 +341,7 @@ static bool take_back(engine_t *e)
         quiet = ok && policy_changed(e->policy) == 0 ? quiet + 1 : 0;
     }
     size_t left = policy_changed(e->policy);
-    if (changed > 0)
+    if (changed > 0 && !e->opt.dry_run)
         log_info("gave %zu processes their own settings back", changed - left);
     return left == 0;
 }
