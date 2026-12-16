@@ -57,8 +57,8 @@ headroom/
   tests/
     fixtures/proc/...             # captured /proc files for parser tests
     test.h                        # tiny CHECK() harness (no external framework)
-    test_sched_attr.c test_procparse.c test_classifier.c test_ringbuf.c test_config.c
-    test_statefile.c
+    test_sched_attr.c test_log.c test_procparse.c test_sampler.c test_classifier.c
+    test_ringbuf.c test_config.c test_statefile.c
   bench/
     run_bench.py  plot.py  scenarios.yaml
     results/<timestamp>/...       # raw CSV + summary.json + figures
@@ -83,10 +83,12 @@ typedef struct {               /* one raw reading of one process, like a slice o
     unsigned long flags;       /* PF_KTHREAD = 0x00200000 */
     int num_threads;
     unsigned long long utime, stime;            /* clock ticks, all threads */
+    unsigned long long cpu_ns; /* CPU-time clock of the whole process, read every tick */
     unsigned long long run_ns, wait_ns, slices; /* schedstat, summed over threads */
     unsigned long long vol_cs, nonvol_cs;       /* status, summed over threads */
     int nice, policy, processor;                /* main thread */
-    bool detailed;             /* schedstat/status were read this tick */
+    double t;                  /* time of the full reading (CLOCK_MONOTONIC, s) */
+    bool detailed;             /* read in full this tick; if not, all but cpu_ns is the last reading */
 } proc_sample_t;
 
 typedef struct {               /* saved originals of one thread the daemon changed */
@@ -96,8 +98,7 @@ typedef struct {               /* saved originals of one thread the daemon chang
 } thread_orig_t;
 
 typedef struct {               /* what the daemon remembers between samples */
-    proc_sample_t last;        /* last detailed reading ... */
-    double last_t;             /* ... and when it was taken (CLOCK_MONOTONIC, s) */
+    proc_sample_t last;        /* last full reading (last.t says when it was taken) */
     double tau_burst_ms;       /* Ch5 exponential average of the CPU burst */
     double cpu_share, run_share, vol_ratio, d_state_share;
     unsigned d_hist;           /* last 10 samples, 1 bit each: was it in state D? */
@@ -109,7 +110,8 @@ typedef struct {               /* what the daemon remembers between samples */
     struct { int nice, policy; bool affinity_limited; const char *group; } applied;
 } proc_state_t;
 ```
-Snapshot = array of `proc_sample_t` for all PIDs + `/proc/stat` totals + PSI + timestamp.
+Snapshot (`snapshot_t`) = array of `proc_sample_t` for all user processes + `/proc/stat` totals + PSI +
+timestamps. Kernel threads are only counted: the daemon never touches them, so they stop here.
 
 ## 4. Threads and synchronization (Ch4, Ch6)
 | Thread | Does | Shares |
@@ -163,10 +165,16 @@ originals; finally remove the `headroom` groups and the state file.
 9. Remove states for PIDs that vanished (no restore needed, they are gone).
 10. Emit one JSON line.
 
-Sampling cost (keeps a tick under 2 ms): `stat` is read for every PID; `schedstat` and `status`
-only for new PIDs and PIDs whose utime + stime changed; a process with several threads that ran is
-summed over `/proc/[pid]/task/*` (`schedstat` for each thread, `status` for the threads that ran);
-kernel threads are recognised once by (pid, starttime) and skipped afterwards.
+Sampling cost (keeps a tick under 2 ms): opening a file costs several times more than one plain
+system call, so the sampler first reads the CPU-time clock of every known process (`clock_gettime`,
+one call each; the clock also covers threads that have exited). It reads `stat`, `schedstat` and
+`status` only for new PIDs, for processes that used at least 1% of a CPU since their last full
+reading, and for every process once in 5 s (spread over the ticks), which catches outside changes
+such as `renice`. In between, a sample repeats the last full reading with `detailed = false`, and the
+classifier skips it. A process with several threads that ran is summed over `/proc/[pid]/task/*`
+(`schedstat` for each thread, `status` for the threads that ran); the last counters of threads that
+exit are kept, so the sums never go down. Kernel threads are recognised by their flag and then only
+re-checked every 5 s by (pid, starttime).
 
 ## 6. IPC protocol (JSON lines on stdout)
 ```json
@@ -213,5 +221,7 @@ Errors go to stderr as `{"error":"...","errno":3,"pid":123}` so stdout stays par
   and can stall the desktop; reserving a core costs up to 1/N of batch throughput.
 - **(pid, starttime) identity and a state file**: a recycled PID is never "restored", and a
   crashed daemon's changes can still be undone with `--restore`.
-- **Incremental sampling**: the expensive files are read only for processes that ran, which keeps
-  the daemon under 1% of a core.
+- **Incremental sampling**: the files are read only for processes that ran, which their CPU-time
+  clocks tell cheaply; this keeps the daemon under 1% of a core.
+- **A time stamp per process, not per snapshot**: under load the sampler itself gets preempted in the
+  middle of a walk, so two processes of one snapshot can be read tens of ms apart.

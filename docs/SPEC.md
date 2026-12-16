@@ -35,9 +35,11 @@ If a target is missed, report the real number and explain why in the report.
     that used CPU since the last sample, the sampler reads `/proc/[pid]/task/[tid]/schedstat` for
     every thread (and `status` for the threads that ran) and sums them.
   - **Cost.** The overhead target (under 1% of one core) leaves **2 ms of daemon work per 200 ms
-    tick**. So `stat` is read for every process each tick, but `schedstat` and `status` only for new
-    processes and those whose CPU time (utime + stime) changed; kernel threads are recognised once
-    and then skipped.
+    tick**, which opening even one file per process would use up. So each tick asks the CPU-time
+    clock of every known process how long it has run (one `clock_gettime` on the clock from
+    `clock_getcpuclockid`), and reads `stat`, `schedstat` and `status` only for new processes, for
+    those that used at least 1% of a CPU since their last full reading, and for every process at
+    least once in 5 s. Kernel threads are recognised once and then only re-checked every 5 s.
   - **Identity.** A process is identified by (pid, starttime), never by pid alone, so a recycled
     PID is never mistaken for the process the daemon changed.
 - **F2 Classifier.** Per process, over the time `dt` since its last detailed reading, compute:
@@ -159,7 +161,7 @@ HWE kernel has it, the original 6.8 kernel does not.
 | `setpriority`, `getpriority` | policy engine, nice |
 | `sched_setattr`, `sched_getattr` (via `syscall()`, wrapped as `hr_sched_setattr`/`hr_sched_getattr`) | policy engine, SCHED_BATCH, saving and restoring policies |
 | `sched_setaffinity`, `sched_getaffinity` | policy engine, saving affinity, core reservation (optional) |
-| `clock_gettime`, `clock_nanosleep` | sampler timing, latprobe |
+| `clock_gettime`, `clock_nanosleep` | sampler timing, CPU-time clocks of other processes, latprobe |
 | `fork`, `execve`, `waitpid`, `pipe`, `dup2`, `kill` | stressgen, GUI launching daemon |
 | `sigaction` | clean shutdown and restore |
 | `getrusage` | daemon overhead measurement |
