@@ -59,9 +59,10 @@ headroom/
     fixtures/proc/...             # captured /proc files for parser tests
     test.h                        # tiny CHECK() harness (no external framework)
     test_sched_attr.c test_log.c test_procparse.c test_sampler.c test_classifier.c
-    test_ringbuf.c test_config.c test_statefile.c test_ipc.c test_util.c
+    test_ringbuf.c test_config.c test_statefile.c test_ipc.c test_util.c test_proctable.c
     test_dump.py                  # pytest: headroomd --dump against ps
     test_tools.py                 # pytest: latprobe, stressgen and run_bench.py
+    test_classify.py              # pytest: headroomd --dry-run with real processes
     perf_sampler.c                # measures the cost of sampling (not part of make test)
   bench/
     run_bench.py  plot.py  scenarios.yaml
@@ -108,7 +109,10 @@ typedef struct {               /* what the daemon remembers between samples */
     unsigned d_hist;           /* last 10 samples, 1 bit each: was it in state D? */
     unsigned idle_ticks;       /* consecutive samples below the IDLE threshold */
     hr_class_t cls, pending_cls; int pending_count;   /* hysteresis (class changes only) */
-    bool is_fg, touched, spawner;
+    hr_class_t prev_cls; bool changed;                /* for the log: class changed in this tick */
+    bool young;                /* not labelled yet, and followed since its birth */
+    bool ours, denied;         /* the daemon or an ancestor of it; never to be changed */
+    bool is_fg, spawner, of_spawner, touched;  /* of_spawner: started by a spawner */
     double credit_t[8]; int n_credits;                /* ring of recent spawner credits */
     struct { char *cgroup; thread_orig_t *threads; size_t n_threads; } original;
     struct { int nice, policy; bool affinity_limited; const char *group; } applied;
@@ -137,11 +141,12 @@ and restore affinity, policy and nice of each touched thread; then rescan `cgrou
 originals; finally remove the `headroom` groups and the state file.
 
 ## 5. Per-tick algorithm (policy thread)
-1. For each PID in snapshot: find or create its `proc_state_t`, keyed by (pid, starttime); skip if
-   denied (PID 1, kthread, self, the daemon's ancestors, GUI PID, deny list).
+1. For each PID in snapshot: find or create its `proc_state_t`, keyed by (pid, starttime). Mark it as
+   denied if it must never be changed (PID 1, self, the daemon's ancestors, GUI PID, deny list). It
+   still gets a class, which the GUI shows; only step 8 skips it.
 2. Compute deltas against `last` over `dt` = time since `last` was read (not the nominal period):
-   `d_run`, `d_wait`, `d_vol`, `d_nonvol`. A process born less than one period ago uses its counters
-   as they are: they start at zero at `fork()`.
+   `d_run`, `d_wait`, `d_vol`, `d_nonvol`. A process born at most two periods ago uses its counters as
+   they are: they start at zero at `fork()`. (Two, because it can be found one tick late.)
 3. Features: `cpu_share = d_run / dt`; `run_share = (d_run + d_wait) / dt`; burst
    `t = d_run / max(d_vol, 1)` (CPU time per voluntary switch: the Ch5 CPU burst);
    `vol_ratio = d_vol / (d_vol + d_nonvol)` (0 if it ran without any switch); `d_state_share` over
@@ -151,14 +156,17 @@ originals; finally remove the `headroom` groups and the state file.
    - IDLE: cpu_share < 1% for 5 s;
    - IO_BOUND: d_state_share > 30%;
    - BATCH: run_share > 60% and tau > 8 ms and vol_ratio < 0.5;
+   - no class yet: a newborn process that has not paused once and has not run for 8 ms;
    - INTERACTIVE: otherwise if it ran at all (short bursts, mostly voluntary switches).
-   FOREGROUND flag overrides to INTERACTIVE and boosts.
+   FOREGROUND flag overrides to INTERACTIVE and boosts. It is set for the process with the active
+   window and for those of its descendants that have no shell (`spawner_never`) in between.
 6. Commit: the first class is committed at once; a later change needs 3 equal candidate readings
    (hysteresis).
-7. Spawners: if a process born less than one period ago was just labelled BATCH, credit its
-   ancestors, stopping before the first one that is denied, in `spawner_never` or the foreground
-   process. An ancestor with 3 credits within 5 s becomes a spawner and gets the BATCH row; it is
-   restored after 5 s without a new credit.
+7. Spawners: if the first class of a newborn process is BATCH, credit its ancestors, stopping
+   before the first one that is denied, in `spawner_never` or part of the foreground app. An
+   ancestor with 3 credits within 5 s becomes a spawner. It and everything it has started (up to a
+   shell or a denied process) get the BATCH row, also the processes that only wait in between, such
+   as `gcc`. They are restored after 5 s without a new credit.
 8. If the optimizer is enabled and the target row differs from what is in effect (observed nice and
    policy of the main thread, tracked values for the other threads, threads not seen before): save
    originals (first time only; from the parent's saved originals if the daemon changed the parent),

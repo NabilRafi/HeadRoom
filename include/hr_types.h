@@ -81,8 +81,16 @@ typedef struct {
     unsigned d_hist;             /* last 10 samples, 1 bit each: was it in state D? */
     unsigned idle_ticks;         /* consecutive samples below the IDLE threshold */
     hr_class_t cls, pending_cls; /* hysteresis: committed class and candidate */
+    hr_class_t prev_cls;         /* the class before cls */
     int pending_count;           /* equal candidate readings so far (class changes only) */
-    bool is_fg, touched, spawner;
+    bool changed;                /* got another class in this tick */
+    bool young;                  /* not labelled yet, and followed since its birth */
+    bool ours;                   /* the daemon itself, or a process that started it */
+    bool denied;                 /* never to be changed: ours, PID 1 or on the deny list */
+    bool is_fg;                  /* the foreground app or a helper of it */
+    bool spawner;                /* parent of many short CPU-bound jobs */
+    bool of_spawner;             /* started by a spawner, directly or not: part of the same job */
+    bool touched;
     double credit_t[8]; /* ring of recent spawner credit times (CLOCK_MONOTONIC, s) */
     int n_credits;
     struct {

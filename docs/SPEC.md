@@ -62,21 +62,27 @@ If a target is missed, report the real number and explain why in the report.
   thresholds are in ARCHITECTURE section 5 (BATCH = runnable > 60% and tau > 8 ms and
   vol ratio < 0.5).
   - **First label at once, hysteresis for changes.** A process gets its first class as soon as it
-    has one window of data: after its second sample, or after its first if it was born less than
-    one period ago (its counters start at zero at `fork()`, so they are already deltas since birth).
-    After that, a class *change* needs **3 consecutive samples** (hysteresis) to stop flapping.
+    has one window of data: after its second sample, or after its first if it was born since the
+    last samples (its counters start at zero at `fork()`, so they are already deltas since birth).
+    A newborn process that has not paused yet is still in its first CPU burst; as long as that is
+    shorter than the BATCH threshold, it gets no class. After the first class, a class *change*
+    needs **3 consecutive samples** (hysteresis) to stop flapping.
   - **Spawners.** Short jobs (one `cc1` per file in `make -j`) can finish before they are seen
-    twice. When a process born less than one period ago is labelled BATCH, its ancestors are
-    credited, up to but not including the first one that is denied, in `spawner_never` (shells,
-    terminal emulators, session processes) or the foreground process. An ancestor credited at least
+    twice. When the first class of a newborn process is BATCH, its ancestors are credited, up to but
+    not including the first one that is denied, in `spawner_never` (shells, terminal emulators,
+    Python) or part of the foreground app. An ancestor credited at least
     3 times within 5 s becomes a *spawner*: it gets the BATCH row itself, so the children it forks
     from then on start demoted (nice, policy, affinity and cgroup are inherited across `fork()`,
-    Ch3). It is restored after 5 s without a new credit.
+    Ch3). Everything it has started gets that row as well: `gcc`, which stands between `make` and
+    the compiler, only waits and would otherwise pass normal settings on. All of them are restored
+    after 5 s without a new credit.
   Thresholds live in `config/headroom.conf`, not hard-coded.
 - **F3 Foreground detection.** On X11, read `_NET_ACTIVE_WINDOW` and `_NET_WM_PID` (via a small
   helper or python-xlib in the GUI that passes the PID to the daemon). On Wayland, fall back to
-  manual "mark as foreground" from the GUI. The foreground process and its children/threads are
-  always treated as INTERACTIVE.
+  manual "mark as foreground" from the GUI. The foreground process, all its threads and its helper
+  processes are always treated as INTERACTIVE. Helpers are its descendants, for example the processes
+  that draw a browser's pages, but not what was started through a shell: a compiler that runs in the
+  active terminal is background work. Shells and terminals are the names in `spawner_never`.
 - **F4 Policy engine.** Apply with syscalls:
   | Class | nice (`setpriority`) | policy (`sched_setattr`) | affinity (`sched_setaffinity`) | cgroup v2 `cpu.weight` |
   |---|---|---|---|---|
