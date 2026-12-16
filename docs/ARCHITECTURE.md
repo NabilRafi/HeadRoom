@@ -13,7 +13,7 @@
  |  |   reads /proc every period        mutex + 2 condvars   classify,     |    |
  |  |                                    (producer-consumer) apply,        |    |
  |  |                                                         publish     |    |
- |  |  [ipc thread] reads stdin commands, sets atomic flags                |    |
+ |  |  [ipc thread] reads stdin commands, sets atomic variables            |    |
  |  +----------------------------------------------------------------------+    |
  |        | read                       | setpriority / sched_setattr /          |
  |        v                            v sched_setaffinity / write cgroup files |
@@ -35,7 +35,8 @@ headroom/
     hr_sched_attr.h               # struct hr_sched_attr + hr_sched_setattr/getattr wrappers
                                   # (prefixed: glibc >= 2.41 defines its own struct sched_attr)
   daemon/
-    main.c                        # args, signals, thread start/stop
+    main.c                        # args, configuration file, --dump
+    engine.c/.h                   # the running daemon: threads, signals, final restore
     sampler.c/.h                  # decides what to read each tick, builds the snapshot
     procread.c/.h                 # reads one process from /proc, with all its threads
     procparse.c/.h                # parse stat/schedstat/status text -> struct (unit tested)
@@ -47,7 +48,7 @@ headroom/
     statefile.c/.h                # saved-originals state file for --restore (unit tested), lock
     ringbuf.c/.h                  # bounded buffer, mutex + condvars
     proctable.c/.h                # hash map (pid, starttime) -> proc_state_t
-    ipc.c/.h                      # JSON line writer, command reader
+    ipc.c/.h                      # JSON lines, table for --dump, command reader
     config.c/.h                   # config file parser
     log.c/.h  util.c/.h
   tools/
@@ -66,6 +67,7 @@ headroom/
     test_dump.py                  # pytest: headroomd --dump against ps
     test_tools.py                 # pytest: latprobe, stressgen and run_bench.py
     test_classify.py              # pytest: headroomd --dry-run with real processes
+    test_daemon.py                # pytest: headroomd --json as the GUI uses it, and how that can fail
     perf_sampler.c                # measures the cost of sampling (not part of make test)
   bench/
     run_bench.py  plot.py  scenarios.yaml
@@ -146,18 +148,35 @@ timestamps + the period, which can change at run time. Kernel threads are only c
 ## 4. Threads and synchronization (Ch4, Ch6)
 | Thread | Does | Shares |
 |---|---|---|
-| main | parse args, install `sigaction` handlers, start/join threads, final restore | `atomic_bool g_running` |
-| sampler (producer) | `clock_nanosleep(TIMER_ABSTIME)` loop; builds a snapshot; pushes to ring buffer | ring buffer |
-| policy (consumer) | pops snapshot, updates proc table, classifies, applies policy diffs, emits JSON | ring buffer, proc table (owned) |
-| ipc | blocking `read` on stdin, parses commands, sets atomics (`g_enabled`, `g_fg_pid`, `g_period_ms`) | atomics |
+| main | starts the threads, waits for a signal (`sigsuspend`), stops and joins them, final restore | nothing while the others run |
+| `hr-sampler` (producer) | `clock_nanosleep(TIMER_ABSTIME)` loop; builds a snapshot; puts it into the ring buffer | ring buffer; reads the period |
+| `hr-policy` (consumer) | takes a snapshot, updates the process table, classifies, applies the differences, writes the JSON line | ring buffer; reads the other controls |
+| `hr-ipc` (only with `--json`) | blocking `read` on stdin, carries out commands | writes the controls |
 
-Ring buffer: capacity 4 snapshots, `pthread_mutex_t` + `not_full`/`not_empty` condition variables.
-If the consumer falls behind, the producer drops the oldest snapshot (counted and reported),
-so sampling never blocks. This is the classic bounded-buffer problem; say so in comments and report.
+`ps -T -p $(pgrep headroomd)` shows them. The process table, the policy engine and the output belong to
+the policy thread alone, so they need no lock.
 
-Signal handling: the handler for SIGINT, SIGTERM, SIGHUP and SIGQUIT only sets `g_running = false`;
-all cleanup runs in main after joins (async-signal-safe). SIGPIPE is ignored: if nobody reads the
-output any more, the daemon must still be able to clean up.
+**Ring buffer** (`ringbuf.c`): 4 snapshots, one `pthread_mutex_t` and the condition variables
+`not_full` and `not_empty`. This is the bounded-buffer problem of Ch6 with one difference: the producer
+has a schedule. If the buffer is still full when its next sample is due, it drops the oldest snapshot
+(counted as `dropped`). Snapshots are exchanged, not copied, so no tick allocates memory.
+
+**Controls** (`controls_t` in `ipc.h`): `enabled`, `dry_run`, `fg_pid` and `period_ms` are C11 atomic
+variables. Each makes sense without the others, so they need no lock. A new value counts from the next
+sample on.
+
+**Signals** (Ch4): SIGINT, SIGTERM, SIGHUP and SIGQUIT are blocked in every thread before the threads
+start. Only main lets them in, and only while it waits in `sigsuspend`. So the handler, which sets a
+flag, never interrupts any work, and the clean-up cannot be interrupted by a second Ctrl+C. The
+command `quit`, the end of stdin and a broken stdout end the daemon in the same way: the thread that
+notices sends SIGTERM to its own process. SIGPIPE is ignored, because the daemon must be able to clean
+up after the reader of its output is gone.
+
+**Stopping the threads** (Ch4, deferred cancellation): `ringbuf_close` wakes up whoever waits at the
+buffer. A thread that waits for the next sample, for a command or for room in its output is cancelled
+with `pthread_cancel`. Threads allow that only around these three calls (`allow_cancel` in `util.c`),
+so none can end in the middle of its work, for example between saving the settings of a process
+and changing them.
 
 Restore: take every process of the last snapshot back to its own settings, then go on with new
 snapshots until three in a row show nothing left to do, because processes fork in the meantime. At
@@ -209,7 +228,12 @@ group and the state file.
    In `--dry-run`, log instead.
 10. Forget the processes that have exited. If one has only been missed by the sampler, it gets its own
     settings back first. After a restore the record stays for 5 ticks, for children that show up late.
-11. Emit one JSON line.
+11. With `--json`, write one JSON line (section 6).
+
+Switching between a dry run and the real thing: the engine first takes everything back, until three
+snapshots in a row show nothing left to do. Then the policy engine is replaced by a new one, because a
+dry run has no lock, no cgroup and no state file. If the real one cannot start (another daemon is at
+work), the dry run goes on.
 
 Sampling cost (keeps a tick under 2 ms): opening a file costs several times more than one plain
 system call. `sampler.c` therefore decides what is worth reading, and `procread.c` reads it:
@@ -239,20 +263,40 @@ A process with several threads that ran is summed over `/proc/[pid]/task/*` (`sc
 thread, `status` for the threads that ran); the last counters of threads that exit are kept, so the
 sums never go down. Kernel threads are recognised by their flag and not read again.
 
-## 6. IPC protocol (JSON lines on stdout)
+## 6. IPC protocol (`--json`: JSON lines on stdout, commands on stdin)
+One line per sample (the line breaks here are only for reading):
 ```json
-{"t":1734150000.123,"mode":"full","enabled":true,"dry_run":false,"period_ms":200,
- "overhead_pct":0.4,"dropped":0,"psi_cpu_avg10":12.3,"cpus":[87.1,90.2,15.0,88.0],
- "fg_pid":4242,"reserved_cpu":-1,
- "procs":[{"pid":4242,"comm":"firefox","cls":"INTERACTIVE","fg":true,"spawner":false,
-           "cpu":12.5,"run":14.0,"tau_ms":1.8,"nice":-5,"policy":"OTHER","cpu_last":2,
-           "act":"boost"}]}
+{"t":1734150000.123,"mode":"full","enabled":true,"dry_run":false,"period_ms":200,"fg_pid":4242,
+ "reserved_cpu":-1,"dropped":0,"skipped":0,"changes":10,"overhead_pct":0.85,
+ "psi_cpu_avg10":12.30,"cpus":[87.1,90.2,15.0,88.0],"full":true,
+ "procs":[{"pid":4242,"comm":"firefox","cls":"INTERACTIVE","fg":true,"spawner":false,"denied":false,
+           "cpu":12.5,"run":14.0,"tau_ms":1.80,"vol_ratio":0.97,"nice":-5,"policy":"OTHER",
+           "cpu_last":2,"act":"boost"}]}
 ```
-`act` is what the daemon does with the process: `boost`, `demote`, or empty for its own settings.
-`reserved_cpu` is -1 unless `--reserve-core` is on. `cpu` and `run` are the CPU share and runnable
-share in percent of one CPU.
-Commands on stdin, one per line: `enable`, `disable`, `dryrun on|off`, `fg <pid>`, `period <ms>`, `quit`.
-Errors go to stderr as `{"error":"...","errno":3,"pid":123}` so stdout stays parseable.
+- `full`: once a second a line contains **all** processes, the load of the CPUs and the CPU pressure. In
+  between it contains only the processes with news (read in full in this tick, or with another class)
+  and neither `cpus` nor `psi_cpu_avg10`. The reader keeps what it already knows. That saves more than
+  half of the cost of the output.
+- `mode`: `full` or `user` (section 7). `enabled`: what was ordered. `dry_run`: what is the case now.
+- `act`: what the daemon does with the process: `boost`, `demote`, or empty for its own settings. `nice`
+  and `policy` are read from the kernel after every change.
+- `cpu` and `run`: CPU share and runnable share in percent of one CPU. `vol_ratio` from 0 to 1.
+- `changes`: system calls so far that changed the scheduling of a thread.
+- `overhead_pct`: CPU time of the whole daemon (`getrusage`) in percent of one CPU, over the last 5 s or
+  a little more; `null` in the first 5 s.
+- `dropped`: snapshots that the policy thread was too slow for. `skipped`: lines that nobody read.
+
+**A GUI that hangs** must not stop the daemon. Before every write it asks how much is still unread in
+the pipe. If the line might not fit, it is skipped. The pipe is enlarged to 1 MiB, which is room for
+several seconds of output.
+
+**Commands**, one per line: `enable`, `disable`, `dryrun on|off`, `fg <pid>` (0: none), `period <ms>` (10 to
+10000), `quit`. The end of stdin counts as `quit`, so the daemon cleans up even after a crash of the GUI.
+Without `--json` nothing is read from stdin: a background job that reads from its terminal is
+stopped by the kernel, and `/dev/null` would end the daemon at once.
+
+Errors go to stderr as `{"error":"...","errno":3,"pid":123}`, so stdout stays parseable. Other messages
+on stderr are plain text.
 
 ## 7. Privileges
 - **Full mode** (root, or CAP_SYS_NICE, which `capget` tells): everything. Only root uses a cgroup.
@@ -263,8 +307,9 @@ Errors go to stderr as `{"error":"...","errno":3,"pid":123}` so stdout stays par
 - The lock and state file live in `/run/headroom/` in full mode and in
   `$XDG_RUNTIME_DIR/headroom/` in user mode (both are tmpfs, so a reboot clears them, which is
   right: after a reboot there is nothing left to restore).
-- GUI launches the daemon with `pkexec` (or the user starts it with sudo and the GUI attaches to
-  `/run/headroom.sock`).
+- The GUI launches the daemon with `sudo -n` or `pkexec` and talks to it through the two pipes. The
+  socket `/run/headroom.sock` from the first plan was optional and has been left out: one way to talk
+  to the daemon is enough.
 
 ## 8. Design decisions to keep (and why)
 - **User-space first, kernel later**: safe to crash, easy to demo; sched_ext is the stretch.

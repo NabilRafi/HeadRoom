@@ -145,9 +145,10 @@ If a target is missed, report the real number and explain why in the report.
     `headroomd --restore` reads it and undoes every change whose (pid, starttime) still matches. After
     that it empties the `headroom` cgroup, which can hold children that were forked in the last moment.
     A normal start that finds a leftover state file runs this restore first.
-- **F6 IPC.** Daemon writes one JSON object per sample to stdout (pipe to the GUI) and reads simple
-  line commands on stdin (`enable`, `disable`, `fg <pid>`, `period <ms>`, `quit`). Optional Unix
-  socket at `/run/headroom.sock` for running headless.
+- **F6 IPC.** With `--json` the daemon writes one JSON object per sample to stdout (pipe to the GUI) and
+  reads simple line commands from stdin (`enable`, `disable`, `dryrun on|off`, `fg <pid>`,
+  `period <ms>`, `quit`). A GUI that hangs does not stop the daemon, and when the GUI ends or crashes,
+  the daemon cleans up and ends. The Unix socket from the first plan was optional and is left out.
 - **F7 Measurement tools** (C, in `tools/`):
   - `latprobe`: an "interactive" stand-in. Its main thread (it has no other threads, so the
     per-process `/proc` counters describe it exactly) wakes every 5 ms with
@@ -188,7 +189,9 @@ HWE kernel has it, the original 6.8 kernel does not.
 | `capget` | is the daemon allowed to raise priorities (full mode)? |
 | `clock_gettime`, `clock_nanosleep` | sampler timing, CPU-time clocks of other processes, latprobe |
 | `fork`, `execve`, `waitpid`, `pipe`, `dup2`, `kill` | stressgen, GUI launching daemon |
-| `sigaction` | clean shutdown and restore |
+| `sigaction`, `rt_sigprocmask`, `rt_sigsuspend` | clean shutdown and restore |
+| `clone3`, `futex` (through pthreads) | daemon threads; their mutex and condition variables |
+| `fcntl`, `ioctl` | size and fill level of the pipe to the GUI |
 | `getrusage` | daemon overhead measurement |
 | `mkdir`, `rmdir` | cgroup creation and teardown |
 | `flock` | single daemon instance |

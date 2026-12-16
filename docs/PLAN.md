@@ -102,13 +102,14 @@ for batch jobs instead of four, and the allowed CPUs are compared instead of `ps
 thread ran on last, which changes all the time.*
 
 ## Phase 5: Multithreaded daemon and IPC
-- [ ] `ringbuf.c` bounded buffer with mutex + condvars, drop-oldest policy, unit test with 2 threads
+- [x] `ringbuf.c` bounded buffer with mutex + condvars, drop-oldest policy, unit test with 2 threads
       and 100k items (no loss when consumer keeps up, counted drops when it does not).
-- [ ] Sampler/policy/ipc threads as ARCHITECTURE section 4.
-- [ ] JSON line output and stdin commands; `/run/headroom.sock` optional.
-- [ ] Overhead self-measurement with `getrusage(RUSAGE_SELF)` reported in each JSON line.
-**Accept:** runs 10 minutes under load with no crash, no leak (`valgrind --leak-check=full` on a
-2-minute run clean), overhead < 1% at 200 ms period; ThreadSanitizer build (`make tsan`) clean.
+- [x] Sampler/policy/ipc threads as ARCHITECTURE section 4.
+- [x] JSON line output and stdin commands; the optional `/run/headroom.sock` is left out (PROGRESS.md).
+- [x] Overhead self-measurement with `getrusage(RUSAGE_SELF)` reported in each JSON line.
+**Accept (passed 2026-12-16):** runs 10 minutes under load with no crash, no leak (`valgrind
+--leak-check=full` on a 2-minute run clean), overhead < 1% at 200 ms period; ThreadSanitizer build
+(`make tsan`) clean.
 
 ## Phase 6: A/B benchmark and tuning
 - [ ] `run_bench.py` modes: `default`, `optimized` (and later `scx`). Each run: start load, start

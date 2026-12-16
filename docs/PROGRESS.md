@@ -333,3 +333,46 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
   by a browser on the Mac: even the probe at real-time priority was 2 s late. Threads, IPC and the JSON
   stream are Phase 5.
 - Next step: Phase 5 (threads, ring buffer, IPC, overhead).
+
+### 2026-12-16: Phase 5, threads and IPC
+- Done:
+  - `ringbuf.c`: the bounded buffer between the sampler and the policy thread (Ch6: a mutex and two
+    condition variables). If it is full, the oldest snapshot is dropped and counted.
+  - `engine.c`: four threads. The main thread waits for signals, the sampler produces snapshots, the policy
+    thread consumes them, and with `--json` a fourth one reads commands from stdin.
+  - `ipc.c`: one JSON line per sample on stdout, and the commands `enable`, `disable`, `dryrun`, `fg`,
+    `period` and `quit` on stdin. Each line also says what the daemon itself costs (`getrusage`).
+  - `make tsan` builds with the ThreadSanitizer. `tests/test_daemon.py` talks to the daemon as the GUI will.
+- Acceptance, all measured in the VM, whose host holds the CPU at 41% of its speed:
+
+  | Check | Result |
+  |---|---|
+  | 10 minutes as root with 12 workers, an endless `make -j4` and random commands | 3397 lines, none broken, 0 snapshots dropped, 681 changes, 2.6 to 2.8 MB of memory, all 345 threads unchanged afterwards |
+  | `valgrind --leak-check=full`, 142 s, 153 changes | 0 errors, no leaks |
+  | ThreadSanitizer: buffer test, daemon tests, daemon as root | no reports; a race built in on purpose gave 2 |
+  | 8 bugs built in on purpose | all found by the tests |
+  | `scripts/verify_restore.sh 20` | passed, 434 threads |
+  | Overhead in `loaded`, 6 runs of 10 s each | median 0.56% of one CPU, with `--json` 0.65% |
+
+- Decisions:
+  1. No socket. The GUI starts the daemon itself and has its pipes. A socket would need its own access
+     rules, because whoever can write to it changes priorities as root.
+  2. Threads that wait are ended with `pthread_cancel`, which is allowed only around the three calls that
+     can block (the sleep, the `read` and the `write`). So no thread can end while it holds the mutex or
+     has only done half of a change.
+  3. Only one line per second lists all processes. The ones in between list those that have run or have got
+     a new class.
+- Problems and fixes:
+  1. With `--json` the daemon needed 1.18% of a CPU. Now processes that have slept for 10 samples are asked
+     only at every second one, the lines in between are short, and the ordinary letters of a name no
+     longer go through `snprintf`.
+  2. The ThreadSanitizer adds a thread of its own to every process, so tests that count threads fail under
+     it. `make tsan` runs the buffer test; the daemon is tested with `HR_BUILD=build-tsan` (see Makefile).
+  3. A test run with the ThreadSanitizer hung, because its `stressgen` ignored SIGTERM, and left 8 workers
+     behind. `run_bench.py` noticed: it refuses to measure next to a foreign load. The tests now always
+     use the normal `stressgen`.
+  4. The first valgrind run proved nothing: random commands had switched the dry run on, so nothing was
+     ever changed. Repeated without them.
+- Limits: while something compiles, with many new processes every second, the daemon needs about 1.1% of
+  a CPU on this slowed-down machine (one-off measurement).
+- Next step: Phase 6 (benchmark).
