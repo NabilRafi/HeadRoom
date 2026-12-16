@@ -58,6 +58,7 @@ headroom/
   scripts/
     check_env.sh  install_deps.sh  verify_restore.sh
     vm.sh                         # dev helper: edit on a host, build and test in a Linux VM over SSH
+    host_log.py                   # runs on a Mac host: what else does it do during a benchmark?
   tests/
     fixtures/proc/...             # captured /proc files for parser tests
     test.h                        # tiny CHECK() harness (no external framework)
@@ -65,13 +66,13 @@ headroom/
     test_ringbuf.c test_config.c test_statefile.c test_ipc.c test_util.c test_proctable.c
     test_policy.c                 # real child processes, as a user and as root
     test_dump.py                  # pytest: headroomd --dump against ps
-    test_tools.py                 # pytest: latprobe, stressgen and run_bench.py
+    test_tools.py                 # pytest: latprobe, stressgen, run_bench.py and plot.py
     test_classify.py              # pytest: headroomd --dry-run with real processes
     test_daemon.py                # pytest: headroomd --json as the GUI uses it, and how that can fail
     perf_sampler.c                # measures the cost of sampling (not part of make test)
   bench/
-    run_bench.py  plot.py  scenarios.yaml
-    results/<timestamp>/...       # raw CSV + summary.json + figures
+    run_bench.py  plot.py  scenarios.yaml  nice-only.conf
+    results/<run id>/...          # raw CSV, env.json, summary.json, tables.md, figures/
   gui/headroom_gui/
     __main__.py  app.py  daemon_client.py  models.py
     views/process_table.py  views/latency_plot.py  views/bench_view.py  views/system_panel.py
