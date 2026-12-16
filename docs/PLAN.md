@@ -61,20 +61,21 @@ is not, increase load or reduce probe period until it is, and document the chose
 *Passed 2026-12-16: p99 43.1 ms loaded against 6.0 ms idle (medians of 3 runs).*
 
 ## Phase 3: Classifier and foreground detection
-- [ ] `classifier.c`: features, EMA, rules, first label and hysteresis exactly as ARCHITECTURE
+- [x] `classifier.c`: features, EMA, rules, first label and hysteresis exactly as ARCHITECTURE
       section 5; spawner credits; thresholds, deny list and `spawner_never` from
       `config/headroom.conf`.
-- [ ] Unit tests with synthetic sample sequences: a CPU hog that shares its CPU with another hog
+- [x] Unit tests with synthetic sample sequences: a CPU hog that shares its CPU with another hog
       (~50% CPU, preempted every ~3 ms, almost no voluntary switches) becomes BATCH; a process born
       within the last period is labelled on its first sample; a process that sleeps 95% stays
       INTERACTIVE; a flapping process does not change class; a parent credited by 3 short BATCH
       children within 5 s becomes a spawner, while a shell in `spawner_never` does not.
-- [ ] `gui/headroom_gui/fg_detect.py` (X11) and a tiny CLI `tools/fgwatch.py` that prints the
+- [x] `gui/headroom_gui/fg_detect.py` (X11) and a tiny CLI `tools/fgwatch.py` that prints the
       active window PID; daemon accepts `--fg PID` and applies it to the whole thread group (the
       stdin `fg <pid>` command arrives with the IPC thread in Phase 5).
-- [ ] `--dump` and dry-run output show classes.
+- [x] `--dump` and dry-run output show classes.
 **Accept:** with `stressgen` + `latprobe` running, `--dry-run --verbose` labels stressgen workers
 BATCH and latprobe INTERACTIVE within 2 s, and labels stay stable for 60 s.
+*Passed 2026-12-16: all labels 0.2 s after the start, none changed in 60 s.*
 
 ## Phase 4: Policy engine (syscalls)
 - [ ] `hr_sched_attr.h`: wrappers `hr_sched_setattr`/`hr_sched_getattr` via `syscall()` around

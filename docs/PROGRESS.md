@@ -238,3 +238,31 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
   headline = p99 lateness in `loaded`; the run-queue wait as second metric, because it is the part that the
   scheduler decides; `loaded-spare`, always shown next to `loaded`; the mode `floor`.
 - Next step: Phase 3 (classifier and foreground detection).
+
+### 2026-12-16: Phase 3, classifier and foreground detection
+- Done:
+  - `config.c` + `config/headroom.conf`: all thresholds and process lists, with built-in defaults that a
+    test compares with the file. `proctable.c`: what the daemon remembers, keyed by (pid, starttime).
+  - `classifier.c`: burst prediction with an exponential average (Ch5), the class rules, first class at
+    once, changes after 3 equal samples, spawners, helpers of the foreground app, protected processes. It
+    makes no system calls on other processes, so it is tested with made-up samples (529 checks).
+  - `headroomd --dry-run --verbose` reports every change of a class with the numbers behind it. `--dump`
+    shows the classes. `--fg PID` marks the foreground process by hand.
+  - `fg_detect.py` and `tools/fgwatch.py`: the PID of the active window on X11. Tested on the VM's desktop:
+    it reported the right process each time a program was opened or closed.
+  - 4 pytest tests with real processes: load, probe, disk I/O, foreground. ASan and valgrind are clean.
+- Not done / stubs: the daemon only watches. Changing priorities is Phase 4; threads and IPC are Phase 5.
+- Acceptance: with 8 `stressgen` workers and `latprobe`, all 9 got the right class 0.2 s after the daemon
+  had started, and none changed in 60 s. In a real `make -j8` all 69 compiler processes (`cc1`) were BATCH
+  from their first class on.
+- Problems and fixes:
+  1. A process that is a few ms old has used so little CPU time that its share of a CPU is mostly rounding
+     (the kernel counts start times in steps of 10 ms). So a newborn process gets no class while it is
+     still in its first CPU burst and that has lasted less than the BATCH threshold of 8 ms.
+  2. `gcc` only waits for the compiler that it has started, so it looks interactive. At normal priority it
+     would pass that on to the next compiler (`fork()`, Ch3). Now everything that a spawner has started
+     belongs to its job.
+  3. SPEC F3 boosted the children of the foreground app. With a terminal in the foreground, that would have
+     boosted a compile as well. Now only helpers that were not started through a shell are boosted.
+  4. One sample says nothing about behaviour, so `--dump` takes two, one period apart.
+- Next step: Phase 4 (policy engine).
