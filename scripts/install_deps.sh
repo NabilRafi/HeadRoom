@@ -3,7 +3,8 @@
 #
 # Run it as your normal user from anywhere in the repo; it uses sudo only for apt.
 #  1. apt: compiler and build tools, clang-format (make format), valgrind (leak checks),
-#     PyQt6 (packaged for both amd64 and arm64), X11 headers and xprop.
+#     PyQt6 (packaged for both amd64 and arm64), X11 headers and xprop. pyqt6-dev-tools is
+#     needed at run time: pyqtgraph imports PyQt6.uic, which Ubuntu ships in that package.
 #  2. .venv/: a Python venv for the benchmark scripts and the GUI. It is created with
 #     --system-site-packages so the apt PyQt6 stays importable inside it (Ubuntu 24.04
 #     refuses system-wide pip installs, PEP 668).
@@ -13,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APT_PACKAGES=(build-essential clang-format valgrind python3-venv python3-pyqt6
-    libx11-dev x11-utils rsync git)
+    pyqt6-dev-tools libx11-dev x11-utils rsync git)
 
 if [ "$(uname -s)" != "Linux" ] || ! command -v apt-get >/dev/null 2>&1; then
     echo "install_deps: needs Ubuntu (apt-get); run it inside the Ubuntu VM" >&2
