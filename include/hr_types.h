@@ -26,7 +26,12 @@ typedef enum {
     HR_CLASS_IDLE
 } hr_class_t;
 
-/* One raw reading of one process, like a slice of its PCB (Ch3). */
+/*
+ * One raw reading of one process, like a slice of its PCB (Ch3).
+ *
+ * The sampler reads a process in full only when that is worth the cost (see sampler.h). In
+ * between, the sample repeats the last full reading with detailed = false; only cpu_ns is new.
+ */
 typedef struct {
     pid_t pid, ppid;
     unsigned long long starttime;    /* clock ticks after boot; (pid, starttime) = id */
@@ -35,11 +40,31 @@ typedef struct {
     unsigned long flags;             /* HR_PF_KTHREAD marks a kernel thread */
     int num_threads;                 /* field 20 of stat */
     unsigned long long utime, stime; /* clock ticks, all threads */
+    unsigned long long cpu_ns;       /* CPU-time clock of the whole process, read every tick */
     unsigned long long run_ns, wait_ns, slices; /* schedstat, summed over threads */
     unsigned long long vol_cs, nonvol_cs;       /* status, summed over threads */
     int nice, policy, processor;                /* main thread */
-    bool detailed;                              /* schedstat/status were read this tick */
+    double t;                                   /* time of the full reading (CLOCK_MONOTONIC, s) */
+    bool detailed;                              /* read in full this tick */
 } proc_sample_t;
+
+#define HR_MAX_CPUS 256
+
+/* How long a CPU has been busy since boot, in clock ticks (/proc/stat). */
+typedef struct {
+    unsigned long long busy, total;
+} cpu_ticks_t;
+
+/* One reading of the whole system: what the sampler hands to the policy thread every period. */
+typedef struct {
+    double t_mono, t_boot, t_wall; /* CLOCK_MONOTONIC, _BOOTTIME and _REALTIME, seconds */
+    cpu_ticks_t cpu_all, cpus[HR_MAX_CPUS];
+    int n_cpus;
+    double psi_cpu_avg10; /* % of the last 10 s in which some task waited for a CPU; -1 = no PSI */
+    proc_sample_t *procs; /* user processes in pid order (heap); kernel threads are left out */
+    size_t n_procs, cap_procs;
+    size_t n_kthreads, n_detailed;
+} snapshot_t;
 
 /* Saved originals of one thread the daemon changed; restored on exit or when switched off. */
 typedef struct {
@@ -50,8 +75,7 @@ typedef struct {
 
 /* What the daemon remembers about one process between samples. */
 typedef struct {
-    proc_sample_t last;  /* last detailed reading ... */
-    double last_t;       /* ... and when it was taken (CLOCK_MONOTONIC, seconds) */
+    proc_sample_t last;  /* last full reading (last.t says when it was taken) */
     double tau_burst_ms; /* Ch5: exponential average of the CPU burst */
     double cpu_share, run_share, vol_ratio, d_state_share;
     unsigned d_hist;             /* last 10 samples, 1 bit each: was it in state D? */
