@@ -97,6 +97,32 @@ def test_latprobe_stops_early_and_keeps_what_it_has(tmp_path):
     assert 20 < len(read_frames(out)) < 6000  # more than nothing, less than half of the 60 s
 
 
+def test_latprobe_live_shows_the_frames_while_it_runs(tmp_path):
+    out = tmp_path / "frames.csv"
+    probe = subprocess.Popen([LATPROBE, "--duration", "60", "--live", "--out", out],
+                             stdout=subprocess.PIPE, text=True)
+    early = [probe.stdout.readline() for _ in range(100)]
+    assert probe.poll() is None  # still running
+    probe.send_signal(signal.SIGTERM)
+    rest, _ = probe.communicate(timeout=5)
+    assert probe.returncode == 0
+    lines = "".join(early) + rest
+    assert (out.read_text().split("\n", 1)[1]).startswith(lines)  # the same frames, in order
+
+
+def test_latprobe_live_never_waits_for_its_reader(tmp_path):
+    out = tmp_path / "frames.csv"
+    probe = subprocess.Popen([LATPROBE, "--duration", "2", "--period-us", "200", "--work-us", "0",
+                              "--live", "--out", out], stdout=subprocess.PIPE)
+    start = time.monotonic()
+    assert probe.wait(timeout=10) == 0 and time.monotonic() - start < 5  # nobody reads
+    assert len(read_frames(out)) == 10000  # far more than the pipe can hold
+    gone = subprocess.Popen([LATPROBE, "--duration", "60", "--live", "--out", out],
+                            stdout=subprocess.PIPE)
+    gone.stdout.close()
+    assert gone.wait(timeout=5) == 0 and len(read_frames(out)) < 1000
+
+
 @pytest.mark.parametrize("args", [["--period-us", "5"], ["--duration", "0"], ["--duration", "x"],
                                   ["--nonsense"], ["extra"]])
 def test_latprobe_refuses_wrong_options(args):
