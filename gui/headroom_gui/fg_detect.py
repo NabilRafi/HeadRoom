@@ -23,6 +23,10 @@ class ActiveWindow:
         self._root.change_attributes(event_mask=X.PropertyChangeMask)
         self._display.flush()
 
+    def fileno(self):
+        """Readable when the X server has something to say, for QSocketNotifier or select()."""
+        return self._display.fileno()
+
     def _property(self, window, atom):
         """The value of a property, or None if the window does not have it."""
         prop = window.get_full_property(atom, X.AnyPropertyType)
