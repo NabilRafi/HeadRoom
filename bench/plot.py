@@ -52,7 +52,6 @@ PARTS = {
 }
 PERCENTILES = ("p50", "p95", "p99")
 TIMELINE_WINDOWS = 6  # for each time that the optimizer is on or off
-RANGE = "smallest to largest run"
 
 plt.rcParams.update({
     "figure.dpi": 100, "savefig.dpi": 200, "font.size": 9.5, "axes.titlesize": 10.5,
@@ -151,12 +150,16 @@ def grouped_bars(ax, groups, modes, numbers, unit):
     ax.set_xlabel(unit)
 
 
-def legend(figure, modes, thin_line):
-    """Which colour is which way to run the system, and what are the thin lines?"""
-    handles = [plt.Line2D([], [], color=COLORS[mode], linewidth=6, solid_capstyle="butt")
-               for mode in modes]
-    handles.append(plt.Line2D([], [], color=INK, linewidth=0.9, solid_capstyle="butt"))
-    figure.legend(handles, [NAMES[mode] for mode in modes] + [thin_line], loc="upper left",
+THIN_LINE = plt.Line2D([], [], color=INK, linewidth=0.9, solid_capstyle="butt")
+RANGE = (THIN_LINE, "smallest to largest run")
+
+
+def legend(figure, modes, *others):
+    """Which colour is which way to run the system, and what are the other marks?"""
+    marks = [(plt.Line2D([], [], color=COLORS[mode], linewidth=6, solid_capstyle="butt"), NAMES[mode])
+             for mode in modes] + list(others)
+    handles, names = zip(*marks)
+    figure.legend(handles, names, loc="upper left",
                   ncols=len(handles), bbox_to_anchor=(0.005, 0.995), handlelength=1,
                   handletextpad=0.6, columnspacing=1.4)
 
@@ -208,7 +211,7 @@ def draw_cdf(results):
     ax.grid()
     ax.set_xlabel("lateness in ms (logarithmic)")
     ax.set_ylabel("share of the frames up to this lateness")
-    legend(figure, modes, "single runs")
+    legend(figure, modes, (THIN_LINE, "single runs"))
     return figure
 
 
@@ -261,43 +264,49 @@ def draw_scenarios(results):
     return figure
 
 
-def p99_windows(run, frames, window_s):
-    """Mode switching: the p99 lateness in ms in short windows, for each phase of one run."""
+def p99_windows(run, frames, window_s, column):
+    """Mode switching: the p99 in ms of a column in short windows, for each phase of one run."""
     for phase in run["switches"]:
         window = (frames["t_s"] - phase["t"]) // window_s
-        late = frames["lateness_us"].groupby(window).quantile(0.99) / 1000
-        yield late[(late.index >= 0) & (late.index < TIMELINE_WINDOWS)]
+        p99 = frames[column].groupby(window).quantile(0.99) / 1000
+        yield p99[(p99.index >= 0) & (p99.index < TIMELINE_WINDOWS)]
 
 
 def draw_timeline(results):
-    """The optimizer is switched on and off during a run. The thick line is the median of all runs."""
+    """The optimizer is switched on and off during a run. The line is the median of all runs; the middle
+    half of them is in the band around it. (When the host does not run the virtual machine for a
+    moment, single runs are far outside. tables.md has the largest values of all the other runs.)"""
     runs = results.modes("loaded")["switching"]["runs"]
+    all_frames = results.frames("loaded", "switching")
     seconds = results.summary["duration_s"]
     length = seconds / len(runs[0]["switches"])
     window = length / TIMELINE_WINDOWS
-    late = [list(p99_windows(run, frames, window))
-            for run, frames in zip(runs, results.frames("loaded", "switching"))]
-    figure, ax = plt.subplots(figsize=(7.6, 3.2))
-    figure.subplots_adjust(left=0.1, right=0.98, top=0.8, bottom=0.15)
-    highest = 0
+    figure, axes = plt.subplots(2, 1, figsize=(7.6, 4.4), sharex=True)
+    figure.subplots_adjust(left=0.1, right=0.98, top=0.86, bottom=0.11, hspace=0.12)
+    for ax, (column, name) in zip(axes, (("lateness_us", "lateness"), ("runq_us", "run queue wait"))):
+        late = [list(p99_windows(run, frames, window, column)) for run, frames in zip(runs, all_frames)]
+        highest = 0
+        for i, phase in enumerate(runs[0]["switches"]):
+            color = COLORS["optimized" if phase["on"] else "default"]
+            lines = pd.concat([run[i] for run in late], axis=1)
+            low, middle, high = (lines.quantile(q, axis=1) for q in (0.25, 0.5, 0.75))
+            time = i * length + (lines.index + 0.5) * window
+            ax.fill_between(time, low, high, color=color, alpha=0.25, linewidth=0)
+            ax.plot(time, middle, color=color, linewidth=2, marker="o", markersize=4)
+            if phase["on"]:
+                ax.axvspan(i * length, (i + 1) * length, color=color, alpha=0.1, linewidth=0)
+            highest = max(highest, high.max())
+        ax.set_xlim(0, seconds)
+        ax.set_ylim(0, 1.1 * highest)
+        ax.grid(axis="y")
+        ax.set_ylabel(f"{name}, p99, in ms")
     for i, phase in enumerate(runs[0]["switches"]):
-        color = COLORS["optimized" if phase["on"] else "default"]
-        lines = pd.concat([run[i] for run in late], axis=1)
-        time = i * length + (lines.index + 0.5) * window
-        ax.plot(time, lines, color=color, linewidth=0.7, alpha=0.4)
-        ax.plot(time, lines.median(axis=1), color=color, linewidth=2, marker="o", markersize=4)
-        if phase["on"]:
-            ax.axvspan(i * length, (i + 1) * length, color=color, alpha=0.1, linewidth=0)
-        ax.annotate("Headroom on" if phase["on"] else "Headroom off", ((i + 0.5) * length, 1),
-                    xycoords=("data", "axes fraction"), xytext=(0, 5),
-                    textcoords="offset points", ha="center", color=INK)
-        highest = max(highest, lines.max(axis=None))
-    ax.set_xlim(0, seconds)
-    ax.set_ylim(0, 1.05 * highest)
-    ax.grid(axis="y")
-    ax.set_xlabel("time in seconds")
-    ax.set_ylabel(f"p99 lateness in ms,\nwindows of {window:g} s")
-    legend(figure, ["default", "optimized"], "single runs")
+        axes[0].annotate("Headroom on" if phase["on"] else "Headroom off", ((i + 0.5) * length, 1),
+                         xycoords=("data", "axes fraction"), xytext=(0, 5),
+                         textcoords="offset points", ha="center", color=INK)
+    axes[1].set_xlabel(f"time in seconds (one point for each {window:.2g} s)")
+    band = (plt.Rectangle((0, 0), 1, 1, color=INK, alpha=0.2, linewidth=0), "middle half of the runs")
+    legend(figure, ["default", "optimized"], *([band] if len(runs) > 1 else []))
     return figure
 
 

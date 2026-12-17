@@ -62,7 +62,9 @@ The ablations show which part helps. Each one adds a part to the one before:
 In all of them the probe is the foreground app (`--fg`) and gets the boost.
 
 `switching` is for the timeline only: the daemon runs all the time, and the optimizer is switched off, on,
-off and on again during one run.
+off and on again during one run. The figure shows the p99 in short windows, as the median of all runs with
+the middle half of them around it: in a window that short one pause of the host is enough to move the p99
+of a single run far away.
 
 `floor` is a reference, not a way to tune a system: the daemon is off and the probe itself runs at
 real-time priority (SCHED_FIFO), so it never waits for a normal process. No scheduler can do better.
