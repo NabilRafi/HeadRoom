@@ -223,6 +223,32 @@ def test_run_bench_writes_raw_data_summary_and_machine(tmp_path):
         out / "tables.md").read_text()
 
 
+def test_run_bench_goes_on_after_an_interruption(tmp_path):
+    out = tmp_path / "result"
+    common = ("--scenario", "idle,loaded-spare", "--modes", "default", "--duration", 1, "--warmup", 0,
+              "--cooldown", 0, "--out", out)
+    assert bench(*common, "--runs", 2).returncode == 0
+    summary = json.loads((out / "summary.json").read_text())
+    first = summary["scenarios"]["idle"]["default"]["runs"][0]
+    # As if it had been stopped in the middle of the second round.
+    del summary["scenarios"]["loaded-spare"]["default"]["runs"][1]
+    (out / "summary.json").write_text(json.dumps(summary))
+    (out / "loaded-spare" / "default-2.csv.gz").rename(out / "loaded-spare" / "default-2.csv")
+
+    other = bench(*common, "--runs", 3, "--resume", "--warmup", 1)
+    assert other.returncode == 1 and "other settings" in other.stderr
+    done = bench(*common, "--runs", 3, "--resume")
+    assert done.returncode == 0 and "1 rounds are there" in done.stdout, done.stderr
+    summary = json.loads((out / "summary.json").read_text())
+    for name in ("idle", "loaded-spare"):
+        assert len(summary["scenarios"][name]["default"]["runs"]) == 3
+        assert {path.name for path in (out / name).iterdir()} == {
+            f"default-{number}.csv.gz" for number in (1, 2, 3)}
+    assert summary["scenarios"]["idle"]["default"]["runs"][0] == first
+    machine = json.loads((out / "env.json").read_text())
+    assert len(machine["resumed"]) == 1 and machine["resumed"][0]["commit"]
+
+
 def test_run_bench_compiles(tmp_path):
     out = tmp_path / "result"
     done = bench("--scenario", "compile", "--modes", "default", "--runs", 1, "--duration", 3,
@@ -276,6 +302,7 @@ def test_run_bench_switching_reaction_and_figures(tmp_path):
 def test_run_bench_refuses_nonsense(tmp_path):
     for args in (["--scenario", "nope"], ["--modes", "nope"], ["--runs", "0"], ["--plan", "nope"]):
         assert bench(*args, "--out", tmp_path / "x").returncode == 2
+    assert bench("--resume", "--out", tmp_path / "x").returncode == 2  # nothing is there
     other = subprocess.Popen([LATPROBE, "--duration", "10"], stdout=subprocess.DEVNULL)
     try:
         done = bench("--modes", "default", "--runs", 1, "--duration", 1, "--out", tmp_path / "x")

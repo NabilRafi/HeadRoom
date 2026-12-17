@@ -3,6 +3,7 @@
 
     python3 bench/run_bench.py --scenario loaded --modes default,optimized --runs 5 --duration 60
     python3 bench/run_bench.py --plan final        a set of measurements from bench/scenarios.yaml
+    python3 bench/run_bench.py --plan final --resume --out bench/results/<run id>   goes on with it
 
 Method: docs/BENCHMARKING.md. One run starts the background load, then the latency probe and the
 daemon, lets all of them warm up, measures, and stops everything. The modes take turns (A B A B ...),
@@ -400,6 +401,10 @@ def combine(runs, how):
     return result
 
 
+def read_json(path):
+    return json.loads(path.read_text())
+
+
 def write_json(path, data):
     path.write_text(json.dumps(data, indent=1) + "\n")
 
@@ -418,20 +423,40 @@ def print_run(name, mode, number, result):
           + (f"   daemon {cost:4.2f}% of a CPU" if cost is not None else ""), flush=True)
 
 
-def run_all(scenarios, probe, args):
+def results_so_far(probe, args):
+    """The runs of each mode, the number of finished rounds and the reaction time: nothing yet, or
+    with --resume what an interrupted benchmark has left. Only whole rounds count, so every mode has
+    been measured equally often and at about the same time."""
+    if not args.resume:
+        return {name: {mode: [] for mode in modes} for name, modes in args.modes.items()}, 0, {}
+    old = read_json(args.out / "summary.json")
+    if (old["duration_s"], old["warmup_s"], old["probe"]) != (args.duration, args.warmup, probe):
+        raise BenchError(f"{args.out} was measured with other settings")
+    runs = {name: {mode: old["scenarios"].get(name, {}).get(mode, {"runs": []})["runs"]
+                   for mode in modes} for name, modes in args.modes.items()}
+    rounds = min(len(done) for modes in runs.values() for done in modes.values())
+    for name, modes in runs.items():
+        for mode, done in modes.items():
+            del done[rounds:]
+            for path in (args.out / name).glob(f"{mode}-*"):
+                if int(path.name[len(mode) + 1:].split(".")[0]) > rounds:
+                    path.unlink()
+    return runs, rounds, {key: old[key] for key in ("reaction_s",) if key in old}
+
+
+def run_all(scenarios, probe, args, runs, rounds, extra):
     """Every scenario, mode and run. The summary is rewritten after each run, so that an interrupted
     benchmark keeps what it has."""
-    runs = {name: {mode: [] for mode in modes} for name, modes in args.modes.items()}
-    total = sum(len(modes) for modes in args.modes.values()) * args.runs
-    seconds = total * (args.warmup + args.duration + args.cooldown) + 3 * args.reaction
-    print(f"{total} runs, about {math.ceil(seconds / 60)} min, results in {args.out}", flush=True)
-    extra = {}
-    if args.reaction:
+    total = sum(len(modes) for modes in args.modes.values()) * (args.runs - rounds)
+    seconds = total * (args.warmup + args.duration + args.cooldown)
+    print(f"{rounds} rounds are there, {total} runs to go, about {math.ceil(seconds / 60)} min, "
+          f"results in {args.out}", flush=True)
+    if args.reaction and not extra:
         times = measure_reaction(scenarios["loaded"]["load"], args.reaction, args)
         extra["reaction_s"] = {"median": statistics.median(times), "max": max(times), "runs": times}
         print(f"reaction to a new load: median {statistics.median(times):.2f} s, "
               f"at most {max(times):.2f} s ({args.reaction} times)", flush=True)
-    for number in range(1, args.runs + 1):
+    for number in range(rounds + 1, args.runs + 1):
         for name, modes in args.modes.items():
             for mode in modes:
                 folder = args.out / name
@@ -496,6 +521,8 @@ def parse_args(config):
     parser.add_argument("--host", default=os.environ.get("HR_BENCH_HOST"),
                         help="for a virtual machine: what it runs on, e.g. 'MacBook Pro, UTM'")
     parser.add_argument("--out", type=Path, help="results folder (bench/results/<date-time>)")
+    parser.add_argument("--resume", action="store_true",
+                        help="go on with the interrupted benchmark in the folder --out")
     args = parser.parse_args()
     if args.plan is not None:
         if args.plan not in plans:
@@ -512,9 +539,23 @@ def parse_args(config):
                 parser.error(f"unknown mode '{mode}'")
     if min(args.runs, args.duration) < 1 or min(args.warmup, args.cooldown, args.reaction) < 0:
         parser.error("--runs and --duration must be at least 1, pauses at least 0")
+    if args.resume and (args.out is None or not (args.out / "summary.json").exists()):
+        parser.error("--resume needs --out with the results so far")
     if args.out is None:
         args.out = ROOT / "bench" / "results" / datetime.now().strftime("%Y%m%d-%H%M%S")
     return args
+
+
+def machine_record(args):
+    """What goes into env.json. A benchmark that goes on must still be on the same machine."""
+    machine = {**describe_machine(args.host), "command": " ".join(sys.argv)}
+    if not args.resume:
+        return machine
+    first = read_json(args.out / "env.json")
+    for key in ("kernel_build", "cpu_model", "cpus", "memory_mib", "clock_source"):
+        if machine[key] != first[key]:
+            raise BenchError(f"not the same machine as before: {key} is {machine[key]}")
+    return {**first, "resumed": first.get("resumed", []) + [machine]}
 
 
 def main():
@@ -522,11 +563,11 @@ def main():
     args = parse_args(config)
     try:
         check_ready(args)
-        args.out.mkdir(parents=True)
-        machine = describe_machine(args.host)
-        machine["command"] = " ".join(sys.argv)
+        machine = machine_record(args)
+        so_far = results_so_far(config["probe"], args)
+        args.out.mkdir(parents=True, exist_ok=args.resume)
         write_json(args.out / "env.json", machine)
-        run_all(config["scenarios"], config["probe"], args)
+        run_all(config["scenarios"], config["probe"], args, *so_far)
     except (BenchError, OSError, subprocess.SubprocessError) as error:
         print(f"run_bench: {error}", file=sys.stderr)
         return 1

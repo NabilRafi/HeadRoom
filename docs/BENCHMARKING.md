@@ -79,6 +79,10 @@ same time in total, but trial runs showed that now and then something on the Mac
 seconds. This spoils the p99 of the whole run, however long it is. With many short runs it spoils only a
 few of them, for all modes alike, and the median leaves them out.
 
+One round measures every scenario and mode once. If the benchmark is interrupted, `--resume` goes on after
+the last whole round; an unfinished round is measured again from its start. A round during which somebody
+used the Mac is also measured again. That is decided from `host.log`, never from the results.
+
 Probe and load must run in the same login session and the same CPU cgroup. `nice` only ranks
 processes of one cgroup; between two cgroups the CPU is divided by `cpu.weight` first. `run_bench.py`
 starts both itself, which takes care of that, and records the cgroup in `env.json`.
