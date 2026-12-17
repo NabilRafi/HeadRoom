@@ -135,7 +135,7 @@ If a target is missed, report the real number and explain why in the report.
 - **F5 Daemon** `headroomd`: multithreaded C (sampler, classifier+policy, IPC threads) with a
   bounded producer-consumer ring buffer guarded by a mutex and two condition variables (Ch6).
   Flags: `--dry-run`, `--period-ms N`, `--no-cgroup`, `--reserve-core`, `--fg PID`, `--dump`,
-  `--json`, `--verbose`, `--config PATH`, `--restore`. Clean shutdown restores everything.
+  `--json`, `--disabled`, `--verbose`, `--config PATH`, `--restore`. Clean shutdown restores everything.
   - Only one instance runs at a time (`flock` on a lock file next to the state file). In user mode the
     daemon also refuses to start while one runs as root: each would take the changes of the other for
     the own settings of the processes.

@@ -164,6 +164,15 @@ def test_commands(start, workers):
     assert status == 0 and "not a command: make coffee" in errors and "ran for" in errors
 
 
+def test_it_can_start_switched_off(start, workers):
+    """The GUI starts it like this: first look, then switch it on."""
+    daemon = start("--disabled")
+    lines = [daemon.lines.get(timeout=5) for _ in range(12)]
+    assert not any(line["enabled"] or line["changes"] for line in lines)
+    daemon.say("enable")
+    wait_for_policy(workers, os.SCHED_BATCH)
+
+
 def test_it_obeys(start, workers):
     daemon = start()
     wait_for_policy(workers, os.SCHED_BATCH)

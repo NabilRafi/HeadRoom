@@ -20,7 +20,7 @@
 #define HR_VERSION "0.5.0 (phase 5: threads and IPC)"
 
 typedef struct {
-    bool dump, json, dry_run, verbose, restore, no_cgroup, reserve_core;
+    bool dump, json, dry_run, verbose, restore, no_cgroup, reserve_core, disabled;
     int period_ms, fg_pid; /* 0: not given */
     const char *config;
 } options_t;
@@ -123,25 +123,21 @@ static void usage(FILE *out)
             "  --config PATH   configuration file (config/headroom.conf of this build)\n"
             "  --json          write one line of JSON per sample to stdout and read commands\n"
             "                  from stdin; with --dump: one line of JSON instead of a table\n"
+            "  --disabled      with --json: change nothing before the command \"enable\"\n"
             "  --version, --help\n");
 }
 
 /* Returns the exit status, or -1 to go on. */
 static int parse_options(int argc, char **argv, options_t *opt)
 {
-    static const struct option options[] = {{"dump", no_argument, NULL, 'd'},
-                                            {"json", no_argument, NULL, 'j'},
-                                            {"dry-run", no_argument, NULL, 'n'},
-                                            {"verbose", no_argument, NULL, 'v'},
-                                            {"fg", required_argument, NULL, 'f'},
-                                            {"period-ms", required_argument, NULL, 'p'},
-                                            {"config", required_argument, NULL, 'c'},
-                                            {"version", no_argument, NULL, 'V'},
-                                            {"help", no_argument, NULL, 'h'},
-                                            {"restore", no_argument, NULL, 'r'},
-                                            {"no-cgroup", no_argument, NULL, 'g'},
-                                            {"reserve-core", no_argument, NULL, 'k'},
-                                            {NULL, 0, NULL, 0}};
+    static const struct option options[] = {
+        {"dump", no_argument, NULL, 'd'},         {"json", no_argument, NULL, 'j'},
+        {"dry-run", no_argument, NULL, 'n'},      {"verbose", no_argument, NULL, 'v'},
+        {"fg", required_argument, NULL, 'f'},     {"period-ms", required_argument, NULL, 'p'},
+        {"config", required_argument, NULL, 'c'}, {"version", no_argument, NULL, 'V'},
+        {"help", no_argument, NULL, 'h'},         {"restore", no_argument, NULL, 'r'},
+        {"no-cgroup", no_argument, NULL, 'g'},    {"reserve-core", no_argument, NULL, 'k'},
+        {"disabled", no_argument, NULL, 'o'},     {NULL, 0, NULL, 0}};
     bool ok = true;
     int c;
     while (ok && (c = getopt_long(argc, argv, "", options, NULL)) != -1) {
@@ -176,6 +172,9 @@ static int parse_options(int argc, char **argv, options_t *opt)
         case 'k':
             opt->reserve_core = true;
             break;
+        case 'o':
+            opt->disabled = true;
+            break;
         case 'V':
             printf("headroomd %s\n", HR_VERSION);
             return 0;
@@ -205,6 +204,7 @@ int main(int argc, char **argv)
                                   .verbose = opt.verbose,
                                   .no_cgroup = opt.no_cgroup,
                                   .json = opt.json,
+                                  .disabled = opt.disabled,
                                   .fg_pid = opt.fg_pid};
     if (opt.dump)
         status = dump(&opt, &cfg);

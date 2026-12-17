@@ -20,8 +20,9 @@
 
 typedef struct {
     bool dry_run, verbose, no_cgroup;
-    bool json;  /* a line per sample on stdout, commands on stdin (ipc.h) */
-    int fg_pid; /* the foreground process, 0: not known */
+    bool json;     /* a line per sample on stdout, commands on stdin (ipc.h) */
+    bool disabled; /* change nothing before the command "enable" */
+    int fg_pid;    /* the foreground process, 0: not known */
 } engine_options_t;
 
 /*

@@ -293,6 +293,8 @@ several seconds of output.
 
 **Commands**, one per line: `enable`, `disable`, `dryrun on|off`, `fg <pid>` (0: none), `period <ms>` (10 to
 10000), `quit`. The end of stdin counts as `quit`, so the daemon cleans up even after a crash of the GUI.
+With `--disabled` it starts switched off, as if `disable` had been sent before the first sample: so the
+user of the GUI first sees the system as it is.
 Without `--json` nothing is read from stdin: a background job that reads from its terminal is
 stopped by the kernel, and `/dev/null` would end the daemon at once.
 

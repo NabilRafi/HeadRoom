@@ -313,7 +313,8 @@ static void say_hello(const engine_t *e)
                            ? "full mode"
                            : "user mode: can only lower the priority of your own processes, and "
                              "cannot raise it again";
-    log_info("%s%s; Ctrl+C ends it", mode, e->opt.dry_run ? "; dry run: nothing is changed" : "");
+    log_info("%s%s%s", mode, e->opt.dry_run ? "; dry run: nothing is changed" : "",
+             e->opt.json ? "" : "; Ctrl+C ends it");
 }
 
 static void report_cost(const engine_t *e)
@@ -365,7 +366,7 @@ int engine_run(const config_t *cfg, const engine_options_t *opt)
     engine_t e = {.cfg = cfg, .opt = *opt, .overhead_pct = -1};
     sigset_t waiting;
     e.start = e.cost_t = now_s(CLOCK_MONOTONIC);
-    atomic_init(&e.controls.enabled, true);
+    atomic_init(&e.controls.enabled, !opt->disabled);
     atomic_init(&e.controls.dry_run, opt->dry_run);
     atomic_init(&e.controls.fg_pid, opt->fg_pid);
     atomic_init(&e.controls.period_ms, cfg->period_ms);
