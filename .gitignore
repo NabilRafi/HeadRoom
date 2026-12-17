@@ -22,4 +22,7 @@ __pycache__/
 # Claude Code per-user settings
 .claude/settings.local.json
 
-# Note: bench/results/ is NOT ignored. Raw CSVs are kept and committed (docs/BENCHMARKING.md).
+# Runs of the live demo in the GUI
+/bench/results/live-*/
+
+# Note: the rest of bench/results/ is NOT ignored. Raw CSVs are kept and committed (docs/BENCHMARKING.md).
