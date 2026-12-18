@@ -17,7 +17,7 @@
 #include "sampler.h"
 #include "util.h"
 
-#define HR_VERSION "0.5.0 (phase 5: threads and IPC)"
+#define HR_VERSION "1.0.0"
 
 typedef struct {
     bool dump, json, dry_run, verbose, restore, no_cgroup, reserve_core, disabled;
