@@ -69,16 +69,23 @@ headroom/
     test_tools.py                 # pytest: latprobe, stressgen, run_bench.py and plot.py
     test_classify.py              # pytest: headroomd --dry-run with real processes
     test_daemon.py                # pytest: headroomd --json as the GUI uses it, and how that can fail
+    test_gui.py                   # pytest: the GUI without a screen (Qt offscreen), with the real daemon
     perf_sampler.c                # measures the cost of sampling (not part of make test)
   bench/
     run_bench.py  plot.py  scenarios.yaml  nice-only.conf
     results/<run id>/...          # raw CSV, env.json, summary.json, tables.md, figures/
   gui/headroom_gui/
-    __main__.py  app.py  daemon_client.py  models.py
+    __main__.py                   # options, starts the window
+    app.py                        # main window; Foreground: the active window or a marked app
+    daemon_client.py              # starts headroomd --json --disabled, reads its lines, sends commands
+    live.py                       # latprobe --live, stressgen, and the live demo (20 s off, 20 s on)
+    models.py                     # the process table as a Qt model, with sorting and filter
+    style.py                      # colours (the same as in bench/plot.py) and style sheet
     views/process_table.py  views/latency_plot.py  views/bench_view.py  views/system_panel.py
     fg_detect.py                  # X11 active window -> pid
   scx/                            # stretch: sched_ext BPF scheduler
-  docs/  (SPEC, ARCHITECTURE, PLAN, BENCHMARKING, PROGRESS, REPORT_OUTLINE, DEMO_SCRIPT)
+  docs/  (SPEC, ARCHITECTURE, PLAN, BENCHMARKING, PROGRESS, REPORT_OUTLINE, REPORT_DATA, OS_CONCEPTS,
+         DEMO_SCRIPT, img/)
 ```
 
 ## 3. Core data structures

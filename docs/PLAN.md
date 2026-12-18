@@ -112,30 +112,33 @@ thread ran on last, which changes all the time.*
 (`make tsan`) clean.
 
 ## Phase 6: A/B benchmark and tuning
-- [ ] `run_bench.py` modes: `default`, `optimized` (and later `scx`). Each run: start load, start
+- [x] `run_bench.py` modes: `default`, `optimized` (and later `scx`). Each run: start load, start
       latprobe, (start daemon), wait warm-up 5 s, measure N s, stop all, cool-down 5 s.
-- [ ] Alternate modes run by run (A B A B ...) to cancel drift; 5 runs each minimum.
-- [ ] `plot.py`: latency CDF (both modes), p50/p95/p99 bar chart with error bars, throughput bar,
+      (Also `floor`, `switching`, and the ablation modes; cool-down 2 s in the final plan.)
+- [x] Alternate modes run by run (A B A B ...) to cancel drift; 5 runs each minimum. (15 in the final plan.)
+- [x] `plot.py`: latency CDF (both modes), p50/p95/p99 bar chart with error bars, throughput bar,
       timeline of latency with daemon ON/OFF shading.
-- [ ] Ablation: nice only / + SCHED_BATCH / + cgroup weight (= default `optimized` mode) /
+- [x] Ablation: nice only / + SCHED_BATCH / + cgroup weight (= default `optimized` mode) /
       + reserved core (`--reserve-core`), to show which part helps and what the reserved core costs
       in throughput.
-- [ ] Tune thresholds only on scenario "loaded"; then validate on a second scenario
-      ("compile": building a real project with `make -j$(nproc)`) without retuning.
+- [x] Tune thresholds only on scenario "loaded"; then validate on a second scenario
+      ("compile": building a real project with `make -j$(nproc)`) without retuning. (No tuning was
+      needed; `compile`, `mixed` and `loaded-spare` were measured with the same settings.)
 **Accept:** `bench/results/final/` has summary + figures; targets from SPEC section 2 met or the
-gap explained in PROGRESS.md.
+gap explained in PROGRESS.md. **Done** (p99 target missed, explained in PROGRESS.md, 2026-12-18).
 
 ## Phase 7: GUI
-- [ ] `daemon_client.py`: spawn daemon with `pkexec`/`sudo -n` via `QProcess`, parse JSON lines,
-      send commands; reconnect handling; attach to socket mode.
-- [ ] Views from SPEC F9: process table (sortable, class colours, filter), live latency graph
+- [x] `daemon_client.py`: spawn daemon with `pkexec`/`sudo -n` via `QProcess`, parse JSON lines,
+      send commands; reconnect handling; attach to socket mode. (No socket: decided in Phase 5. If the
+      daemon ends, the GUI offers to start it again.)
+- [x] Views from SPEC F9: process table (sortable, class colours, filter), live latency graph
       (rolling p99 of a latprobe the GUI can start), system panel, benchmark tab (loads a results dir).
-- [ ] Big ON/OFF switch and a "Run live demo" button: starts stressgen + latprobe, runs 20 s OFF then
+- [x] Big ON/OFF switch and a "Run live demo" button: starts stressgen + latprobe, runs 20 s OFF then
       20 s ON, so the graph visibly drops; the run's CSVs go to `bench/results/live-<timestamp>/`.
       This is the demo money shot.
-- [ ] GUI stays smooth (update at most 5 Hz, model/view, no blocking calls on the UI thread).
+- [x] GUI stays smooth (update at most 5 Hz, model/view, no blocking calls on the UI thread).
 **Accept:** live demo button shows the drop clearly on the test machine; screenshots saved to
-`docs/img/`.
+`docs/img/`. **Done** (2026-12-18).
 
 ## Phase 8: Polish and deliverables
 - [ ] README.md from `README_TEMPLATE.md` with real numbers and figures.
