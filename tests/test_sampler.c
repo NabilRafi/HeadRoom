@@ -666,22 +666,30 @@ static void test_real_multithreaded_process(void)
     struct timespec deadline;
     clock_gettime(CLOCK_MONOTONIC, &deadline);
     CHECK(sampler_sample(s, &snap) == 0);
-    proc_sample_t first = *find(&snap, child);
+    proc_sample_t before = *find(&snap, child);
     CHECK(threads_reported(&snap, child) == 0);
-    sampler_wait(&deadline, 300);
-    CHECK(sampler_sample(s, &snap) == 0);
-    proc_sample_t second = *find(&snap, child);
+    CHECK(before.pid == child && before.num_threads == 5);
+    /*
+     * All threads are in the sum: it agrees with the kernel's own total for the process. Both grow
+     * while they are being read, hence the 10%. A host that stops the virtual machine between the
+     * reads makes them differ more, so up to three tries; a thread that is left out (a fifth of the
+     * sum) would spoil every one of them.
+     */
+    bool agrees = false;
+    for (int try = 0; try < 3 && !agrees; try++) {
+        sampler_wait(&deadline, 300);
+        CHECK(sampler_sample(s, &snap) == 0);
+        proc_sample_t after = *find(&snap, child);
+        /* No exact times here: the spinning threads also delay the sampler itself. */
+        CHECK(after.detailed && after.t > before.t);
+        double run = (double)(after.run_ns - before.run_ns);
+        double cpu = (double)(after.cpu_ns - before.cpu_ns);
+        agrees = run > 0 && run > 0.9 * cpu && run < 1.1 * cpu;
+        before = after;
+    }
+    CHECK(agrees);
     kill(child, SIGKILL);
     waitpid(child, NULL, 0);
-
-    CHECK(first.pid == child && first.num_threads == 5);
-    /* No exact times here: the spinning threads also delay the sampler itself. */
-    CHECK(second.detailed && second.t > first.t);
-    /* All threads are in the sum: it agrees with the kernel's own total for the process. (Both
-     * grow while they are being read, hence the 10%.) */
-    double run = (double)(second.run_ns - first.run_ns);
-    double cpu = (double)(second.cpu_ns - first.cpu_ns);
-    CHECK(run > 0 && run > 0.9 * cpu && run < 1.1 * cpu);
     sampler_free(s);
     snapshot_free(&snap);
 }
