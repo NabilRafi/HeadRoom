@@ -68,6 +68,21 @@ static bool catch_signals(void)
     return false;
 }
 
+/*
+ * The parent stops as after Ctrl+C when its own parent dies, even by SIGKILL: a GUI or a benchmark
+ * that has crashed leaves no load behind. (Its workers follow it in the same way, see exec_worker().)
+ * The kernel sends the signal when the thread that started us ends: GUI, web bridge and benchmark start
+ * us from their main thread.
+ */
+static void stop_with_parent(void)
+{
+    pid_t parent = getppid();
+    if (prctl(PR_SET_PDEATHSIG, SIGTERM) != 0)
+        log_error(errno, 0, "cannot follow the parent");
+    else if (getppid() != parent) /* it has died in between */
+        stop = 1;
+}
+
 /* ---- worker ---- */
 
 /* xorshift64 random numbers (G. Marsaglia, "Xorshift RNGs", 2003). */
@@ -352,5 +367,8 @@ int main(int argc, char **argv)
         return status;
     if (!catch_signals())
         return 1;
-    return opt.worker != NULL ? run_worker(&opt) : run_parent(&opt);
+    if (opt.worker != NULL)
+        return run_worker(&opt);
+    stop_with_parent();
+    return run_parent(&opt);
 }

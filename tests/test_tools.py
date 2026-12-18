@@ -195,6 +195,23 @@ def test_stressgen_workers_never_outlive_the_parent():
     assert wait_until(lambda: not any(exists(pid) for pid in workers))
 
 
+def test_stressgen_never_outlives_its_own_parent():
+    """A GUI that crashes, here a Python program killed with SIGKILL, leaves no load behind."""
+    starter = subprocess.Popen(
+        [sys.executable, "-c", "import subprocess, sys, time\n"
+         f"load = subprocess.Popen(['{STRESSGEN}', '--workers', '2', '--duration', '0'],"
+         " stdout=subprocess.DEVNULL)\n"
+         "print(load.pid, flush=True)\n"
+         "time.sleep(60)\n"], stdout=subprocess.PIPE, text=True)
+    load = int(starter.stdout.readline())
+    assert wait_until(lambda: len(children(load)) == 2)
+    workers = children(load)
+    time.sleep(0.2)
+    starter.kill()
+    starter.wait()
+    assert wait_until(lambda: not any(exists(pid) for pid in [load, *workers]))
+
+
 def test_stressgen_gives_no_result_if_a_worker_dies():
     parent = subprocess.Popen([STRESSGEN, "--workers", "3", "--duration", "2"],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
