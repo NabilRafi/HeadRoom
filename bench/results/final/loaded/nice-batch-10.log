@@ -1,0 +1,117 @@
+headroomd: full mode; Ctrl+C ends it
+headroomd: 0.2 s: boost pid 9877 (latprobe): nice 0-5
+headroomd: 0.2 s: pid 749 (accounts-daemon) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.14 ms, 100% of switches voluntary
+headroomd: 0.2 s: pid 9877 (latprobe) UNKNOWN -> INTERACTIVE: got 12% of a CPU, wanted 24%, burst 1.11 ms, 83% of switches voluntary
+headroomd: 0.2 s: pid 9878 (stressgen) UNKNOWN -> BATCH: got 33% of a CPU, wanted 72%, burst 30.41 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 9880 (stressgen) UNKNOWN -> BATCH: got 39% of a CPU, wanted 99%, burst 36.43 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 9881 (stressgen) UNKNOWN -> BATCH: got 42% of a CPU, wanted 88%, burst 39.22 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 9882 (stressgen) UNKNOWN -> BATCH: got 33% of a CPU, wanted 93%, burst 30.54 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 9883 (stressgen) UNKNOWN -> BATCH: got 28% of a CPU, wanted 99%, burst 26.00 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 9884 (stressgen) UNKNOWN -> BATCH: got 99% of a CPU, wanted 99%, burst 91.87 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 9885 (stressgen) UNKNOWN -> BATCH: got 31% of a CPU, wanted 111%, burst 29.02 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 9886 (stressgen) UNKNOWN -> BATCH: got 76% of a CPU, wanted 112%, burst 70.08 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 9887 (headroomd) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 24%, burst 1.72 ms, 100% of switches voluntary
+headroomd: 0.2 s: demote pid 9878 (stressgen): nice 0+10, SCHED_BATCH
+headroomd: 0.2 s: demote pid 9880 (stressgen): nice 0+10, SCHED_BATCH
+headroomd: 0.2 s: demote pid 9881 (stressgen): nice 0+10, SCHED_BATCH
+headroomd: 0.2 s: demote pid 9882 (stressgen): nice 0+10, SCHED_BATCH
+headroomd: 0.2 s: demote pid 9883 (stressgen): nice 0+10, SCHED_BATCH
+headroomd: 0.2 s: demote pid 9884 (stressgen): nice 0+10, SCHED_BATCH
+headroomd: 0.2 s: demote pid 9885 (stressgen): nice 0+10, SCHED_BATCH
+headroomd: 0.2 s: demote pid 9886 (stressgen): nice 0+10, SCHED_BATCH
+headroomd: 3.0 s: pid 785 (udisksd) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.08 ms, 100% of switches voluntary
+headroomd: 3.8 s: pid 781 (snapd) UNKNOWN -> INTERACTIVE: got 1% of a CPU, wanted 3%, burst 1.49 ms, 69% of switches voluntary
+headroomd: 5.0 s: pid 1 (systemd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 305 (systemd-journal) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 360 (systemd-udevd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 693 (systemd-resolve) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 694 (systemd-timesyn) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 753 (avahi-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 755 (cron) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 756 (dbus-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 767 (polkitd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 784 (systemd-logind) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 814 (avahi-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 820 (NetworkManager) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 823 (wpa_supplicant) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 834 (rsyslogd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 876 (ModemManager) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1027 (cupsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1032 (unattended-upgr) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1039 (lightdm) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1054 (Xorg) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1058 (agetty) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1100 (cups-browsed) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1102 (kerneloops) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1105 (kerneloops) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1111 (lightdm) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1119 (sshd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1123 (systemd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1125 ((sd-pam)) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1138 (pipewire) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1140 (pipewire) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1147 (wireplumber) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1148 (pipewire-pulse) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1149 (xfce4-session) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1181 (dbus-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1217 (rtkit-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1291 (xdg-document-po) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1297 (xdg-permission-) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1308 (fusermount3) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1608 (at-spi-bus-laun) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1617 (dbus-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1635 (at-spi2-registr) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1646 (gnome-keyring-d) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1651 (xfwm4) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1656 (gvfsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1662 (gvfsd-fuse) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1705 (xfsettingsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1717 (upowerd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1727 (xfce4-panel) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1732 (Thunar) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1738 (xfdesktop) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1741 (panel-1-whisker) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1742 (panel-5-systray) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1743 (panel-6-notific) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1744 (panel-7-indicat) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1745 (panel-8-power-m) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1746 (panel-9-pulseau) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1775 (xfce4-notifyd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1789 (polkit-gnome-au) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1790 (xcape) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1797 (nm-applet) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1818 (blueman-applet) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1819 (ayatana-indicat) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1820 (spice-vdagent) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1822 (applet.py) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1825 (xfce4-power-man) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1830 (spice-vdagentd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1831 (xfce4-screensav) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1842 (update-notifier) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1846 (xiccd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1855 (gvfs-udisks2-vo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1876 (colord) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1885 (gvfs-mtp-volume) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1920 (gvfs-afc-volume) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1933 (gvfs-goa-volume) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1942 (gvfs-gphoto2-vo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1987 (gvfsd-trash) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2023 (obexd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2045 (user-session-he) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2117 (snapd-desktop-i) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2271 (sshd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2315 (sshd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2316 (bash) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2319 (python) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 9876 (stressgen) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 9879 (sudo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.4 s: pid 749 (accounts-daemon) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.14 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 781 (snapd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 1.49 ms, 69% of switches voluntary
+headroomd: 5.4 s: pid 785 (udisksd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.08 ms, 100% of switches voluntary
+headroomd: 5.8 s: pid 9887 (headroomd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.36 ms, 60% of switches voluntary
+headroomd: 9.8 s: pid 9887 (headroomd) IDLE -> INTERACTIVE: got 1% of a CPU, wanted 2%, burst 0.52 ms, 71% of switches voluntary
+headroomd: 13.4 s: pid 2319 (python) IDLE -> INTERACTIVE: got 0% of a CPU, wanted 2%, burst 0.21 ms, 100% of switches voluntary
+headroomd: 14.2 s: pid 9887 (headroomd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 4%, burst 0.40 ms, 78% of switches voluntary
+headroomd: 22.6 s: pid 2319 (python) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.09 ms, 100% of switches voluntary
+headroomd: ran for 25.1 s, used 0.67% of one CPU, made 9 system calls to change priorities
+headroomd: gave 8 processes their own settings back

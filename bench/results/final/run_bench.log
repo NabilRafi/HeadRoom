@@ -1,0 +1,319 @@
+285 runs, about 130 min, results in bench/results/final
+reaction to a new load: median 0.16 s, at most 0.41 s (20 times)
+loaded        default        1  lateness p50   4.20  p95  17.48  p99  29.41 ms   run queue p95   8.56  p99  12.04 ms   late frames  42.4%    3456.1 units/s
+loaded        optimized      1  lateness p50   3.26  p95  10.28  p99  18.07 ms   run queue p95   0.24  p99   5.51 ms   late frames  33.9%    3357.2 units/s   daemon 0.56% of a CPU
+loaded        floor          1  lateness p50   3.38  p95  10.10  p99  16.52 ms   run queue p95   0.01  p99   0.14 ms   late frames  32.3%    3419.2 units/s
+loaded        nice-only      1  lateness p50   3.18  p95  10.50  p99  18.14 ms   run queue p95   0.25  p99   6.87 ms   late frames  34.3%    3392.1 units/s   daemon 0.62% of a CPU
+loaded        nice-batch     1  lateness p50   3.35  p95  11.48  p99  25.77 ms   run queue p95   0.26  p99   7.21 ms   late frames  33.9%    3323.9 units/s   daemon 0.58% of a CPU
+loaded        reserve-core   1  lateness p50   1.53  p95   8.36  p99  18.16 ms   run queue p95   0.08  p99   0.55 ms   late frames  10.3%    2491.2 units/s   daemon 0.49% of a CPU
+loaded        switching      1  (for the timeline)
+loaded-spare  default        1  lateness p50   1.53  p95   6.98  p99  13.94 ms   run queue p95   3.83  p99   7.85 ms   late frames  11.2%    2581.1 units/s
+loaded-spare  optimized      1  lateness p50   1.04  p95   4.27  p99   8.19 ms   run queue p95   0.18  p99   0.29 ms   late frames   4.0%    2561.9 units/s   daemon 0.41% of a CPU
+loaded-spare  floor          1  lateness p50   0.99  p95   3.98  p99   8.17 ms   run queue p95   0.01  p99   0.10 ms   late frames   3.9%    2559.7 units/s
+compile       default        1  lateness p50   2.82  p95  12.00  p99  20.49 ms   run queue p95   2.44  p99  10.33 ms   late frames  31.8%       3.7 files/s
+compile       optimized      1  lateness p50   2.56  p95  10.33  p99  16.90 ms   run queue p95   0.38  p99   7.17 ms   late frames  29.5%       3.7 files/s   daemon 1.40% of a CPU
+compile       floor          1  lateness p50   2.64  p95  10.37  p99  17.26 ms   run queue p95   0.07  p99   0.40 ms   late frames  30.1%       3.7 files/s
+mixed         default        1  lateness p50   4.68  p95  21.88  p99  40.40 ms   run queue p95   8.38  p99  14.44 ms   late frames  47.3%    2631.0 units/s
+mixed         optimized      1  lateness p50   3.76  p95  10.76  p99  18.06 ms   run queue p95   0.69  p99   8.26 ms   late frames  39.5%    2619.8 units/s   daemon 0.90% of a CPU
+mixed         floor          1  lateness p50   3.52  p95  10.93  p99  17.07 ms   run queue p95   0.05  p99   0.43 ms   late frames  36.5%    2610.7 units/s
+idle          default        1  lateness p50   1.69  p95   2.81  p99   3.02 ms   run queue p95   0.00  p99   0.17 ms   late frames   0.0%
+idle          optimized      1  lateness p50   1.73  p95   6.70  p99  49.71 ms   run queue p95   0.02  p99   0.24 ms   late frames   5.7%   daemon 0.95% of a CPU
+idle          floor          1  lateness p50   1.74  p95   2.66  p99   2.92 ms   run queue p95   0.00  p99   0.12 ms   late frames   0.0%
+loaded        default        2  lateness p50   4.12  p95  17.03  p99  25.56 ms   run queue p95   8.11  p99  12.26 ms   late frames  42.7%    3371.3 units/s
+loaded        optimized      2  lateness p50   2.98  p95  11.54  p99  34.45 ms   run queue p95   0.26  p99   4.28 ms   late frames  32.1%    3210.2 units/s   daemon 0.80% of a CPU
+loaded        floor          2  lateness p50   3.57  p95  19.09  p99  95.29 ms   run queue p95   0.02  p99   0.19 ms   late frames  36.4%    2975.3 units/s
+loaded        nice-only      2  lateness p50   3.55  p95  10.82  p99  17.77 ms   run queue p95   0.23  p99   6.91 ms   late frames  34.9%    3398.0 units/s   daemon 0.72% of a CPU
+loaded        nice-batch     2  lateness p50   3.53  p95  10.09  p99  17.06 ms   run queue p95   0.23  p99   5.08 ms   late frames  34.5%    3447.7 units/s   daemon 0.51% of a CPU
+loaded        reserve-core   2  lateness p50   1.57  p95   8.30  p99  15.61 ms   run queue p95   0.09  p99   0.56 ms   late frames  11.9%    2281.5 units/s   daemon 0.64% of a CPU
+loaded        switching      2  (for the timeline)
+loaded-spare  default        2  lateness p50   1.44  p95   7.29  p99  15.12 ms   run queue p95   3.84  p99   7.76 ms   late frames  11.4%    2568.3 units/s
+loaded-spare  optimized      2  lateness p50   1.04  p95   4.83  p99   9.15 ms   run queue p95   0.18  p99   0.30 ms   late frames   4.8%    2565.5 units/s   daemon 0.40% of a CPU
+loaded-spare  floor          2  lateness p50   1.11  p95   7.22  p99  28.71 ms   run queue p95   0.01  p99   0.12 ms   late frames   7.8%    2488.7 units/s
+compile       default        2  lateness p50   2.81  p95  12.05  p99  18.86 ms   run queue p95   2.09  p99  10.27 ms   late frames  31.7%       3.9 files/s
+compile       optimized      2  lateness p50   2.40  p95   9.91  p99  16.62 ms   run queue p95   0.35  p99   6.19 ms   late frames  28.0%       3.8 files/s   daemon 1.10% of a CPU
+compile       floor          2  lateness p50   2.41  p95   9.84  p99  15.52 ms   run queue p95   0.09  p99   0.36 ms   late frames  27.7%       3.8 files/s
+mixed         default        2  lateness p50   4.33  p95  17.17  p99  30.42 ms   run queue p95   5.96  p99  12.03 ms   late frames  44.0%    2591.2 units/s
+mixed         optimized      2  lateness p50   3.77  p95  11.39  p99  19.72 ms   run queue p95   0.68  p99   9.74 ms   late frames  39.5%    2589.1 units/s   daemon 1.04% of a CPU
+mixed         floor          2  lateness p50   3.81  p95  10.28  p99  17.86 ms   run queue p95   0.05  p99   0.33 ms   late frames  38.3%    2687.4 units/s
+idle          default        2  lateness p50   1.78  p95   5.18  p99  34.24 ms   run queue p95   0.00  p99   0.20 ms   late frames   5.1%
+idle          optimized      2  lateness p50   1.73  p95   2.71  p99   3.01 ms   run queue p95   0.00  p99   0.20 ms   late frames   0.1%   daemon 0.42% of a CPU
+idle          floor          2  lateness p50   1.69  p95   2.65  p99   2.93 ms   run queue p95   0.00  p99   0.10 ms   late frames   0.0%
+loaded        default        3  lateness p50   4.20  p95  17.32  p99  26.36 ms   run queue p95   8.36  p99  11.56 ms   late frames  43.0%    3380.7 units/s
+loaded        optimized      3  lateness p50   3.67  p95  13.09  p99  29.99 ms   run queue p95   0.24  p99   5.88 ms   late frames  36.9%    3229.1 units/s   daemon 0.81% of a CPU
+loaded        floor          3  lateness p50   2.61  p95   9.16  p99  15.93 ms   run queue p95   0.01  p99   0.18 ms   late frames  26.1%    2972.9 units/s
+loaded        nice-only      3  lateness p50   2.40  p95  11.08  p99  45.01 ms   run queue p95   1.67  p99   5.03 ms   late frames  23.1%    2580.9 units/s   daemon 0.85% of a CPU
+loaded        nice-batch     3  lateness p50   2.76  p95  16.63  p99  42.58 ms   run queue p95   0.66  p99   5.48 ms   late frames  30.6%    2295.8 units/s   daemon 0.91% of a CPU
+loaded        reserve-core   3  lateness p50   2.16  p95   7.90  p99  10.26 ms   run queue p95   0.11  p99   0.64 ms   late frames  17.8%    2049.8 units/s   daemon 0.67% of a CPU
+loaded        switching      3  (for the timeline)
+loaded-spare  default        3  lateness p50   6.49  p95 126.98  p99 231.44 ms   run queue p95   9.42  p99  30.40 ms   late frames  55.9%    1474.1 units/s
+loaded-spare  optimized      3  lateness p50   2.38  p95  73.60  p99 137.67 ms   run queue p95   0.40  p99   2.36 ms   late frames  33.6%    1356.5 units/s   daemon 1.68% of a CPU
+loaded-spare  floor          3  lateness p50   1.26  p95   4.36  p99   7.28 ms   run queue p95   0.02  p99   0.16 ms   late frames   3.2%    2205.1 units/s
+compile       default        3  lateness p50   2.68  p95  60.52  p99 424.60 ms   run queue p95   4.87  p99  10.74 ms   late frames  30.6%       2.5 files/s
+compile       optimized      3  lateness p50   1.88  p95   9.40  p99  20.22 ms   run queue p95   0.85  p99   4.33 ms   late frames  18.4%       2.5 files/s   daemon 1.97% of a CPU
+compile       floor          3  lateness p50   2.03  p95  12.01  p99  31.71 ms   run queue p95   0.07  p99   0.83 ms   late frames  21.6%       2.4 files/s
+mixed         default        3  lateness p50   3.96  p95  17.96  p99  32.46 ms   run queue p95   6.65  p99  13.13 ms   late frames  41.7%    2462.3 units/s
+mixed         optimized      3  lateness p50   2.73  p95  10.26  p99  18.61 ms   run queue p95   0.96  p99   5.37 ms   late frames  29.9%    2415.9 units/s   daemon 0.84% of a CPU
+mixed         floor          3  lateness p50   1.83  p95   8.22  p99  11.85 ms   run queue p95   0.07  p99   0.98 ms   late frames  16.1%    1996.7 units/s
+idle          default        3  lateness p50   1.62  p95   2.65  p99   3.01 ms   run queue p95   0.00  p99   0.16 ms   late frames   0.0%
+idle          optimized      3  lateness p50   1.70  p95   2.59  p99   2.95 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%   daemon 0.54% of a CPU
+idle          floor          3  lateness p50   1.68  p95   2.73  p99   2.96 ms   run queue p95   0.00  p99   0.10 ms   late frames   0.0%
+loaded        default        4  lateness p50   4.28  p95  18.00  p99  28.68 ms   run queue p95   9.19  p99  12.00 ms   late frames  44.0%    3391.6 units/s
+loaded        optimized      4  lateness p50   3.42  p95  10.20  p99  16.66 ms   run queue p95   0.21  p99   6.61 ms   late frames  33.9%    3413.5 units/s   daemon 0.49% of a CPU
+loaded        floor          4  lateness p50   3.28  p95   9.36  p99  16.55 ms   run queue p95   0.04  p99   0.17 ms   late frames  31.1%    3469.0 units/s
+loaded        nice-only      4  lateness p50   3.39  p95  11.20  p99  18.31 ms   run queue p95   0.26  p99   8.41 ms   late frames  35.1%    3409.2 units/s   daemon 0.56% of a CPU
+loaded        nice-batch     4  lateness p50   3.36  p95  14.03  p99  41.46 ms   run queue p95   0.25  p99   8.07 ms   late frames  34.8%    3276.2 units/s   daemon 1.05% of a CPU
+loaded        reserve-core   4  lateness p50   1.51  p95   7.50  p99  13.13 ms   run queue p95   0.09  p99   0.56 ms   late frames   9.2%    2552.3 units/s   daemon 0.49% of a CPU
+loaded        switching      4  (for the timeline)
+loaded-spare  default        4  lateness p50   1.74  p95  15.55  p99  77.37 ms   run queue p95   3.94  p99  10.42 ms   late frames  17.8%    2441.5 units/s
+loaded-spare  optimized      4  lateness p50   1.03  p95   3.95  p99   7.96 ms   run queue p95   0.19  p99   0.43 ms   late frames   3.9%    2561.0 units/s   daemon 0.47% of a CPU
+loaded-spare  floor          4  lateness p50   1.10  p95   6.10  p99  10.33 ms   run queue p95   0.01  p99   0.18 ms   late frames   7.3%    2450.6 units/s
+compile       default        4  lateness p50   2.84  p95  14.81  p99  38.80 ms   run queue p95   2.34  p99  10.35 ms   late frames  33.0%       3.7 files/s
+compile       optimized      4  lateness p50   2.28  p95   9.99  p99  16.23 ms   run queue p95   0.32  p99   3.97 ms   late frames  27.8%       3.7 files/s   daemon 1.25% of a CPU
+compile       floor          4  lateness p50   2.58  p95  10.28  p99  17.49 ms   run queue p95   0.09  p99   0.29 ms   late frames  28.8%       3.8 files/s
+mixed         default        4  lateness p50   4.20  p95  16.56  p99  27.62 ms   run queue p95   6.03  p99  12.07 ms   late frames  43.2%    2602.4 units/s
+mixed         optimized      4  lateness p50   3.77  p95  12.39  p99  25.52 ms   run queue p95   0.73  p99   9.16 ms   late frames  38.8%    2542.9 units/s   daemon 0.86% of a CPU
+mixed         floor          4  lateness p50   3.67  p95  12.56  p99  22.91 ms   run queue p95   0.06  p99   0.42 ms   late frames  39.8%    2510.4 units/s
+idle          default        4  lateness p50   1.77  p95   2.77  p99   3.02 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.1%
+idle          optimized      4  lateness p50   1.76  p95   2.76  p99   3.02 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.1%   daemon 0.41% of a CPU
+idle          floor          4  lateness p50   1.67  p95   2.75  p99   2.96 ms   run queue p95   0.00  p99   0.09 ms   late frames   0.0%
+loaded        default        5  lateness p50   4.16  p95  16.80  p99  24.90 ms   run queue p95   8.74  p99  12.11 ms   late frames  43.1%    3387.0 units/s
+loaded        optimized      5  lateness p50   3.41  p95   9.78  p99  16.31 ms   run queue p95   0.24  p99   3.58 ms   late frames  33.0%    3343.5 units/s   daemon 0.56% of a CPU
+loaded        floor          5  lateness p50   3.21  p95   9.66  p99  15.46 ms   run queue p95   0.03  p99   0.16 ms   late frames  32.5%    3389.0 units/s
+loaded        nice-only      5  lateness p50   3.17  p95  10.42  p99  17.90 ms   run queue p95   0.24  p99   5.93 ms   late frames  33.6%    3403.7 units/s   daemon 0.60% of a CPU
+loaded        nice-batch     5  lateness p50   3.34  p95  10.32  p99  17.38 ms   run queue p95   0.24  p99   5.56 ms   late frames  34.6%    3412.3 units/s   daemon 0.59% of a CPU
+loaded        reserve-core   5  lateness p50   1.50  p95   7.95  p99  13.41 ms   run queue p95   0.09  p99   0.49 ms   late frames  10.7%    2537.5 units/s   daemon 0.53% of a CPU
+loaded        switching      5  (for the timeline)
+loaded-spare  default        5  lateness p50   1.93  p95  25.46  p99  94.34 ms   run queue p95   4.85  p99  12.89 ms   late frames  22.7%    2306.3 units/s
+loaded-spare  optimized      5  lateness p50   1.00  p95   3.79  p99   7.84 ms   run queue p95   0.17  p99   0.29 ms   late frames   3.5%    2576.7 units/s   daemon 0.42% of a CPU
+loaded-spare  floor          5  lateness p50   1.01  p95   5.07  p99   9.02 ms   run queue p95   0.01  p99   0.09 ms   late frames   5.2%    2529.4 units/s
+compile       default        5  lateness p50   2.70  p95  11.81  p99  19.34 ms   run queue p95   2.20  p99  10.26 ms   late frames  30.3%       3.9 files/s
+compile       optimized      5  lateness p50   2.62  p95  10.58  p99  16.97 ms   run queue p95   0.48  p99   6.14 ms   late frames  29.9%       3.6 files/s   daemon 1.20% of a CPU
+compile       floor          5  lateness p50   2.16  p95   9.86  p99  16.75 ms   run queue p95   0.08  p99   0.30 ms   late frames  27.1%       3.7 files/s
+mixed         default        5  lateness p50   4.24  p95  16.82  p99  30.43 ms   run queue p95   6.33  p99  11.90 ms   late frames  43.6%    2576.3 units/s
+mixed         optimized      5  lateness p50   3.79  p95  10.86  p99  17.94 ms   run queue p95   0.61  p99   6.58 ms   late frames  38.5%    2620.4 units/s   daemon 1.14% of a CPU
+mixed         floor          5  lateness p50   3.63  p95  10.12  p99  16.12 ms   run queue p95   0.05  p99   0.35 ms   late frames  37.6%    2694.5 units/s
+idle          default        5  lateness p50   1.75  p95   2.80  p99   3.01 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%
+idle          optimized      5  lateness p50   1.74  p95   2.74  p99   3.01 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%   daemon 0.44% of a CPU
+idle          floor          5  lateness p50   1.73  p95   2.77  p99  10.08 ms   run queue p95   0.00  p99   0.14 ms   late frames   1.3%
+loaded        default        6  lateness p50   4.32  p95  18.28  p99  29.21 ms   run queue p95   8.72  p99  12.77 ms   late frames  44.3%    3395.7 units/s
+loaded        optimized      6  lateness p50   3.29  p95   9.69  p99  16.08 ms   run queue p95   0.20  p99   2.55 ms   late frames  33.8%    3409.6 units/s   daemon 0.49% of a CPU
+loaded        floor          6  lateness p50   3.49  p95  10.07  p99  17.82 ms   run queue p95   0.03  p99   0.16 ms   late frames  34.7%    3425.5 units/s
+loaded        nice-only      6  lateness p50   3.40  p95  10.30  p99  17.62 ms   run queue p95   0.24  p99   8.36 ms   late frames  33.8%    3436.9 units/s   daemon 0.66% of a CPU
+loaded        nice-batch     6  lateness p50   3.19  p95  10.67  p99  18.05 ms   run queue p95   0.28  p99   7.82 ms   late frames  33.1%    3377.3 units/s   daemon 0.50% of a CPU
+loaded        reserve-core   6  lateness p50   1.47  p95   8.04  p99  15.23 ms   run queue p95   0.02  p99   0.45 ms   late frames  10.0%    2536.9 units/s   daemon 0.51% of a CPU
+loaded        switching      6  (for the timeline)
+loaded-spare  default        6  lateness p50   3.45  p95 2317.79  p99 2589.71 ms   run queue p95   4.11  p99  13.14 ms   late frames  41.3%    1825.8 units/s
+loaded-spare  optimized      6  lateness p50   2.63  p95 629.99  p99 831.69 ms   run queue p95   0.27  p99   1.80 ms   late frames  38.4%    1508.9 units/s   daemon 2.00% of a CPU
+loaded-spare  floor          6  lateness p50   1.37  p95  58.61  p99 230.35 ms   run queue p95   0.01  p99   0.21 ms   late frames  19.9%    2065.8 units/s
+compile       default        6  lateness p50   2.94  p95  17.33  p99  33.14 ms   run queue p95   3.66  p99  10.84 ms   late frames  32.8%       3.4 files/s
+compile       optimized      6  lateness p50   3.92  p95  81.68  p99 188.56 ms   run queue p95   1.68  p99   9.84 ms   late frames  44.9%       1.2 files/s   daemon 3.25% of a CPU
+run_bench: Command '[PosixPath('/home/nabil/headroom-final/build/latprobe'), '--period-us', '5000', '--work-us', '500', '--duration', '20', '--warmup', '5', '--out', PosixPath('bench/results/final/compile/floor-6.csv')]' timed out after 80 seconds
+exit 1
+5 rounds are there, 190 runs to go, about 86 min, results in bench/results/final
+loaded        default        6  lateness p50   4.15  p95  16.75  p99  26.21 ms   run queue p95   8.04  p99  12.22 ms   late frames  41.9%    3360.2 units/s
+loaded        optimized      6  lateness p50   3.24  p95  10.85  p99  55.76 ms   run queue p95   0.26  p99   5.10 ms   late frames  33.5%    3262.3 units/s   daemon 0.57% of a CPU
+loaded        floor          6  lateness p50   3.31  p95   9.35  p99  14.73 ms   run queue p95   0.03  p99   0.15 ms   late frames  32.4%    3423.6 units/s
+loaded        nice-only      6  lateness p50   3.15  p95   9.96  p99  16.94 ms   run queue p95   0.28  p99   7.13 ms   late frames  32.5%    3369.5 units/s   daemon 0.44% of a CPU
+loaded        nice-batch     6  lateness p50   3.20  p95  10.03  p99  17.60 ms   run queue p95   0.26  p99   6.82 ms   late frames  31.7%    3366.4 units/s   daemon 0.50% of a CPU
+loaded        reserve-core   6  lateness p50   1.39  p95   8.08  p99  14.10 ms   run queue p95   0.08  p99   0.64 ms   late frames   9.2%    2548.8 units/s   daemon 0.52% of a CPU
+loaded        switching      6  (for the timeline)
+loaded-spare  default        6  lateness p50   1.90  p95  34.95  p99 105.48 ms   run queue p95   4.50  p99  11.31 ms   late frames  23.8%    2363.2 units/s
+loaded-spare  optimized      6  lateness p50   1.06  p95   4.82  p99   8.82 ms   run queue p95   0.20  p99   0.42 ms   late frames   4.7%    2501.7 units/s   daemon 0.44% of a CPU
+loaded-spare  floor          6  lateness p50   0.96  p95   3.99  p99   8.19 ms   run queue p95   0.00  p99   0.09 ms   late frames   3.9%    2569.7 units/s
+compile       default        6  lateness p50   2.47  p95  12.04  p99  21.36 ms   run queue p95   2.66  p99  10.24 ms   late frames  29.9%       3.8 files/s
+compile       optimized      6  lateness p50   2.70  p95  13.70  p99  99.34 ms   run queue p95   0.48  p99   5.94 ms   late frames  31.1%       3.5 files/s   daemon 1.09% of a CPU
+compile       floor          6  lateness p50   2.46  p95   9.80  p99  15.84 ms   run queue p95   0.09  p99   0.39 ms   late frames  28.6%       3.7 files/s
+mixed         default        6  lateness p50   3.91  p95  15.73  p99  25.10 ms   run queue p95   5.93  p99  12.92 ms   late frames  40.4%    2525.0 units/s
+mixed         optimized      6  lateness p50   3.24  p95  10.55  p99  17.16 ms   run queue p95   0.81  p99   9.61 ms   late frames  34.8%    2487.6 units/s   daemon 0.82% of a CPU
+mixed         floor          6  lateness p50   4.11  p95  15.62  p99  25.15 ms   run queue p95   1.99  p99  11.08 ms   late frames  42.8%    2735.3 units/s
+idle          default        6  lateness p50   1.78  p95   2.75  p99   3.52 ms   run queue p95   0.00  p99   0.19 ms   late frames   0.8%
+idle          optimized      6  lateness p50   1.79  p95   2.68  p99   3.00 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%   daemon 0.40% of a CPU
+idle          floor          6  lateness p50   1.70  p95   2.80  p99   3.05 ms   run queue p95   0.00  p99   0.11 ms   late frames   0.3%
+loaded        default        7  lateness p50   3.99  p95  45.66  p99 131.01 ms   run queue p95   7.89  p99  13.85 ms   late frames  43.3%    2665.0 units/s
+loaded        optimized      7  lateness p50   3.23  p95   9.36  p99  14.50 ms   run queue p95   0.22  p99   3.72 ms   late frames  32.0%    3402.7 units/s   daemon 0.71% of a CPU
+loaded        floor          7  lateness p50   3.20  p95   9.62  p99  15.63 ms   run queue p95   0.03  p99   0.15 ms   late frames  32.2%    3388.0 units/s
+loaded        nice-only      7  lateness p50   3.45  p95   9.96  p99  17.75 ms   run queue p95   0.24  p99   6.74 ms   late frames  34.0%    3447.8 units/s   daemon 0.56% of a CPU
+loaded        nice-batch     7  lateness p50   3.35  p95  11.37  p99  18.99 ms   run queue p95   0.28  p99  10.01 ms   late frames  33.0%    3354.4 units/s   daemon 0.64% of a CPU
+loaded        reserve-core   7  lateness p50   1.51  p95   9.88  p99  21.67 ms   run queue p95   0.08  p99   0.57 ms   late frames  13.7%    2383.4 units/s   daemon 0.59% of a CPU
+loaded        switching      7  (for the timeline)
+loaded-spare  default        7  lateness p50   1.57  p95   8.51  p99  16.03 ms   run queue p95   3.94  p99   8.74 ms   late frames  13.2%    2572.1 units/s
+loaded-spare  optimized      7  lateness p50   1.10  p95   5.15  p99   8.76 ms   run queue p95   0.19  p99   0.51 ms   late frames   5.3%    2520.1 units/s   daemon 0.41% of a CPU
+loaded-spare  floor          7  lateness p50   0.99  p95   3.59  p99   8.12 ms   run queue p95   0.01  p99   0.09 ms   late frames   3.4%    2582.7 units/s
+compile       default        7  lateness p50   3.13  p95  14.51  p99  39.65 ms   run queue p95   2.75  p99  10.25 ms   late frames  34.0%       3.7 files/s
+compile       optimized      7  lateness p50   2.52  p95  10.38  p99  17.17 ms   run queue p95   0.37  p99   8.37 ms   late frames  28.9%       3.7 files/s   daemon 1.12% of a CPU
+compile       floor          7  lateness p50   2.24  p95   9.91  p99  18.07 ms   run queue p95   0.07  p99   0.31 ms   late frames  27.5%       3.7 files/s
+mixed         default        7  lateness p50   4.40  p95  17.24  p99  27.08 ms   run queue p95   6.65  p99  11.99 ms   late frames  45.3%    2684.7 units/s
+mixed         optimized      7  lateness p50   3.99  p95  19.11  p99  61.64 ms   run queue p95   1.00  p99  10.38 ms   late frames  42.6%    2295.4 units/s   daemon 1.07% of a CPU
+mixed         floor          7  lateness p50   4.30  p95  16.57  p99  25.09 ms   run queue p95   4.13  p99  12.42 ms   late frames  44.8%    2659.9 units/s
+idle          default        7  lateness p50   1.75  p95   2.82  p99   3.01 ms   run queue p95   0.00  p99   0.14 ms   late frames   0.0%
+idle          optimized      7  lateness p50   1.68  p95   2.68  p99   3.01 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%   daemon 0.39% of a CPU
+idle          floor          7  lateness p50   1.67  p95   2.80  p99   2.96 ms   run queue p95   0.00  p99   0.11 ms   late frames   0.0%
+loaded        default        8  lateness p50   4.27  p95  17.90  p99  30.17 ms   run queue p95   9.20  p99  12.35 ms   late frames  44.0%    3317.8 units/s
+loaded        optimized      8  lateness p50   3.26  p95   9.78  p99  16.80 ms   run queue p95   0.23  p99   6.31 ms   late frames  32.5%    3414.0 units/s   daemon 0.60% of a CPU
+loaded        floor          8  lateness p50   3.37  p95  10.17  p99  24.41 ms   run queue p95   0.03  p99   0.17 ms   late frames  32.5%    3376.2 units/s
+loaded        nice-only      8  lateness p50   3.34  p95   9.74  p99  15.23 ms   run queue p95   0.26  p99   7.94 ms   late frames  32.1%    3376.7 units/s   daemon 0.67% of a CPU
+loaded        nice-batch     8  lateness p50   3.27  p95  10.64  p99  17.66 ms   run queue p95   0.24  p99   6.59 ms   late frames  34.0%    3412.8 units/s   daemon 0.47% of a CPU
+loaded        reserve-core   8  lateness p50   1.43  p95   6.98  p99  11.48 ms   run queue p95   0.01  p99   0.46 ms   late frames   7.8%    2566.9 units/s   daemon 0.56% of a CPU
+loaded        switching      8  (for the timeline)
+loaded-spare  default        8  lateness p50   1.48  p95   6.88  p99  13.99 ms   run queue p95   3.84  p99   8.26 ms   late frames  11.6%    2588.8 units/s
+loaded-spare  optimized      8  lateness p50   1.07  p95   7.31  p99  27.64 ms   run queue p95   0.19  p99   0.82 ms   late frames   8.3%    2446.9 units/s   daemon 0.43% of a CPU
+loaded-spare  floor          8  lateness p50   0.96  p95   4.38  p99   8.38 ms   run queue p95   0.01  p99   0.06 ms   late frames   4.1%    2544.7 units/s
+compile       default        8  lateness p50   3.31  p95  26.76  p99 109.80 ms   run queue p95   3.99  p99  12.13 ms   late frames  37.5%       3.4 files/s
+compile       optimized      8  lateness p50   2.46  p95  10.19  p99  17.00 ms   run queue p95   0.40  p99   6.96 ms   late frames  28.6%       3.8 files/s   daemon 1.19% of a CPU
+compile       floor          8  lateness p50   2.61  p95  11.34  p99  17.95 ms   run queue p95   0.15  p99   1.01 ms   late frames  30.4%       3.8 files/s
+mixed         default        8  lateness p50   4.45  p95  20.28  p99  68.04 ms   run queue p95   6.87  p99  12.77 ms   late frames  45.6%    2546.5 units/s
+mixed         optimized      8  lateness p50   3.66  p95  11.37  p99  18.40 ms   run queue p95   0.59  p99   8.66 ms   late frames  38.6%    2601.3 units/s   daemon 0.82% of a CPU
+mixed         floor          8  lateness p50   3.38  p95  13.01  p99  62.50 ms   run queue p95   0.06  p99   0.40 ms   late frames  37.1%    2561.0 units/s
+idle          default        8  lateness p50   1.73  p95   2.59  p99   2.96 ms   run queue p95   0.00  p99   0.17 ms   late frames   0.0%
+idle          optimized      8  lateness p50   1.70  p95   2.66  p99   3.09 ms   run queue p95   0.00  p99   0.19 ms   late frames   0.5%   daemon 0.37% of a CPU
+idle          floor          8  lateness p50   1.73  p95   2.64  p99   2.97 ms   run queue p95   0.00  p99   0.13 ms   late frames   0.2%
+loaded        default        9  lateness p50   4.07  p95  18.08  p99  29.35 ms   run queue p95   8.85  p99  13.00 ms   late frames  43.0%    3192.4 units/s
+loaded        optimized      9  lateness p50   3.15  p95  10.17  p99  17.15 ms   run queue p95   0.24  p99   4.86 ms   late frames  32.2%    3316.8 units/s   daemon 0.46% of a CPU
+loaded        floor          9  lateness p50   3.23  p95   9.63  p99  17.29 ms   run queue p95   0.04  p99   0.20 ms   late frames  31.8%    3417.5 units/s
+loaded        nice-only      9  lateness p50   3.29  p95  11.32  p99  24.98 ms   run queue p95   0.24  p99   5.08 ms   late frames  34.6%    3325.1 units/s   daemon 0.68% of a CPU
+loaded        nice-batch     9  lateness p50   3.38  p95   9.89  p99  16.41 ms   run queue p95   0.23  p99   7.46 ms   late frames  34.0%    3429.2 units/s   daemon 0.43% of a CPU
+loaded        reserve-core   9  lateness p50   1.48  p95   6.97  p99  13.54 ms   run queue p95   0.10  p99   0.55 ms   late frames   8.1%    2488.0 units/s   daemon 0.57% of a CPU
+loaded        switching      9  (for the timeline)
+loaded-spare  default        9  lateness p50   1.40  p95   7.42  p99  13.75 ms   run queue p95   3.80  p99   7.03 ms   late frames  11.2%    2576.8 units/s
+loaded-spare  optimized      9  lateness p50   1.05  p95   4.45  p99   8.15 ms   run queue p95   0.19  p99   0.37 ms   late frames   4.3%    2569.7 units/s   daemon 0.40% of a CPU
+loaded-spare  floor          9  lateness p50   1.03  p95   5.45  p99   9.48 ms   run queue p95   0.01  p99   0.08 ms   late frames   5.7%    2573.3 units/s
+compile       default        9  lateness p50   2.71  p95  11.32  p99  18.44 ms   run queue p95   1.82  p99  10.22 ms   late frames  31.0%       3.9 files/s
+compile       optimized      9  lateness p50   2.63  p95  10.37  p99  17.11 ms   run queue p95   0.36  p99   6.58 ms   late frames  29.7%       3.8 files/s   daemon 1.20% of a CPU
+compile       floor          9  lateness p50   2.24  p95   9.78  p99  16.04 ms   run queue p95   0.09  p99   0.27 ms   late frames  27.6%       3.8 files/s
+mixed         default        9  lateness p50   4.34  p95  18.74  p99  36.89 ms   run queue p95   7.47  p99  14.75 ms   late frames  44.8%    2576.3 units/s
+mixed         optimized      9  lateness p50   3.54  p95  10.95  p99  17.13 ms   run queue p95   0.63  p99   8.95 ms   late frames  36.6%    2561.8 units/s   daemon 0.87% of a CPU
+mixed         floor          9  lateness p50   3.37  p95  10.44  p99  18.34 ms   run queue p95   0.06  p99   0.37 ms   late frames  35.7%    2580.3 units/s
+idle          default        9  lateness p50   1.67  p95   2.73  p99   8.83 ms   run queue p95   0.00  p99   0.17 ms   late frames   1.2%
+idle          optimized      9  lateness p50   1.79  p95   2.75  p99   3.01 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%   daemon 0.40% of a CPU
+idle          floor          9  lateness p50   1.62  p95   2.54  p99   2.94 ms   run queue p95   0.00  p99   0.10 ms   late frames   0.1%
+loaded        default       10  lateness p50   4.60  p95  20.75  p99 169.18 ms   run queue p95   9.65  p99  11.92 ms   late frames  46.5%    3393.0 units/s
+loaded        optimized     10  lateness p50   3.39  p95  15.94  p99  69.01 ms   run queue p95   0.27  p99   4.33 ms   late frames  35.4%    3043.5 units/s   daemon 0.60% of a CPU
+loaded        floor         10  lateness p50   3.34  p95  10.11  p99  17.98 ms   run queue p95   0.04  p99   0.16 ms   late frames  33.6%    3379.6 units/s
+loaded        nice-only     10  lateness p50   2.98  p95  10.15  p99  18.29 ms   run queue p95   0.25  p99   5.43 ms   late frames  30.8%    3294.0 units/s   daemon 0.69% of a CPU
+loaded        nice-batch    10  lateness p50   3.20  p95  10.14  p99  16.31 ms   run queue p95   0.26  p99   8.35 ms   late frames  32.4%    3370.0 units/s   daemon 0.49% of a CPU
+loaded        reserve-core  10  lateness p50   1.53  p95   8.02  p99  14.62 ms   run queue p95   0.08  p99   0.48 ms   late frames  10.7%    2565.2 units/s   daemon 0.56% of a CPU
+loaded        switching     10  (for the timeline)
+loaded-spare  default       10  lateness p50   1.55  p95   7.35  p99  14.21 ms   run queue p95   3.86  p99   7.67 ms   late frames  12.1%    2571.8 units/s
+loaded-spare  optimized     10  lateness p50   1.10  p95   5.34  p99   9.94 ms   run queue p95   0.20  p99   0.41 ms   late frames   5.4%    2544.8 units/s   daemon 0.45% of a CPU
+loaded-spare  floor         10  lateness p50   1.03  p95   4.57  p99   8.73 ms   run queue p95   0.01  p99   0.12 ms   late frames   4.7%    2533.0 units/s
+compile       default       10  lateness p50   2.70  p95  12.43  p99  20.82 ms   run queue p95   2.08  p99  10.03 ms   late frames  30.2%       3.9 files/s
+compile       optimized     10  lateness p50   2.47  p95  10.08  p99  17.76 ms   run queue p95   0.33  p99   6.19 ms   late frames  28.6%       3.7 files/s   daemon 1.17% of a CPU
+compile       floor         10  lateness p50   2.44  p95  10.38  p99  17.76 ms   run queue p95   0.11  p99   0.92 ms   late frames  29.1%       3.7 files/s
+mixed         default       10  lateness p50   4.34  p95  18.11  p99  36.02 ms   run queue p95   6.65  p99  13.99 ms   late frames  44.5%    2639.1 units/s
+mixed         optimized     10  lateness p50   3.68  p95  12.08  p99  20.08 ms   run queue p95   0.68  p99   9.39 ms   late frames  38.1%    2540.3 units/s   daemon 0.77% of a CPU
+mixed         floor         10  lateness p50   3.55  p95  10.49  p99  18.20 ms   run queue p95   0.06  p99   0.31 ms   late frames  36.6%    2613.7 units/s
+idle          default       10  lateness p50   1.74  p95   2.81  p99   3.05 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%
+idle          optimized     10  lateness p50   1.75  p95   2.70  p99   3.00 ms   run queue p95   0.00  p99   0.17 ms   late frames   0.0%   daemon 0.42% of a CPU
+idle          floor         10  lateness p50   1.75  p95   2.86  p99  28.49 ms   run queue p95   0.00  p99   0.12 ms   late frames   2.2%
+loaded        default       11  lateness p50   4.43  p95  19.66  p99 113.08 ms   run queue p95   9.21  p99  12.28 ms   late frames  45.5%    3303.6 units/s
+loaded        optimized     11  lateness p50   3.14  p95   9.61  p99  15.40 ms   run queue p95   0.22  p99   2.81 ms   late frames  31.2%    3385.2 units/s   daemon 0.54% of a CPU
+loaded        floor         11  lateness p50   3.28  p95   9.48  p99  15.90 ms   run queue p95   0.02  p99   0.17 ms   late frames  31.8%    3406.0 units/s
+loaded        nice-only     11  lateness p50   3.29  p95   9.91  p99  16.75 ms   run queue p95   0.25  p99   4.55 ms   late frames  33.5%    3471.8 units/s   daemon 0.56% of a CPU
+loaded        nice-batch    11  lateness p50   3.34  p95  10.48  p99  17.19 ms   run queue p95   0.23  p99   6.17 ms   late frames  33.9%    3444.8 units/s   daemon 0.47% of a CPU
+loaded        reserve-core  11  lateness p50   1.42  p95   7.74  p99  13.95 ms   run queue p95   0.02  p99   0.41 ms   late frames  10.2%    2542.6 units/s   daemon 0.48% of a CPU
+loaded        switching     11  (for the timeline)
+loaded-spare  default       11  lateness p50   1.50  p95   6.60  p99  13.63 ms   run queue p95   3.83  p99   8.01 ms   late frames  11.7%    2579.4 units/s
+loaded-spare  optimized     11  lateness p50   1.08  p95   4.89  p99   8.51 ms   run queue p95   0.20  p99   0.37 ms   late frames   4.9%    2566.4 units/s   daemon 0.40% of a CPU
+loaded-spare  floor         11  lateness p50   1.01  p95   3.83  p99   8.06 ms   run queue p95   0.01  p99   0.10 ms   late frames   3.6%    2551.8 units/s
+compile       default       11  lateness p50   2.62  p95  14.63  p99 128.69 ms   run queue p95   2.64  p99  10.27 ms   late frames  31.8%       3.7 files/s
+compile       optimized     11  lateness p50   2.80  p95  12.45  p99  94.14 ms   run queue p95   0.39  p99   7.35 ms   late frames  30.9%       3.6 files/s   daemon 1.37% of a CPU
+compile       floor         11  lateness p50   2.21  p95  10.13  p99  17.65 ms   run queue p95   0.07  p99   0.28 ms   late frames  27.8%       3.7 files/s
+mixed         default       11  lateness p50   4.39  p95  17.14  p99  28.75 ms   run queue p95   6.77  p99  12.66 ms   late frames  44.3%    2629.5 units/s
+mixed         optimized     11  lateness p50   3.67  p95  10.33  p99  17.51 ms   run queue p95   0.72  p99   8.35 ms   late frames  38.0%    2606.2 units/s   daemon 0.98% of a CPU
+mixed         floor         11  lateness p50   4.38  p95  16.96  p99  25.19 ms   run queue p95   2.10  p99  11.14 ms   late frames  44.8%    2782.9 units/s
+idle          default       11  lateness p50   1.70  p95   2.88  p99   3.08 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%
+idle          optimized     11  lateness p50   1.80  p95   2.75  p99   2.99 ms   run queue p95   0.00  p99   0.20 ms   late frames   0.0%   daemon 0.40% of a CPU
+idle          floor         11  lateness p50   1.64  p95   2.58  p99   2.90 ms   run queue p95   0.00  p99   0.09 ms   late frames   0.0%
+loaded        default       12  lateness p50   3.88  p95  15.93  p99  25.80 ms   run queue p95   7.84  p99  11.18 ms   late frames  39.8%    3402.7 units/s
+loaded        optimized     12  lateness p50   3.37  p95  10.84  p99  35.62 ms   run queue p95   0.22  p99   4.89 ms   late frames  33.6%    3267.8 units/s   daemon 0.82% of a CPU
+loaded        floor         12  lateness p50   3.17  p95   9.78  p99  16.14 ms   run queue p95   0.01  p99   0.15 ms   late frames  31.8%    3422.5 units/s
+loaded        nice-only     12  lateness p50   3.46  p95  12.72  p99  91.73 ms   run queue p95   0.38  p99   7.82 ms   late frames  34.5%    3179.7 units/s   daemon 0.68% of a CPU
+loaded        nice-batch    12  lateness p50   3.28  p95   9.77  p99  16.62 ms   run queue p95   0.26  p99   7.05 ms   late frames  31.9%    3407.8 units/s   daemon 0.66% of a CPU
+loaded        reserve-core  12  lateness p50   1.51  p95   8.65  p99  14.18 ms   run queue p95   0.02  p99   0.47 ms   late frames  14.6%    2559.3 units/s   daemon 0.47% of a CPU
+loaded        switching     12  (for the timeline)
+loaded-spare  default       12  lateness p50   1.53  p95   7.26  p99  15.44 ms   run queue p95   3.80  p99   8.23 ms   late frames  11.2%    2589.1 units/s
+loaded-spare  optimized     12  lateness p50   1.07  p95   4.68  p99   8.28 ms   run queue p95   0.19  p99   0.42 ms   late frames   4.6%    2551.2 units/s   daemon 0.42% of a CPU
+loaded-spare  floor         12  lateness p50   1.07  p95   5.65  p99   9.14 ms   run queue p95   0.01  p99   0.12 ms   late frames   6.2%    2506.8 units/s
+compile       default       12  lateness p50   2.64  p95  11.99  p99  20.68 ms   run queue p95   1.97  p99  10.28 ms   late frames  30.0%       3.9 files/s
+compile       optimized     12  lateness p50   2.25  p95   9.73  p99  16.31 ms   run queue p95   0.36  p99   3.41 ms   late frames  26.9%       3.7 files/s   daemon 1.08% of a CPU
+compile       floor         12  lateness p50   2.55  p95   9.63  p99  16.14 ms   run queue p95   0.10  p99   0.35 ms   late frames  28.4%       3.8 files/s
+mixed         default       12  lateness p50   4.48  p95  18.27  p99  33.95 ms   run queue p95   6.88  p99  12.30 ms   late frames  45.4%    2629.1 units/s
+mixed         optimized     12  lateness p50   3.59  p95  12.49  p99  33.23 ms   run queue p95   0.74  p99   9.25 ms   late frames  36.9%    2483.1 units/s   daemon 1.08% of a CPU
+mixed         floor         12  lateness p50   3.53  p95  10.34  p99  17.45 ms   run queue p95   0.05  p99   0.30 ms   late frames  36.8%    2658.3 units/s
+idle          default       12  lateness p50   1.70  p95   2.54  p99   2.96 ms   run queue p95   0.00  p99   0.15 ms   late frames   0.1%
+idle          optimized     12  lateness p50   1.73  p95   2.79  p99   3.02 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.0%   daemon 0.41% of a CPU
+idle          floor         12  lateness p50   1.72  p95   2.71  p99   2.95 ms   run queue p95   0.00  p99   0.11 ms   late frames   0.0%
+loaded        default       13  lateness p50   4.16  p95  16.57  p99  23.93 ms   run queue p95   8.09  p99  11.26 ms   late frames  41.9%    3437.6 units/s
+loaded        optimized     13  lateness p50   3.15  p95  10.06  p99  19.83 ms   run queue p95   0.22  p99   4.51 ms   late frames  32.7%    3348.4 units/s   daemon 0.56% of a CPU
+loaded        floor         13  lateness p50   3.24  p95   9.55  p99  15.76 ms   run queue p95   0.04  p99   0.19 ms   late frames  32.4%    3440.3 units/s
+loaded        nice-only     13  lateness p50   3.40  p95  10.82  p99  17.66 ms   run queue p95   0.26  p99   9.88 ms   late frames  35.6%    3400.1 units/s   daemon 0.51% of a CPU
+loaded        nice-batch    13  lateness p50   3.01  p95   9.72  p99  17.28 ms   run queue p95   0.24  p99   5.55 ms   late frames  31.8%    3351.1 units/s   daemon 0.56% of a CPU
+loaded        reserve-core  13  lateness p50   1.47  p95   9.04  p99  18.08 ms   run queue p95   0.11  p99   0.51 ms   late frames  14.0%    2501.8 units/s   daemon 0.63% of a CPU
+loaded        switching     13  (for the timeline)
+loaded-spare  default       13  lateness p50   1.71  p95  14.16  p99 242.85 ms   run queue p95   4.21  p99   9.47 ms   late frames  17.2%    2466.2 units/s
+loaded-spare  optimized     13  lateness p50   1.04  p95   4.48  p99   8.64 ms   run queue p95   0.19  p99   0.34 ms   late frames   4.5%    2582.9 units/s   daemon 0.38% of a CPU
+loaded-spare  floor         13  lateness p50   1.01  p95   3.88  p99   8.67 ms   run queue p95   0.01  p99   0.11 ms   late frames   3.8%    2569.9 units/s
+compile       default       13  lateness p50   2.74  p95  12.11  p99  20.00 ms   run queue p95   2.33  p99  10.00 ms   late frames  31.6%       3.8 files/s
+compile       optimized     13  lateness p50   2.54  p95  11.01  p99  22.66 ms   run queue p95   0.42  p99   9.43 ms   late frames  29.4%       3.7 files/s   daemon 1.11% of a CPU
+compile       floor         13  lateness p50   2.76  p95  14.85  p99  37.53 ms   run queue p95   0.12  p99   2.29 ms   late frames  32.7%       3.4 files/s
+mixed         default       13  lateness p50   4.24  p95  16.59  p99  27.87 ms   run queue p95   5.69  p99  12.92 ms   late frames  44.0%    2560.0 units/s
+mixed         optimized     13  lateness p50   3.81  p95  11.75  p99  19.98 ms   run queue p95   0.65  p99   8.69 ms   late frames  38.4%    2591.7 units/s   daemon 0.90% of a CPU
+mixed         floor         13  lateness p50   3.55  p95  10.24  p99  17.22 ms   run queue p95   0.06  p99   0.46 ms   late frames  36.2%    2621.1 units/s
+idle          default       13  lateness p50   1.73  p95   2.82  p99   3.32 ms   run queue p95   0.00  p99   0.18 ms   late frames   0.7%
+idle          optimized     13  lateness p50   1.76  p95   2.88  p99  11.50 ms   run queue p95   0.00  p99   0.18 ms   late frames   1.4%   daemon 0.61% of a CPU
+idle          floor         13  lateness p50   1.72  p95   2.73  p99   2.95 ms   run queue p95   0.00  p99   0.11 ms   late frames   0.1%
+loaded        default       14  lateness p50   4.11  p95  16.87  p99  27.65 ms   run queue p95   7.82  p99  12.02 ms   late frames  42.0%    3389.5 units/s
+loaded        optimized     14  lateness p50   3.23  p95  10.20  p99  17.22 ms   run queue p95   0.23  p99   6.10 ms   late frames  31.5%    3381.5 units/s   daemon 0.57% of a CPU
+loaded        floor         14  lateness p50   3.44  p95   9.84  p99  17.17 ms   run queue p95   0.04  p99   0.18 ms   late frames  33.5%    3484.4 units/s
+loaded        nice-only     14  lateness p50   3.16  p95   9.73  p99  16.17 ms   run queue p95   0.24  p99   5.45 ms   late frames  32.1%    3392.8 units/s   daemon 0.50% of a CPU
+loaded        nice-batch    14  lateness p50   3.03  p95  10.06  p99  17.71 ms   run queue p95   0.26  p99   5.49 ms   late frames  31.2%    3306.4 units/s   daemon 0.61% of a CPU
+loaded        reserve-core  14  lateness p50   1.38  p95   8.09  p99  13.93 ms   run queue p95   0.02  p99   0.44 ms   late frames  11.0%    2581.9 units/s   daemon 0.48% of a CPU
+loaded        switching     14  (for the timeline)
+loaded-spare  default       14  lateness p50   1.56  p95   7.66  p99  14.95 ms   run queue p95   3.88  p99   9.54 ms   late frames  12.3%    2565.1 units/s
+loaded-spare  optimized     14  lateness p50   1.05  p95   6.18  p99  24.91 ms   run queue p95   0.19  p99   0.39 ms   late frames   6.8%    2484.7 units/s   daemon 0.50% of a CPU
+loaded-spare  floor         14  lateness p50   1.04  p95   5.38  p99  12.82 ms   run queue p95   0.01  p99   0.10 ms   late frames   5.5%    2511.2 units/s
+compile       default       14  lateness p50   2.63  p95  14.13  p99  28.84 ms   run queue p95   2.56  p99  10.31 ms   late frames  31.6%       3.6 files/s
+compile       optimized     14  lateness p50   2.39  p95  10.41  p99  16.69 ms   run queue p95   0.41  p99   8.37 ms   late frames  29.3%       3.8 files/s   daemon 1.21% of a CPU
+compile       floor         14  lateness p50   2.50  p95   9.88  p99  17.30 ms   run queue p95   0.09  p99   0.31 ms   late frames  29.5%       3.8 files/s
+mixed         default       14  lateness p50   4.91  p95  35.92  p99 112.18 ms   run queue p95   7.29  p99  16.91 ms   late frames  49.0%    2420.8 units/s
+mixed         optimized     14  lateness p50   3.83  p95  11.18  p99  18.78 ms   run queue p95   0.74  p99   9.54 ms   late frames  39.6%    2612.2 units/s   daemon 0.98% of a CPU
+mixed         floor         14  lateness p50   3.48  p95   9.95  p99  16.15 ms   run queue p95   0.05  p99   0.27 ms   late frames  36.4%    2642.6 units/s
+idle          default       14  lateness p50   1.72  p95   2.80  p99   3.02 ms   run queue p95   0.00  p99   0.17 ms   late frames   0.0%
+idle          optimized     14  lateness p50   1.71  p95   2.70  p99   2.99 ms   run queue p95   0.00  p99   0.17 ms   late frames   0.0%   daemon 0.42% of a CPU
+idle          floor         14  lateness p50   1.70  p95   2.63  p99   2.93 ms   run queue p95   0.00  p99   0.10 ms   late frames   0.0%
+loaded        default       15  lateness p50   4.34  p95  21.59  p99  88.48 ms   run queue p95   8.35  p99  13.86 ms   late frames  44.8%    3302.9 units/s
+loaded        optimized     15  lateness p50   3.13  p95  10.66  p99  21.92 ms   run queue p95   0.37  p99   4.83 ms   late frames  31.7%    3067.2 units/s   daemon 0.57% of a CPU
+loaded        floor         15  lateness p50   3.19  p95   9.76  p99  16.10 ms   run queue p95   0.02  p99   0.15 ms   late frames  32.4%    3381.2 units/s
+loaded        nice-only     15  lateness p50   3.21  p95   9.78  p99  16.79 ms   run queue p95   0.25  p99   5.15 ms   late frames  33.0%    3432.5 units/s   daemon 0.59% of a CPU
+loaded        nice-batch    15  lateness p50   3.46  p95  10.20  p99  17.08 ms   run queue p95   0.28  p99   7.94 ms   late frames  34.1%    3430.7 units/s   daemon 0.54% of a CPU
+loaded        reserve-core  15  lateness p50   1.50  p95   7.16  p99  12.50 ms   run queue p95   0.09  p99   0.51 ms   late frames   8.9%    2577.8 units/s   daemon 0.52% of a CPU
+loaded        switching     15  (for the timeline)
+loaded-spare  default       15  lateness p50   1.52  p95   7.53  p99  14.79 ms   run queue p95   3.90  p99   8.54 ms   late frames  12.9%    2574.9 units/s
+loaded-spare  optimized     15  lateness p50   1.00  p95   4.42  p99   8.40 ms   run queue p95   0.18  p99   0.32 ms   late frames   4.3%    2587.4 units/s   daemon 0.40% of a CPU
+loaded-spare  floor         15  lateness p50   1.01  p95   4.19  p99   8.20 ms   run queue p95   0.02  p99   0.11 ms   late frames   4.0%    2564.9 units/s
+compile       default       15  lateness p50   2.69  p95  13.18  p99  22.15 ms   run queue p95   2.29  p99  10.31 ms   late frames  32.2%       3.7 files/s
+compile       optimized     15  lateness p50   2.53  p95  10.66  p99  18.08 ms   run queue p95   0.40  p99   6.54 ms   late frames  28.9%       3.5 files/s   daemon 1.27% of a CPU
+compile       floor         15  lateness p50   2.44  p95  11.72  p99  21.27 ms   run queue p95   0.11  p99   1.01 ms   late frames  29.6%       3.7 files/s
+mixed         default       15  lateness p50   4.59  p95  20.14  p99  49.01 ms   run queue p95   7.16  p99  13.44 ms   late frames  46.4%    2550.6 units/s
+mixed         optimized     15  lateness p50   3.43  p95  11.41  p99  19.32 ms   run queue p95   0.83  p99   8.74 ms   late frames  36.0%    2550.6 units/s   daemon 1.05% of a CPU
+mixed         floor         15  lateness p50   4.35  p95  16.43  p99  28.68 ms   run queue p95   2.81  p99  11.34 ms   late frames  45.1%    2714.6 units/s
+idle          default       15  lateness p50   1.70  p95   2.95  p99   8.66 ms   run queue p95   0.00  p99   0.23 ms   late frames   1.6%
+idle          optimized     15  lateness p50   1.71  p95   2.65  p99   3.00 ms   run queue p95   0.00  p99   0.20 ms   late frames   0.2%   daemon 0.43% of a CPU
+idle          floor         15  lateness p50   1.69  p95   2.58  p99   2.92 ms   run queue p95   0.00  p99   0.12 ms   late frames   0.1%
+warning: in loaded/default the load was between 2665 and 3456 fast, so the machine was not quiet
+warning: in loaded/optimized the load was between 3043 and 3414 fast, so the machine was not quiet
+warning: in loaded/floor the load was between 2973 and 3484 fast, so the machine was not quiet
+warning: in loaded/nice-only the load was between 2581 and 3472 fast, so the machine was not quiet
+warning: in loaded/nice-batch the load was between 2296 and 3448 fast, so the machine was not quiet
+warning: in loaded/reserve-core the load was between 2050 and 2582 fast, so the machine was not quiet
+warning: in loaded/switching the load was between 1263 and 3431 fast, so the machine was not quiet
+warning: in loaded-spare/default the load was between 1474 and 2589 fast, so the machine was not quiet
+warning: in loaded-spare/optimized the load was between 1357 and 2587 fast, so the machine was not quiet
+warning: in loaded-spare/floor the load was between 2205 and 2583 fast, so the machine was not quiet
+warning: in compile/default the load was between 3 and 4 fast, so the machine was not quiet
+warning: in compile/optimized the load was between 3 and 4 fast, so the machine was not quiet
+warning: in compile/floor the load was between 2 and 4 fast, so the machine was not quiet
+warning: in mixed/default the load was between 2421 and 2685 fast, so the machine was not quiet
+warning: in mixed/optimized the load was between 2295 and 2620 fast, so the machine was not quiet
+warning: in mixed/floor the load was between 1997 and 2783 fast, so the machine was not quiet
+exit 0

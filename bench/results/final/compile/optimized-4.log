@@ -1,0 +1,440 @@
+headroomd: full mode; Ctrl+C ends it
+headroomd: 0.1 s: boost pid 76010 (latprobe): nice 0-5
+headroomd: 0.2 s: pid 76010 (latprobe) UNKNOWN -> INTERACTIVE: got 11% of a CPU, wanted 24%, burst 0.88 ms, 100% of switches voluntary
+headroomd: 0.2 s: pid 76020 (cc1) UNKNOWN -> BATCH: got 51% of a CPU, wanted 100%, burst 74.05 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 76021 (cc1) UNKNOWN -> BATCH: got 100% of a CPU, wanted 100%, burst 145.19 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 76022 (headroomd) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 7%, burst 2.45 ms, 67% of switches voluntary
+headroomd: 0.2 s: pid 76023 (cc1) UNKNOWN -> BATCH: got 100% of a CPU, wanted 100%, burst 145.54 ms, 0% of switches voluntary
+headroomd: 0.2 s: pid 76028 (cc1) UNKNOWN -> BATCH: got 83% of a CPU, wanted 97%, burst 168.96 ms, 0% of switches voluntary
+headroomd: 0.2 s: demote pid 76020 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.2 s: demote pid 76021 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.2 s: demote pid 76023 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.2 s: demote pid 76028 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.4 s: pid 748 (accounts-daemon) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.10 ms, 100% of switches voluntary
+headroomd: 0.6 s: pid 76031 (gcc) UNKNOWN -> INTERACTIVE: got 18% of a CPU, wanted 20%, burst 2.43 ms, 67% of switches voluntary
+headroomd: 0.6 s: pid 76032 (cc1) UNKNOWN -> BATCH: got 65% of a CPU, wanted 65%, burst 10.97 ms, 0% of switches voluntary
+headroomd: 0.6 s: demote pid 76032 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.8 s: pid 76035 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 5%, burst 2.35 ms, 50% of switches voluntary
+headroomd: 0.8 s: pid 76036 (cc1) UNKNOWN -> BATCH: got 87% of a CPU, wanted 98%, burst 91.43 ms, 0% of switches voluntary
+headroomd: 0.8 s: demote pid 76012 (make): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.8 s: demote pid 76019 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.8 s: demote pid 76024 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.8 s: demote pid 76031 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.8 s: demote pid 76035 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.8 s: demote pid 76036 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 0.8 s: demote pid 76037 (as): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.0 s: pid 76012 (make) UNKNOWN -> INTERACTIVE: got 1% of a CPU, wanted 3%, burst 0.31 ms, 100% of switches voluntary
+headroomd: 1.0 s: pid 76039 (gcc) UNKNOWN -> INTERACTIVE: got 11% of a CPU, wanted 19%, burst 7.75 ms, 50% of switches voluntary
+headroomd: 1.0 s: pid 76040 (cc1) UNKNOWN -> BATCH: got 97% of a CPU, wanted 98%, burst 111.57 ms, 0% of switches voluntary
+headroomd: 1.0 s: pid 76043 (gcc) UNKNOWN -> INTERACTIVE: got 19% of a CPU, wanted 38%, burst 2.48 ms, 67% of switches voluntary
+headroomd: 1.0 s: pid 76044 (cc1) UNKNOWN -> BATCH: got 72% of a CPU, wanted 72%, burst 18.57 ms, 0% of switches voluntary
+headroomd: 1.2 s: pid 76045 (as) UNKNOWN -> BATCH: got 82% of a CPU, wanted 90%, burst 19.14 ms, 0% of switches voluntary
+headroomd: 1.4 s: pid 76048 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 10%, burst 4.94 ms, 100% of switches voluntary
+headroomd: 1.4 s: pid 76049 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 94%, burst 137.45 ms, 0% of switches voluntary
+headroomd: 1.4 s: pid 76051 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 15%, burst 2.76 ms, 100% of switches voluntary
+headroomd: 1.4 s: pid 76052 (cc1) UNKNOWN -> BATCH: got 85% of a CPU, wanted 97%, burst 107.37 ms, 0% of switches voluntary
+headroomd: 1.6 s: pid 76055 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 20%, burst 2.45 ms, 100% of switches voluntary
+headroomd: 1.6 s: pid 76056 (cc1) UNKNOWN -> BATCH: got 91% of a CPU, wanted 91%, burst 73.72 ms, 0% of switches voluntary
+headroomd: 2.0 s: pid 76059 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 8%, burst 2.76 ms, 67% of switches voluntary
+headroomd: 2.0 s: pid 76060 (cc1) UNKNOWN -> BATCH: got 98% of a CPU, wanted 99%, burst 170.12 ms, 0% of switches voluntary
+headroomd: 2.0 s: pid 76063 (gcc) UNKNOWN -> INTERACTIVE: got 12% of a CPU, wanted 23%, burst 2.74 ms, 67% of switches voluntary
+headroomd: 2.0 s: pid 76064 (cc1) UNKNOWN -> BATCH: got 80% of a CPU, wanted 80%, burst 35.36 ms, 0% of switches voluntary
+headroomd: 2.2 s: pid 76067 (gcc) UNKNOWN -> INTERACTIVE: got 8% of a CPU, wanted 15%, burst 2.42 ms, 100% of switches voluntary
+headroomd: 2.2 s: pid 76068 (cc1) UNKNOWN -> BATCH: got 87% of a CPU, wanted 95%, burst 46.02 ms, 0% of switches voluntary
+headroomd: 2.4 s: pid 76071 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 8%, burst 3.23 ms, 50% of switches voluntary
+headroomd: 2.4 s: pid 76072 (cc1) UNKNOWN -> BATCH: got 96% of a CPU, wanted 97%, burst 158.31 ms, 0% of switches voluntary
+headroomd: 2.6 s: pid 76076 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 12%, burst 1.92 ms, 100% of switches voluntary
+headroomd: 2.6 s: pid 76077 (cc1) UNKNOWN -> BATCH: got 93% of a CPU, wanted 98%, burst 67.99 ms, 0% of switches voluntary
+headroomd: 2.6 s: pid 76080 (gcc) UNKNOWN -> INTERACTIVE: got 32% of a CPU, wanted 50%, burst 8.53 ms, 50% of switches voluntary
+headroomd: 2.6 s: pid 76081 (cc1) UNKNOWN -> BATCH: got 62% of a CPU, wanted 71%, burst 20.82 ms, 0% of switches voluntary
+headroomd: 2.8 s: pid 76083 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 6%, burst 2.64 ms, 67% of switches voluntary
+headroomd: 2.8 s: pid 76084 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 95%, burst 189.78 ms, 0% of switches voluntary
+headroomd: 3.0 s: pid 1785 (gvfs-afc-volume) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.04 ms, 100% of switches voluntary
+headroomd: 3.0 s: pid 76087 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 11%, burst 2.71 ms, 67% of switches voluntary
+headroomd: 3.0 s: pid 76088 (cc1) UNKNOWN -> BATCH: got 81% of a CPU, wanted 92%, burst 117.33 ms, 0% of switches voluntary
+headroomd: 3.0 s: pid 76091 (gcc) UNKNOWN -> INTERACTIVE: got 8% of a CPU, wanted 12%, burst 2.42 ms, 100% of switches voluntary
+headroomd: 3.0 s: pid 76092 (cc1) UNKNOWN -> BATCH: got 89% of a CPU, wanted 89%, burst 56.89 ms, 0% of switches voluntary
+headroomd: 3.2 s: pid 784 (udisksd) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.08 ms, 100% of switches voluntary
+headroomd: 3.4 s: pid 76096 (gcc) UNKNOWN -> INTERACTIVE: got 11% of a CPU, wanted 18%, burst 2.39 ms, 100% of switches voluntary
+headroomd: 3.4 s: pid 76097 (cc1) UNKNOWN -> BATCH: got 78% of a CPU, wanted 79%, burst 34.01 ms, 0% of switches voluntary
+headroomd: 3.4 s: pid 76099 (gcc) UNKNOWN -> INTERACTIVE: got 18% of a CPU, wanted 35%, burst 2.11 ms, 67% of switches voluntary
+headroomd: 3.4 s: pid 76100 (cc1) UNKNOWN -> BATCH: got 61% of a CPU, wanted 62%, burst 14.68 ms, 0% of switches voluntary
+headroomd: 3.8 s: pid 1631 (panel-1-whisker) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.10 ms, 100% of switches voluntary
+headroomd: 3.8 s: pid 76101 (as) UNKNOWN -> BATCH: got 90% of a CPU, wanted 90%, burst 30.06 ms, 0% of switches voluntary
+headroomd: 4.0 s: pid 76103 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 9%, burst 5.39 ms, 50% of switches voluntary
+headroomd: 4.0 s: pid 76104 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 95%, burst 160.97 ms, 0% of switches voluntary
+headroomd: 4.0 s: pid 76107 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 13%, burst 2.53 ms, 100% of switches voluntary
+headroomd: 4.0 s: pid 76108 (cc1) UNKNOWN -> BATCH: got 84% of a CPU, wanted 95%, burst 60.29 ms, 0% of switches voluntary
+headroomd: 4.2 s: pid 76111 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 10%, burst 2.94 ms, 67% of switches voluntary
+headroomd: 4.2 s: pid 76112 (cc1) UNKNOWN -> BATCH: got 66% of a CPU, wanted 93%, burst 82.72 ms, 0% of switches voluntary
+headroomd: 4.6 s: pid 76115 (gcc) UNKNOWN -> INTERACTIVE: got 12% of a CPU, wanted 13%, burst 7.16 ms, 67% of switches voluntary
+headroomd: 4.6 s: pid 76116 (cc1) UNKNOWN -> BATCH: got 91% of a CPU, wanted 91%, burst 101.39 ms, 0% of switches voluntary
+headroomd: 4.6 s: pid 76117 (as) UNKNOWN -> BATCH: got 90% of a CPU, wanted 91%, burst 28.18 ms, 0% of switches voluntary
+headroomd: 4.8 s: pid 5626 (fwupd) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.11 ms, 100% of switches voluntary
+headroomd: 4.8 s: pid 76119 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 7%, burst 2.67 ms, 50% of switches voluntary
+headroomd: 4.8 s: pid 76120 (cc1) UNKNOWN -> BATCH: got 97% of a CPU, wanted 98%, burst 100.58 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1 (systemd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 307 (systemd-journal) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 378 (systemd-udevd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 609 (systemd-resolve) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 618 (systemd-timesyn) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 752 (avahi-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 754 (cron) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 755 (dbus-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 763 (polkitd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 768 (snapd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 780 (systemd-logind) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 816 (avahi-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 822 (NetworkManager) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 823 (wpa_supplicant) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 830 (rsyslogd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 879 (ModemManager) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1024 (cupsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1026 (unattended-upgr) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1038 (lightdm) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1039 (dbus) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1052 (Xorg) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1055 (agetty) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1100 (cups-browsed) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1102 (kerneloops) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1105 (kerneloops) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1112 (lightdm) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1121 (systemd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1122 (sshd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1124 ((sd-pam)) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1138 (pipewire) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1139 (pipewire) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1142 (wireplumber) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1143 (pipewire-pulse) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1145 (xfce4-session) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1173 (dbus-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1211 (rtkit-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1285 (xdg-document-po) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1289 (xdg-permission-) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1301 (fusermount3) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1512 (at-spi-bus-laun) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1519 (dbus-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1531 (at-spi2-registr) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1539 (gnome-keyring-d) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1544 (xfwm4) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1549 (gvfsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1555 (gvfsd-fuse) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1592 (xfsettingsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1607 (upowerd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1619 (xfce4-panel) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1624 (Thunar) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1630 (xfdesktop) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1632 (panel-5-systray) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1633 (panel-6-notific) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1634 (panel-7-indicat) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1635 (panel-8-power-m) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1636 (panel-9-pulseau) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1662 (xfce4-notifyd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1677 (polkit-gnome-au) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1679 (xcape) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1683 (nm-applet) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1686 (spice-vdagent) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1695 (blueman-applet) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1696 (ayatana-indicat) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1703 (applet.py) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1704 (xfce4-power-man) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1714 (xfce4-screensav) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1715 (spice-vdagentd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1719 (update-notifier) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1721 (xiccd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1734 (gvfs-udisks2-vo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1751 (colord) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1754 (gvfs-mtp-volume) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1794 (gvfs-goa-volume) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1814 (gvfs-gphoto2-vo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1867 (gvfsd-trash) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1912 (obexd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1916 (user-session-he) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2001 (snapd-desktop-i) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 29751 (dconf-service) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 69805 (bash) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 69809 (python) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 69956 (sshd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 70001 (sshd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 70002 (bash) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 70006 (tail) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 76009 (bash) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 76011 (sudo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.2 s: pid 76123 (gcc) UNKNOWN -> INTERACTIVE: got 2% of a CPU, wanted 5%, burst 4.30 ms, 67% of switches voluntary
+headroomd: 5.2 s: pid 76124 (cc1) UNKNOWN -> BATCH: got 84% of a CPU, wanted 94%, burst 171.12 ms, 0% of switches voluntary
+headroomd: 5.4 s: pid 748 (accounts-daemon) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.10 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 784 (udisksd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.08 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 1631 (panel-1-whisker) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.10 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 1785 (gvfs-afc-volume) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.04 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 5626 (fwupd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.11 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 76127 (gcc) UNKNOWN -> INTERACTIVE: got 9% of a CPU, wanted 33%, burst 2.84 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 76128 (cc1) UNKNOWN -> BATCH: got 72% of a CPU, wanted 85%, burst 47.33 ms, 0% of switches voluntary
+headroomd: 5.4 s: pid 76129 (as) UNKNOWN -> BATCH: got 45% of a CPU, wanted 77%, burst 16.23 ms, 0% of switches voluntary
+headroomd: 5.6 s: pid 76131 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 8%, burst 2.71 ms, 67% of switches voluntary
+headroomd: 5.6 s: pid 76132 (cc1) UNKNOWN -> BATCH: got 98% of a CPU, wanted 98%, burst 164.50 ms, 0% of switches voluntary
+headroomd: 5.6 s: pid 76133 (as) UNKNOWN -> BATCH: got 70% of a CPU, wanted 86%, burst 12.59 ms, 0% of switches voluntary
+headroomd: 5.8 s: pid 76135 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 7%, burst 3.21 ms, 50% of switches voluntary
+headroomd: 5.8 s: pid 76136 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 95%, burst 180.30 ms, 0% of switches voluntary
+headroomd: 6.0 s: pid 76140 (gcc) UNKNOWN -> INTERACTIVE: got 10% of a CPU, wanted 17%, burst 2.44 ms, 100% of switches voluntary
+headroomd: 6.0 s: pid 76141 (cc1) UNKNOWN -> BATCH: got 78% of a CPU, wanted 79%, burst 37.09 ms, 0% of switches voluntary
+headroomd: 6.2 s: pid 76148 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 8%, burst 3.65 ms, 67% of switches voluntary
+headroomd: 6.2 s: pid 76151 (gcc) UNKNOWN -> INTERACTIVE: got 46% of a CPU, wanted 55%, burst 4.18 ms, 33% of switches voluntary
+headroomd: 6.2 s: pid 76152 (collect2) UNKNOWN -> INTERACTIVE: got 42% of a CPU, wanted 44%, burst 4.16 ms, 33% of switches voluntary
+headroomd: 6.4 s: pid 76157 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 8%, burst 2.83 ms, 67% of switches voluntary
+headroomd: 6.4 s: pid 76158 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 7%, burst 2.72 ms, 67% of switches voluntary
+headroomd: 6.4 s: pid 76159 (collect2) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 5%, burst 1.91 ms, 67% of switches voluntary
+headroomd: 6.4 s: pid 76160 (collect2) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 9%, burst 2.59 ms, 67% of switches voluntary
+headroomd: 6.4 s: pid 76161 (ld) UNKNOWN -> BATCH: got 80% of a CPU, wanted 80%, burst 79.31 ms, 0% of switches voluntary
+headroomd: 6.4 s: pid 76162 (ld) UNKNOWN -> BATCH: got 95% of a CPU, wanted 95%, burst 84.61 ms, 0% of switches voluntary
+headroomd: 6.6 s: pid 76169 (gcc) UNKNOWN -> INTERACTIVE: got 12% of a CPU, wanted 15%, burst 5.84 ms, 50% of switches voluntary
+headroomd: 6.6 s: pid 76170 (collect2) UNKNOWN -> INTERACTIVE: got 8% of a CPU, wanted 14%, burst 3.16 ms, 67% of switches voluntary
+headroomd: 6.6 s: pid 76171 (ld) UNKNOWN -> BATCH: got 71% of a CPU, wanted 87%, burst 53.29 ms, 0% of switches voluntary
+headroomd: 6.6 s: pid 76172 (gcc) UNKNOWN -> INTERACTIVE: got 25% of a CPU, wanted 59%, burst 2.08 ms, 60% of switches voluntary
+headroomd: 6.6 s: pid 76173 (as) UNKNOWN -> BATCH: got 74% of a CPU, wanted 81%, burst 11.47 ms, 0% of switches voluntary
+headroomd: 6.6 s: pid 76174 (collect2) UNKNOWN -> INTERACTIVE: got 23% of a CPU, wanted 23%, burst 3.51 ms, 100% of switches voluntary
+headroomd: 6.8 s: pid 76182 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 7%, burst 2.57 ms, 100% of switches voluntary
+headroomd: 6.8 s: pid 76183 (collect2) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 8%, burst 2.22 ms, 67% of switches voluntary
+headroomd: 6.8 s: pid 76184 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 8%, burst 1.75 ms, 100% of switches voluntary
+headroomd: 6.8 s: pid 76185 (ld) UNKNOWN -> BATCH: got 98% of a CPU, wanted 98%, burst 102.39 ms, 0% of switches voluntary
+headroomd: 6.8 s: pid 76188 (gcc) UNKNOWN -> INTERACTIVE: got 17% of a CPU, wanted 21%, burst 6.42 ms, 67% of switches voluntary
+headroomd: 6.8 s: pid 76189 (collect2) UNKNOWN -> INTERACTIVE: got 12% of a CPU, wanted 13%, burst 3.75 ms, 67% of switches voluntary
+headroomd: 6.8 s: pid 76190 (ld) UNKNOWN -> BATCH: got 94% of a CPU, wanted 95%, burst 51.91 ms, 0% of switches voluntary
+headroomd: 8.2 s: pid 76195 (make) UNKNOWN -> INTERACTIVE: got 23% of a CPU, wanted 23%, burst 3.88 ms, 100% of switches voluntary
+headroomd: 8.2 s: pid 76200 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 4%, burst 3.37 ms, 50% of switches voluntary
+headroomd: 8.2 s: pid 76201 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 4%, burst 3.28 ms, 100% of switches voluntary
+headroomd: 8.2 s: pid 76202 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 5%, burst 3.16 ms, 40% of switches voluntary
+headroomd: 8.2 s: pid 76203 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 5%, burst 3.15 ms, 50% of switches voluntary
+headroomd: 8.2 s: pid 76204 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 94%, burst 147.77 ms, 0% of switches voluntary
+headroomd: 8.2 s: pid 76205 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 95%, burst 149.33 ms, 0% of switches voluntary
+headroomd: 8.2 s: pid 76206 (cc1) UNKNOWN -> BATCH: got 91% of a CPU, wanted 93%, burst 143.84 ms, 0% of switches voluntary
+headroomd: 8.2 s: pid 76207 (cc1) UNKNOWN -> BATCH: got 86% of a CPU, wanted 98%, burst 127.52 ms, 0% of switches voluntary
+headroomd: 8.2 s: demote pid 76195 (make): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.2 s: demote pid 76200 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.2 s: demote pid 76201 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.2 s: demote pid 76202 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.2 s: demote pid 76203 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.2 s: demote pid 76204 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.2 s: demote pid 76205 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.2 s: demote pid 76206 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.2 s: demote pid 76207 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.6 s: pid 76210 (gcc) UNKNOWN -> INTERACTIVE: got 35% of a CPU, wanted 39%, burst 4.73 ms, 67% of switches voluntary
+headroomd: 8.8 s: pid 76211 (cc1) UNKNOWN -> BATCH: got 99% of a CPU, wanted 102%, burst 101.69 ms, 0% of switches voluntary
+headroomd: 8.8 s: pid 76214 (gcc) UNKNOWN -> INTERACTIVE: got 10% of a CPU, wanted 13%, burst 8.25 ms, 50% of switches voluntary
+headroomd: 8.8 s: pid 76215 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 95%, burst 141.80 ms, 0% of switches voluntary
+headroomd: 9.0 s: pid 76216 (as) UNKNOWN -> BATCH: got 83% of a CPU, wanted 84%, burst 10.65 ms, 0% of switches voluntary
+headroomd: 9.2 s: pid 76219 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 6%, burst 2.35 ms, 100% of switches voluntary
+headroomd: 9.2 s: pid 76220 (cc1) UNKNOWN -> BATCH: got 87% of a CPU, wanted 97%, burst 136.21 ms, 0% of switches voluntary
+headroomd: 9.2 s: pid 76222 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 10%, burst 2.77 ms, 50% of switches voluntary
+headroomd: 9.2 s: pid 76223 (cc1) UNKNOWN -> BATCH: got 91% of a CPU, wanted 92%, burst 125.26 ms, 0% of switches voluntary
+headroomd: 9.2 s: pid 76226 (gcc) UNKNOWN -> INTERACTIVE: got 8% of a CPU, wanted 23%, burst 2.71 ms, 100% of switches voluntary
+headroomd: 9.2 s: pid 76227 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 96%, burst 55.23 ms, 0% of switches voluntary
+headroomd: 9.4 s: pid 76230 (gcc) UNKNOWN -> INTERACTIVE: got 9% of a CPU, wanted 19%, burst 2.94 ms, 50% of switches voluntary
+headroomd: 9.4 s: pid 76231 (cc1) UNKNOWN -> BATCH: got 83% of a CPU, wanted 85%, burst 44.94 ms, 0% of switches voluntary
+headroomd: 9.6 s: pid 76234 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 8%, burst 2.50 ms, 100% of switches voluntary
+headroomd: 9.6 s: pid 76235 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 96%, burst 86.13 ms, 0% of switches voluntary
+headroomd: 10.2 s: pid 76238 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 8%, burst 2.60 ms, 100% of switches voluntary
+headroomd: 10.2 s: pid 76239 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 97%, burst 182.80 ms, 0% of switches voluntary
+headroomd: 10.2 s: pid 76242 (gcc) UNKNOWN -> INTERACTIVE: got 22% of a CPU, wanted 62%, burst 2.61 ms, 100% of switches voluntary
+headroomd: 10.2 s: pid 76243 (cc1) UNKNOWN -> INTERACTIVE: got 50% of a CPU, wanted 59%, burst 12.19 ms, 0% of switches voluntary
+headroomd: 10.4 s: pid 76246 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 12%, burst 1.97 ms, 67% of switches voluntary
+headroomd: 10.4 s: pid 76247 (cc1) UNKNOWN -> BATCH: got 87% of a CPU, wanted 87%, burst 57.47 ms, 0% of switches voluntary
+headroomd: 10.4 s: pid 76248 (as) UNKNOWN -> BATCH: got 59% of a CPU, wanted 66%, burst 9.67 ms, 0% of switches voluntary
+headroomd: 10.6 s: pid 76252 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 5%, burst 2.63 ms, 67% of switches voluntary
+headroomd: 10.6 s: pid 76253 (cc1) UNKNOWN -> BATCH: got 91% of a CPU, wanted 92%, burst 109.89 ms, 0% of switches voluntary
+headroomd: 10.6 s: pid 76255 (gcc) UNKNOWN -> INTERACTIVE: got 11% of a CPU, wanted 41%, burst 4.75 ms, 50% of switches voluntary
+headroomd: 10.6 s: pid 76257 (cc1) UNKNOWN -> BATCH: got 83% of a CPU, wanted 90%, burst 50.09 ms, 0% of switches voluntary
+headroomd: 10.6 s: pid 76258 (gcc) UNKNOWN -> INTERACTIVE: got 8% of a CPU, wanted 27%, burst 2.53 ms, 100% of switches voluntary
+headroomd: 10.6 s: pid 76259 (cc1) UNKNOWN -> BATCH: got 90% of a CPU, wanted 92%, burst 45.90 ms, 0% of switches voluntary
+headroomd: 10.8 s: pid 76262 (make) UNKNOWN -> BATCH: got 62% of a CPU, wanted 62%, burst 10.88 ms, 0% of switches voluntary
+headroomd: 11.0 s: pid 76263 (gcc) UNKNOWN -> INTERACTIVE: got 2% of a CPU, wanted 9%, burst 1.81 ms, 100% of switches voluntary
+headroomd: 11.0 s: pid 76264 (cc1) UNKNOWN -> BATCH: got 96% of a CPU, wanted 97%, burst 200.00 ms, 0% of switches voluntary
+headroomd: 11.0 s: pid 76266 (gcc) UNKNOWN -> INTERACTIVE: got 2% of a CPU, wanted 8%, burst 1.75 ms, 100% of switches voluntary
+headroomd: 11.0 s: pid 76267 (cc1) UNKNOWN -> BATCH: got 83% of a CPU, wanted 100%, burst 157.49 ms, 0% of switches voluntary
+headroomd: 11.2 s: pid 76270 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 9%, burst 3.03 ms, 67% of switches voluntary
+headroomd: 11.2 s: pid 76271 (cc1) UNKNOWN -> BATCH: got 80% of a CPU, wanted 91%, burst 89.11 ms, 0% of switches voluntary
+headroomd: 11.4 s: pid 76272 (as) UNKNOWN -> BATCH: got 53% of a CPU, wanted 75%, burst 13.54 ms, 0% of switches voluntary
+headroomd: 11.6 s: pid 76274 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 6%, burst 2.67 ms, 67% of switches voluntary
+headroomd: 11.6 s: pid 76275 (cc1) UNKNOWN -> BATCH: got 85% of a CPU, wanted 97%, burst 129.79 ms, 0% of switches voluntary
+headroomd: 11.6 s: pid 76276 (as) UNKNOWN -> BATCH: got 73% of a CPU, wanted 73%, burst 17.15 ms, 0% of switches voluntary
+headroomd: 11.8 s: pid 76278 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 4%, burst 2.85 ms, 67% of switches voluntary
+headroomd: 11.8 s: pid 76279 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 96%, burst 165.22 ms, 0% of switches voluntary
+headroomd: 11.8 s: pid 76282 (gcc) UNKNOWN -> INTERACTIVE: got 57% of a CPU, wanted 58%, burst 7.17 ms, 40% of switches voluntary
+headroomd: 11.8 s: pid 76283 (cc1) UNKNOWN -> INTERACTIVE: got 56% of a CPU, wanted 57%, burst 8.56 ms, 0% of switches voluntary
+headroomd: 12.2 s: pid 76287 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 11%, burst 2.80 ms, 67% of switches voluntary
+headroomd: 12.2 s: pid 76288 (cc1) UNKNOWN -> BATCH: got 80% of a CPU, wanted 95%, burst 68.67 ms, 0% of switches voluntary
+headroomd: 12.2 s: pid 76290 (gcc) UNKNOWN -> INTERACTIVE: got 8% of a CPU, wanted 10%, burst 2.54 ms, 50% of switches voluntary
+headroomd: 12.2 s: pid 76291 (cc1) UNKNOWN -> BATCH: got 84% of a CPU, wanted 84%, burst 55.36 ms, 0% of switches voluntary
+headroomd: 12.8 s: pid 76294 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 9%, burst 2.46 ms, 67% of switches voluntary
+headroomd: 12.8 s: pid 76295 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 95%, burst 117.87 ms, 0% of switches voluntary
+headroomd: 13.0 s: pid 76296 (as) UNKNOWN -> BATCH: got 79% of a CPU, wanted 81%, burst 22.10 ms, 0% of switches voluntary
+headroomd: 13.2 s: pid 76300 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 12%, burst 3.34 ms, 50% of switches voluntary
+headroomd: 13.2 s: pid 76301 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 11%, burst 2.66 ms, 100% of switches voluntary
+headroomd: 13.2 s: pid 76302 (cc1) UNKNOWN -> BATCH: got 93% of a CPU, wanted 93%, burst 87.94 ms, 0% of switches voluntary
+headroomd: 13.2 s: pid 76303 (cc1) UNKNOWN -> BATCH: got 75% of a CPU, wanted 92%, burst 71.28 ms, 0% of switches voluntary
+headroomd: 13.4 s: pid 76306 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 14%, burst 2.53 ms, 100% of switches voluntary
+headroomd: 13.4 s: pid 76307 (cc1) UNKNOWN -> BATCH: got 84% of a CPU, wanted 96%, burst 57.48 ms, 0% of switches voluntary
+headroomd: 13.8 s: pid 76310 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 4%, burst 2.62 ms, 100% of switches voluntary
+headroomd: 13.8 s: pid 76311 (cc1) UNKNOWN -> BATCH: got 87% of a CPU, wanted 99%, burst 132.85 ms, 0% of switches voluntary
+headroomd: 14.0 s: pid 76314 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 8%, burst 3.32 ms, 67% of switches voluntary
+headroomd: 14.0 s: pid 76315 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 94%, burst 116.79 ms, 0% of switches voluntary
+headroomd: 14.4 s: pid 76318 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 6%, burst 3.56 ms, 67% of switches voluntary
+headroomd: 14.4 s: pid 76320 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 94%, burst 167.46 ms, 0% of switches voluntary
+headroomd: 14.4 s: pid 76324 (gcc) UNKNOWN -> INTERACTIVE: got 28% of a CPU, wanted 38%, burst 3.90 ms, 33% of switches voluntary
+headroomd: 14.4 s: pid 76325 (collect2) UNKNOWN -> INTERACTIVE: got 48% of a CPU, wanted 70%, burst 4.40 ms, 50% of switches voluntary
+headroomd: 14.6 s: pid 76330 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 9%, burst 2.98 ms, 67% of switches voluntary
+headroomd: 14.6 s: pid 76331 (collect2) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 7%, burst 1.70 ms, 100% of switches voluntary
+headroomd: 14.6 s: pid 76333 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 15%, burst 2.65 ms, 67% of switches voluntary
+headroomd: 14.6 s: pid 76334 (collect2) UNKNOWN -> INTERACTIVE: got 10% of a CPU, wanted 14%, burst 4.13 ms, 67% of switches voluntary
+headroomd: 14.6 s: pid 76335 (ld) UNKNOWN -> BATCH: got 91% of a CPU, wanted 91%, burst 69.30 ms, 0% of switches voluntary
+headroomd: 14.8 s: pid 76342 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 11%, burst 2.89 ms, 67% of switches voluntary
+headroomd: 14.8 s: pid 76343 (collect2) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 9%, burst 1.82 ms, 100% of switches voluntary
+headroomd: 14.8 s: pid 76344 (ld) UNKNOWN -> BATCH: got 67% of a CPU, wanted 76%, burst 58.57 ms, 0% of switches voluntary
+headroomd: 14.8 s: pid 76345 (gcc) UNKNOWN -> INTERACTIVE: got 42% of a CPU, wanted 51%, burst 8.03 ms, 67% of switches voluntary
+headroomd: 14.8 s: pid 76346 (collect2) UNKNOWN -> INTERACTIVE: got 23% of a CPU, wanted 43%, burst 2.07 ms, 100% of switches voluntary
+headroomd: 14.8 s: pid 76347 (ld) UNKNOWN -> INTERACTIVE: got 56% of a CPU, wanted 60%, burst 10.21 ms, 0% of switches voluntary
+headroomd: 15.0 s: pid 76358 (gcc) UNKNOWN -> INTERACTIVE: got 13% of a CPU, wanted 22%, burst 3.13 ms, 67% of switches voluntary
+headroomd: 15.0 s: pid 76359 (collect2) UNKNOWN -> INTERACTIVE: got 9% of a CPU, wanted 18%, burst 1.79 ms, 100% of switches voluntary
+headroomd: 15.0 s: pid 76360 (gcc) UNKNOWN -> INTERACTIVE: got 16% of a CPU, wanted 21%, burst 3.24 ms, 67% of switches voluntary
+headroomd: 15.0 s: pid 76361 (ld) UNKNOWN -> BATCH: got 79% of a CPU, wanted 88%, burst 31.75 ms, 0% of switches voluntary
+headroomd: 15.0 s: pid 76362 (collect2) UNKNOWN -> INTERACTIVE: got 13% of a CPU, wanted 26%, burst 2.72 ms, 67% of switches voluntary
+headroomd: 15.0 s: pid 76363 (ld) UNKNOWN -> BATCH: got 81% of a CPU, wanted 81%, burst 24.79 ms, 0% of switches voluntary
+headroomd: 15.4 s: pid 69809 (python) IDLE -> INTERACTIVE: got 0% of a CPU, wanted 1%, burst 0.20 ms, 100% of switches voluntary
+headroomd: 15.8 s: pid 76370 (as) UNKNOWN -> BATCH: got 76% of a CPU, wanted 76%, burst 18.33 ms, 0% of switches voluntary
+headroomd: 16.2 s: pid 76374 (make) UNKNOWN -> INTERACTIVE: got 20% of a CPU, wanted 20%, burst 6.26 ms, 100% of switches voluntary
+headroomd: 16.2 s: pid 76378 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 5%, burst 3.64 ms, 100% of switches voluntary
+headroomd: 16.2 s: pid 76379 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 5%, burst 3.52 ms, 50% of switches voluntary
+headroomd: 16.2 s: pid 76381 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 7%, burst 2.71 ms, 100% of switches voluntary
+headroomd: 16.2 s: pid 76382 (cc1) UNKNOWN -> BATCH: got 78% of a CPU, wanted 99%, burst 121.54 ms, 0% of switches voluntary
+headroomd: 16.2 s: pid 76383 (cc1) UNKNOWN -> BATCH: got 97% of a CPU, wanted 97%, burst 152.17 ms, 0% of switches voluntary
+headroomd: 16.2 s: pid 76384 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 4%, burst 2.39 ms, 67% of switches voluntary
+headroomd: 16.2 s: pid 76385 (cc1) UNKNOWN -> BATCH: got 97% of a CPU, wanted 98%, burst 152.37 ms, 0% of switches voluntary
+headroomd: 16.2 s: pid 76386 (cc1) UNKNOWN -> BATCH: got 82% of a CPU, wanted 94%, burst 128.18 ms, 0% of switches voluntary
+headroomd: 16.2 s: demote pid 76374 (make): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.2 s: demote pid 76378 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.2 s: demote pid 76379 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.2 s: demote pid 76381 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.2 s: demote pid 76382 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.2 s: demote pid 76383 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.2 s: demote pid 76384 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.2 s: demote pid 76385 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.2 s: demote pid 76386 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.6 s: pid 76387 (as) UNKNOWN -> BATCH: got 71% of a CPU, wanted 84%, burst 23.37 ms, 0% of switches voluntary
+headroomd: 16.8 s: pid 76390 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 9%, burst 2.75 ms, 67% of switches voluntary
+headroomd: 16.8 s: pid 76391 (cc1) UNKNOWN -> BATCH: got 85% of a CPU, wanted 97%, burst 150.46 ms, 0% of switches voluntary
+headroomd: 16.8 s: pid 76393 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 7%, burst 2.77 ms, 67% of switches voluntary
+headroomd: 16.8 s: pid 76394 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 95%, burst 149.55 ms, 0% of switches voluntary
+headroomd: 17.0 s: pid 76398 (gcc) UNKNOWN -> INTERACTIVE: got 14% of a CPU, wanted 23%, burst 2.44 ms, 100% of switches voluntary
+headroomd: 17.0 s: pid 76399 (cc1) UNKNOWN -> BATCH: got 62% of a CPU, wanted 71%, burst 22.21 ms, 0% of switches voluntary
+headroomd: 17.0 s: pid 76401 (gcc) UNKNOWN -> INTERACTIVE: got 19% of a CPU, wanted 59%, burst 2.43 ms, 100% of switches voluntary
+headroomd: 17.0 s: pid 76402 (cc1) UNKNOWN -> BATCH: got 63% of a CPU, wanted 64%, burst 16.65 ms, 0% of switches voluntary
+headroomd: 17.4 s: pid 76405 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 7%, burst 2.39 ms, 67% of switches voluntary
+headroomd: 17.4 s: pid 76407 (cc1) UNKNOWN -> BATCH: got 93% of a CPU, wanted 93%, burst 137.38 ms, 0% of switches voluntary
+headroomd: 17.4 s: pid 76409 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 8%, burst 2.64 ms, 67% of switches voluntary
+headroomd: 17.4 s: pid 76410 (cc1) UNKNOWN -> BATCH: got 81% of a CPU, wanted 93%, burst 87.68 ms, 0% of switches voluntary
+headroomd: 17.6 s: pid 76413 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 12%, burst 2.96 ms, 67% of switches voluntary
+headroomd: 17.6 s: pid 76414 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 95%, burst 89.32 ms, 0% of switches voluntary
+headroomd: 18.0 s: pid 76416 (as) UNKNOWN -> BATCH: got 61% of a CPU, wanted 61%, burst 33.04 ms, 0% of switches voluntary
+headroomd: 18.0 s: pid 76418 (gcc) UNKNOWN -> INTERACTIVE: got 20% of a CPU, wanted 61%, burst 4.88 ms, 50% of switches voluntary
+headroomd: 18.0 s: pid 76419 (cc1) UNKNOWN -> BATCH: got 55% of a CPU, wanted 63%, burst 8.00 ms, 0% of switches voluntary
+headroomd: 18.2 s: pid 76421 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 7%, burst 2.82 ms, 67% of switches voluntary
+headroomd: 18.2 s: pid 76422 (cc1) UNKNOWN -> BATCH: got 96% of a CPU, wanted 96%, burst 120.31 ms, 0% of switches voluntary
+headroomd: 18.4 s: pid 76425 (as) UNKNOWN -> BATCH: got 85% of a CPU, wanted 87%, burst 45.46 ms, 0% of switches voluntary
+headroomd: 18.4 s: pid 76427 (gcc) UNKNOWN -> INTERACTIVE: got 18% of a CPU, wanted 35%, burst 3.06 ms, 67% of switches voluntary
+headroomd: 18.4 s: pid 76428 (cc1) UNKNOWN -> BATCH: got 79% of a CPU, wanted 93%, burst 19.74 ms, 0% of switches voluntary
+headroomd: 18.4 s: pid 76430 (as) UNKNOWN -> BATCH: got 77% of a CPU, wanted 79%, burst 19.99 ms, 0% of switches voluntary
+headroomd: 18.4 s: pid 76431 (gcc) UNKNOWN -> INTERACTIVE: got 18% of a CPU, wanted 40%, burst 2.32 ms, 50% of switches voluntary
+headroomd: 18.4 s: pid 76432 (cc1) UNKNOWN -> BATCH: got 87% of a CPU, wanted 89%, burst 14.01 ms, 0% of switches voluntary
+headroomd: 18.6 s: pid 69809 (python) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.15 ms, 100% of switches voluntary
+headroomd: 18.6 s: pid 76434 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 4%, burst 2.74 ms, 67% of switches voluntary
+headroomd: 18.6 s: pid 76435 (cc1) UNKNOWN -> BATCH: got 93% of a CPU, wanted 94%, burst 161.77 ms, 0% of switches voluntary
+headroomd: 18.6 s: pid 76437 (gcc) UNKNOWN -> INTERACTIVE: got 10% of a CPU, wanted 14%, burst 7.81 ms, 67% of switches voluntary
+headroomd: 18.6 s: pid 76438 (cc1) UNKNOWN -> BATCH: got 92% of a CPU, wanted 93%, burst 132.93 ms, 0% of switches voluntary
+headroomd: 18.8 s: pid 76442 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 17%, burst 2.73 ms, 67% of switches voluntary
+headroomd: 18.8 s: pid 76443 (cc1) UNKNOWN -> BATCH: got 91% of a CPU, wanted 91%, burst 79.77 ms, 0% of switches voluntary
+headroomd: 18.8 s: pid 76445 (gcc) UNKNOWN -> INTERACTIVE: got 10% of a CPU, wanted 30%, burst 2.35 ms, 100% of switches voluntary
+headroomd: 18.8 s: pid 76446 (cc1) UNKNOWN -> BATCH: got 85% of a CPU, wanted 86%, burst 41.02 ms, 0% of switches voluntary
+headroomd: 19.2 s: pid 76447 (as) UNKNOWN -> BATCH: got 82% of a CPU, wanted 83%, burst 34.09 ms, 0% of switches voluntary
+headroomd: 19.4 s: pid 76449 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 7%, burst 4.62 ms, 50% of switches voluntary
+headroomd: 19.4 s: pid 76450 (cc1) UNKNOWN -> BATCH: got 96% of a CPU, wanted 98%, burst 168.57 ms, 0% of switches voluntary
+headroomd: 19.4 s: pid 76453 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 16%, burst 2.37 ms, 100% of switches voluntary
+headroomd: 19.4 s: pid 76454 (cc1) UNKNOWN -> BATCH: got 91% of a CPU, wanted 91%, burst 97.37 ms, 0% of switches voluntary
+headroomd: 19.6 s: pid 76457 (gcc) UNKNOWN -> INTERACTIVE: got 11% of a CPU, wanted 13%, burst 4.04 ms, 50% of switches voluntary
+headroomd: 19.6 s: pid 76458 (cc1) UNKNOWN -> BATCH: got 89% of a CPU, wanted 90%, burst 57.52 ms, 0% of switches voluntary
+headroomd: 19.8 s: pid 76459 (as) UNKNOWN -> BATCH: got 56% of a CPU, wanted 65%, burst 13.43 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 76461 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 7%, burst 2.44 ms, 100% of switches voluntary
+headroomd: 20.0 s: pid 76462 (cc1) UNKNOWN -> BATCH: got 84% of a CPU, wanted 94%, burst 122.92 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 76465 (gcc) UNKNOWN -> INTERACTIVE: got 13% of a CPU, wanted 30%, burst 2.93 ms, 67% of switches voluntary
+headroomd: 20.0 s: pid 76466 (cc1) UNKNOWN -> BATCH: got 94% of a CPU, wanted 94%, burst 34.40 ms, 0% of switches voluntary
+headroomd: 20.2 s: pid 76469 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 12%, burst 1.74 ms, 100% of switches voluntary
+headroomd: 20.2 s: pid 76470 (cc1) UNKNOWN -> BATCH: got 61% of a CPU, wanted 71%, burst 31.11 ms, 0% of switches voluntary
+headroomd: 20.6 s: pid 76473 (gcc) UNKNOWN -> INTERACTIVE: got 14% of a CPU, wanted 19%, burst 3.06 ms, 40% of switches voluntary
+headroomd: 20.6 s: pid 76474 (cc1) UNKNOWN -> BATCH: got 90% of a CPU, wanted 91%, burst 30.13 ms, 0% of switches voluntary
+headroomd: 21.0 s: pid 76477 (gcc) UNKNOWN -> INTERACTIVE: got 17% of a CPU, wanted 20%, burst 1.85 ms, 75% of switches voluntary
+headroomd: 21.0 s: pid 76478 (cc1) UNKNOWN -> BATCH: got 83% of a CPU, wanted 84%, burst 20.18 ms, 0% of switches voluntary
+headroomd: 21.2 s: pid 76479 (as) UNKNOWN -> BATCH: got 94% of a CPU, wanted 94%, burst 110.79 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 76481 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 12%, burst 2.42 ms, 100% of switches voluntary
+headroomd: 21.4 s: pid 76482 (cc1) UNKNOWN -> BATCH: got 95% of a CPU, wanted 96%, burst 167.94 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 76485 (gcc) UNKNOWN -> INTERACTIVE: got 29% of a CPU, wanted 29%, burst 5.05 ms, 100% of switches voluntary
+headroomd: 21.6 s: pid 76486 (cc1) UNKNOWN -> BATCH: got 98% of a CPU, wanted 104%, burst 98.00 ms, 0% of switches voluntary
+headroomd: 21.8 s: pid 76489 (gcc) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 11%, burst 2.92 ms, 67% of switches voluntary
+headroomd: 21.8 s: pid 76490 (cc1) UNKNOWN -> BATCH: got 87% of a CPU, wanted 96%, burst 116.89 ms, 0% of switches voluntary
+headroomd: 21.8 s: pid 76491 (as) UNKNOWN -> BATCH: got 64% of a CPU, wanted 76%, burst 28.12 ms, 0% of switches voluntary
+headroomd: 22.0 s: pid 76493 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 9%, burst 5.02 ms, 50% of switches voluntary
+headroomd: 22.0 s: pid 76494 (cc1) UNKNOWN -> BATCH: got 85% of a CPU, wanted 96%, burst 135.30 ms, 0% of switches voluntary
+headroomd: 22.2 s: pid 76495 (as) UNKNOWN -> BATCH: got 75% of a CPU, wanted 83%, burst 26.25 ms, 0% of switches voluntary
+headroomd: 22.4 s: pid 76498 (gcc) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 4%, burst 2.45 ms, 100% of switches voluntary
+headroomd: 22.4 s: pid 76499 (cc1) UNKNOWN -> BATCH: got 79% of a CPU, wanted 98%, burst 147.22 ms, 0% of switches voluntary
+headroomd: 22.4 s: pid 76503 (gcc) UNKNOWN -> INTERACTIVE: got 7% of a CPU, wanted 11%, burst 2.53 ms, 67% of switches voluntary
+headroomd: 22.4 s: pid 76504 (collect2) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 9%, burst 2.01 ms, 67% of switches voluntary
+headroomd: 22.4 s: pid 76505 (ld) UNKNOWN -> BATCH: got 92% of a CPU, wanted 92%, burst 60.69 ms, 0% of switches voluntary
+headroomd: 22.4 s: pid 76506 (gcc) UNKNOWN -> INTERACTIVE: got 19% of a CPU, wanted 42%, burst 2.51 ms, 100% of switches voluntary
+headroomd: 22.4 s: pid 76507 (collect2) UNKNOWN -> INTERACTIVE: got 14% of a CPU, wanted 24%, burst 1.85 ms, 100% of switches voluntary
+headroomd: 22.4 s: pid 76508 (ld) UNKNOWN -> BATCH: got 71% of a CPU, wanted 73%, burst 11.59 ms, 0% of switches voluntary
+headroomd: 22.6 s: pid 76515 (gcc) UNKNOWN -> INTERACTIVE: got 13% of a CPU, wanted 21%, burst 2.76 ms, 67% of switches voluntary
+headroomd: 22.6 s: pid 76516 (collect2) UNKNOWN -> INTERACTIVE: got 11% of a CPU, wanted 53%, burst 1.74 ms, 100% of switches voluntary
+headroomd: 22.6 s: pid 76517 (ld) UNKNOWN -> BATCH: got 48% of a CPU, wanted 81%, burst 15.35 ms, 0% of switches voluntary
+headroomd: 22.6 s: pid 76518 (gcc) UNKNOWN -> INTERACTIVE: got 14% of a CPU, wanted 22%, burst 2.29 ms, 67% of switches voluntary
+headroomd: 22.6 s: pid 76519 (collect2) UNKNOWN -> INTERACTIVE: got 12% of a CPU, wanted 24%, burst 1.30 ms, 100% of switches voluntary
+headroomd: 22.6 s: pid 76520 (ld) UNKNOWN -> BATCH: got 82% of a CPU, wanted 83%, burst 18.58 ms, 0% of switches voluntary
+headroomd: 22.8 s: pid 76521 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 17%, burst 3.03 ms, 50% of switches voluntary
+headroomd: 22.8 s: pid 76523 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 9%, burst 2.79 ms, 100% of switches voluntary
+headroomd: 22.8 s: pid 76524 (collect2) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 9%, burst 1.83 ms, 100% of switches voluntary
+headroomd: 22.8 s: pid 76525 (ld) UNKNOWN -> BATCH: got 69% of a CPU, wanted 89%, burst 61.23 ms, 0% of switches voluntary
+headroomd: 23.0 s: pid 76534 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 10%, burst 3.02 ms, 67% of switches voluntary
+headroomd: 23.0 s: pid 76535 (collect2) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 7%, burst 1.98 ms, 100% of switches voluntary
+headroomd: 23.0 s: pid 76536 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 10%, burst 2.95 ms, 67% of switches voluntary
+headroomd: 23.0 s: pid 76537 (ld) UNKNOWN -> BATCH: got 82% of a CPU, wanted 94%, burst 77.63 ms, 0% of switches voluntary
+headroomd: 23.0 s: pid 76538 (collect2) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 20%, burst 1.97 ms, 100% of switches voluntary
+headroomd: 23.0 s: pid 76539 (ld) UNKNOWN -> BATCH: got 83% of a CPU, wanted 96%, burst 70.68 ms, 0% of switches voluntary
+headroomd: 23.0 s: pid 76540 (gcc) UNKNOWN -> INTERACTIVE: got 9% of a CPU, wanted 12%, burst 3.07 ms, 67% of switches voluntary
+headroomd: 23.0 s: pid 76541 (collect2) UNKNOWN -> INTERACTIVE: got 9% of a CPU, wanted 16%, burst 2.60 ms, 67% of switches voluntary
+headroomd: 23.0 s: pid 76542 (ld) UNKNOWN -> BATCH: got 81% of a CPU, wanted 81%, burst 44.91 ms, 0% of switches voluntary
+headroomd: 23.6 s: pid 69809 (python) IDLE -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 1.20 ms, 100% of switches voluntary
+headroomd: 24.0 s: pid 76550 (gcc) UNKNOWN -> INTERACTIVE: got 17% of a CPU, wanted 17%, burst 2.69 ms, 100% of switches voluntary
+headroomd: 24.0 s: pid 76551 (collect2) UNKNOWN -> INTERACTIVE: got 13% of a CPU, wanted 13%, burst 2.14 ms, 100% of switches voluntary
+headroomd: 24.0 s: pid 76552 (ld) UNKNOWN -> BATCH: got 78% of a CPU, wanted 78%, burst 17.66 ms, 0% of switches voluntary
+headroomd: 24.2 s: pid 76553 (make) UNKNOWN -> INTERACTIVE: got 33% of a CPU, wanted 36%, burst 5.70 ms, 75% of switches voluntary
+headroomd: 24.2 s: pid 76558 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 6%, burst 2.96 ms, 100% of switches voluntary
+headroomd: 24.2 s: pid 76559 (gcc) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 6%, burst 3.02 ms, 50% of switches voluntary
+headroomd: 24.2 s: pid 76560 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 5%, burst 2.71 ms, 100% of switches voluntary
+headroomd: 24.2 s: pid 76561 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 6%, burst 2.51 ms, 100% of switches voluntary
+headroomd: 24.2 s: pid 76562 (cc1) UNKNOWN -> BATCH: got 98% of a CPU, wanted 98%, burst 94.22 ms, 0% of switches voluntary
+headroomd: 24.2 s: pid 76563 (cc1) UNKNOWN -> BATCH: got 84% of a CPU, wanted 96%, burst 81.26 ms, 0% of switches voluntary
+headroomd: 24.2 s: pid 76564 (cc1) UNKNOWN -> BATCH: got 93% of a CPU, wanted 93%, burst 89.76 ms, 0% of switches voluntary
+headroomd: 24.2 s: pid 76565 (cc1) UNKNOWN -> BATCH: got 93% of a CPU, wanted 95%, burst 90.63 ms, 0% of switches voluntary
+headroomd: 24.2 s: demote pid 76553 (make): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.2 s: demote pid 76558 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.2 s: demote pid 76559 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.2 s: demote pid 76560 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.2 s: demote pid 76561 (gcc): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.2 s: demote pid 76562 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.2 s: demote pid 76563 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.2 s: demote pid 76564 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.2 s: demote pid 76565 (cc1): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.6 s: pid 76568 (gcc) UNKNOWN -> INTERACTIVE: got 15% of a CPU, wanted 21%, burst 3.12 ms, 67% of switches voluntary
+headroomd: 24.6 s: pid 76569 (cc1) UNKNOWN -> INTERACTIVE: got 43% of a CPU, wanted 43%, burst 13.17 ms, 0% of switches voluntary
+headroomd: 24.8 s: pid 76572 (gcc) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 9%, burst 2.88 ms, 67% of switches voluntary
+headroomd: 24.8 s: pid 76573 (cc1) UNKNOWN -> BATCH: got 82% of a CPU, wanted 91%, burst 86.58 ms, 0% of switches voluntary
+headroomd: 25.0 s: pid 76574 (as) UNKNOWN -> INTERACTIVE: got 32% of a CPU, wanted 34%, burst 23.79 ms, 0% of switches voluntary
+headroomd: ran for 25.1 s, used 1.52% of one CPU, made 40 system calls to change priorities
+headroomd: gave 10 processes their own settings back

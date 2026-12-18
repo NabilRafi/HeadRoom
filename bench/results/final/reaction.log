@@ -1,0 +1,478 @@
+headroomd: full mode; Ctrl+C ends it
+headroomd: 0.4 s: pid 748 (accounts-daemon) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.20 ms, 100% of switches voluntary
+headroomd: 0.4 s: pid 69823 (headroomd) UNKNOWN -> INTERACTIVE: got 1% of a CPU, wanted 1%, burst 0.72 ms, 100% of switches voluntary
+headroomd: 1.2 s: pid 69809 (python) UNKNOWN -> INTERACTIVE: got 1% of a CPU, wanted 2%, burst 0.43 ms, 100% of switches voluntary
+headroomd: 1.2 s: pid 69827 (stressgen) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 7%, burst 4.80 ms, 50% of switches voluntary
+headroomd: 1.2 s: pid 69828 (stressgen) UNKNOWN -> BATCH: got 52% of a CPU, wanted 94%, burst 67.58 ms, 0% of switches voluntary
+headroomd: 1.2 s: pid 69829 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 93%, burst 65.02 ms, 0% of switches voluntary
+headroomd: 1.2 s: pid 69830 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 95%, burst 62.39 ms, 0% of switches voluntary
+headroomd: 1.2 s: pid 69831 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 93%, burst 60.92 ms, 0% of switches voluntary
+headroomd: 1.2 s: pid 69832 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 94%, burst 61.74 ms, 0% of switches voluntary
+headroomd: 1.2 s: pid 69833 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 99%, burst 59.46 ms, 0% of switches voluntary
+headroomd: 1.2 s: pid 69834 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 98%, burst 57.00 ms, 6% of switches voluntary
+headroomd: 1.2 s: pid 69835 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 100%, burst 56.51 ms, 0% of switches voluntary
+headroomd: 1.2 s: demote pid 69827 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.2 s: demote pid 69828 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.2 s: demote pid 69829 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.2 s: demote pid 69830 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.2 s: demote pid 69831 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.2 s: demote pid 69832 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.2 s: demote pid 69833 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.2 s: demote pid 69834 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.2 s: demote pid 69835 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 1.6 s: pid 1 (systemd) UNKNOWN -> INTERACTIVE: got 1% of a CPU, wanted 1%, burst 0.40 ms, 100% of switches voluntary
+headroomd: 1.6 s: pid 307 (systemd-journal) UNKNOWN -> INTERACTIVE: got 2% of a CPU, wanted 2%, burst 6.71 ms, 67% of switches voluntary
+headroomd: 1.6 s: pid 755 (dbus-daemon) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 4%, burst 0.68 ms, 95% of switches voluntary
+headroomd: 1.6 s: pid 763 (polkitd) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 1%, burst 0.51 ms, 100% of switches voluntary
+headroomd: 1.6 s: pid 780 (systemd-logind) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 1%, burst 1.12 ms, 86% of switches voluntary
+headroomd: 1.6 s: pid 1142 (wireplumber) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.19 ms, 100% of switches voluntary
+headroomd: 1.6 s: pid 1704 (xfce4-power-man) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.24 ms, 75% of switches voluntary
+headroomd: 1.6 s: pid 1715 (spice-vdagentd) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 3%, burst 0.81 ms, 80% of switches voluntary
+headroomd: 2.0 s: pid 5626 (fwupd) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 1%, burst 0.40 ms, 70% of switches voluntary
+headroomd: 2.4 s: pid 69848 (stressgen) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 13%, burst 5.57 ms, 33% of switches voluntary
+headroomd: 2.4 s: pid 69849 (stressgen) UNKNOWN -> BATCH: got 53% of a CPU, wanted 95%, burst 79.17 ms, 9% of switches voluntary
+headroomd: 2.4 s: pid 69850 (stressgen) UNKNOWN -> BATCH: got 53% of a CPU, wanted 95%, burst 79.87 ms, 0% of switches voluntary
+headroomd: 2.4 s: pid 69851 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 92%, burst 73.51 ms, 0% of switches voluntary
+headroomd: 2.4 s: pid 69852 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 94%, burst 70.01 ms, 0% of switches voluntary
+headroomd: 2.4 s: pid 69853 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 94%, burst 71.18 ms, 0% of switches voluntary
+headroomd: 2.4 s: pid 69854 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 96%, burst 63.52 ms, 0% of switches voluntary
+headroomd: 2.4 s: pid 69855 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 96%, burst 62.90 ms, 0% of switches voluntary
+headroomd: 2.4 s: pid 69856 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 97%, burst 59.39 ms, 9% of switches voluntary
+headroomd: 2.4 s: demote pid 69848 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 2.4 s: demote pid 69849 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 2.4 s: demote pid 69850 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 2.4 s: demote pid 69851 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 2.4 s: demote pid 69852 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 2.4 s: demote pid 69853 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 2.4 s: demote pid 69854 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 2.4 s: demote pid 69855 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 2.4 s: demote pid 69856 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.0 s: pid 1785 (gvfs-afc-volume) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.09 ms, 100% of switches voluntary
+headroomd: 3.2 s: pid 784 (udisksd) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.19 ms, 70% of switches voluntary
+headroomd: 3.6 s: pid 69857 (stressgen) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 5%, burst 5.04 ms, 50% of switches voluntary
+headroomd: 3.6 s: pid 69858 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 97%, burst 74.62 ms, 0% of switches voluntary
+headroomd: 3.6 s: pid 69859 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 96%, burst 73.72 ms, 6% of switches voluntary
+headroomd: 3.6 s: pid 69860 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 96%, burst 70.67 ms, 0% of switches voluntary
+headroomd: 3.6 s: pid 69861 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 96%, burst 72.47 ms, 0% of switches voluntary
+headroomd: 3.6 s: pid 69862 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 96%, burst 70.97 ms, 0% of switches voluntary
+headroomd: 3.6 s: pid 69863 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 92%, burst 70.85 ms, 0% of switches voluntary
+headroomd: 3.6 s: pid 69864 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 93%, burst 71.19 ms, 6% of switches voluntary
+headroomd: 3.6 s: pid 69865 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 90%, burst 66.89 ms, 0% of switches voluntary
+headroomd: 3.6 s: demote pid 69857 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.6 s: demote pid 69858 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.6 s: demote pid 69859 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.6 s: demote pid 69860 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.6 s: demote pid 69861 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.6 s: demote pid 69862 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.6 s: demote pid 69863 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.6 s: demote pid 69864 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.6 s: demote pid 69865 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 3.8 s: pid 1631 (panel-1-whisker) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.19 ms, 100% of switches voluntary
+headroomd: 4.0 s: pid 830 (rsyslogd) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.18 ms, 100% of switches voluntary
+headroomd: 4.2 s: pid 879 (ModemManager) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 0%, burst 0.33 ms, 100% of switches voluntary
+headroomd: 4.6 s: pid 1677 (polkit-gnome-au) UNKNOWN -> INTERACTIVE: got 0% of a CPU, wanted 1%, burst 0.22 ms, 100% of switches voluntary
+headroomd: 4.8 s: pid 69866 (stressgen) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 13%, burst 4.94 ms, 50% of switches voluntary
+headroomd: 4.8 s: pid 69867 (stressgen) UNKNOWN -> BATCH: got 55% of a CPU, wanted 98%, burst 68.85 ms, 0% of switches voluntary
+headroomd: 4.8 s: pid 69868 (stressgen) UNKNOWN -> BATCH: got 54% of a CPU, wanted 97%, burst 67.87 ms, 0% of switches voluntary
+headroomd: 4.8 s: pid 69869 (stressgen) UNKNOWN -> BATCH: got 52% of a CPU, wanted 97%, burst 64.64 ms, 0% of switches voluntary
+headroomd: 4.8 s: pid 69870 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 97%, burst 58.71 ms, 0% of switches voluntary
+headroomd: 4.8 s: pid 69871 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 96%, burst 61.59 ms, 0% of switches voluntary
+headroomd: 4.8 s: pid 69872 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 92%, burst 53.81 ms, 0% of switches voluntary
+headroomd: 4.8 s: pid 69873 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 94%, burst 53.28 ms, 0% of switches voluntary
+headroomd: 4.8 s: pid 69874 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 92%, burst 51.60 ms, 6% of switches voluntary
+headroomd: 4.8 s: demote pid 69866 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 4.8 s: demote pid 69867 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 4.8 s: demote pid 69868 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 4.8 s: demote pid 69869 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 4.8 s: demote pid 69870 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 4.8 s: demote pid 69871 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 4.8 s: demote pid 69872 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 4.8 s: demote pid 69873 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 4.8 s: demote pid 69874 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 5.0 s: pid 378 (systemd-udevd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 609 (systemd-resolve) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 618 (systemd-timesyn) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 752 (avahi-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 754 (cron) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 768 (snapd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 816 (avahi-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 822 (NetworkManager) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 823 (wpa_supplicant) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1024 (cupsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1026 (unattended-upgr) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1038 (lightdm) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1039 (dbus) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1052 (Xorg) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1055 (agetty) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1100 (cups-browsed) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1102 (kerneloops) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1105 (kerneloops) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1112 (lightdm) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1121 (systemd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1122 (sshd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1124 ((sd-pam)) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1138 (pipewire) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1139 (pipewire) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1143 (pipewire-pulse) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1145 (xfce4-session) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1173 (dbus-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1211 (rtkit-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1285 (xdg-document-po) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1289 (xdg-permission-) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1301 (fusermount3) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1512 (at-spi-bus-laun) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1519 (dbus-daemon) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1531 (at-spi2-registr) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1539 (gnome-keyring-d) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1544 (xfwm4) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1549 (gvfsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1555 (gvfsd-fuse) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1592 (xfsettingsd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1607 (upowerd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1619 (xfce4-panel) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1624 (Thunar) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1630 (xfdesktop) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1632 (panel-5-systray) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1633 (panel-6-notific) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1634 (panel-7-indicat) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1635 (panel-8-power-m) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1636 (panel-9-pulseau) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1662 (xfce4-notifyd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1679 (xcape) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1683 (nm-applet) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1686 (spice-vdagent) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1695 (blueman-applet) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1696 (ayatana-indicat) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1703 (applet.py) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1714 (xfce4-screensav) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1719 (update-notifier) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1721 (xiccd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1734 (gvfs-udisks2-vo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1751 (colord) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1754 (gvfs-mtp-volume) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1794 (gvfs-goa-volume) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1814 (gvfs-gphoto2-vo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1867 (gvfsd-trash) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1912 (obexd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 1916 (user-session-he) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 2001 (snapd-desktop-i) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 29751 (dconf-service) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 67508 (xfconfd) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 69805 (bash) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.0 s: pid 69822 (sudo) UNKNOWN -> IDLE: got 0% of a CPU, wanted 0%, burst 0.00 ms, 0% of switches voluntary
+headroomd: 5.4 s: pid 748 (accounts-daemon) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.20 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 784 (udisksd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.19 ms, 70% of switches voluntary
+headroomd: 5.4 s: pid 830 (rsyslogd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.18 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 879 (ModemManager) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.33 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 1142 (wireplumber) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.19 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 1631 (panel-1-whisker) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.19 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 1677 (polkit-gnome-au) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.22 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 1715 (spice-vdagentd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.81 ms, 80% of switches voluntary
+headroomd: 5.4 s: pid 1785 (gvfs-afc-volume) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.09 ms, 100% of switches voluntary
+headroomd: 5.4 s: pid 5626 (fwupd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.40 ms, 0% of switches voluntary
+headroomd: 6.0 s: pid 69875 (stressgen) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 6%, burst 5.14 ms, 50% of switches voluntary
+headroomd: 6.0 s: pid 69876 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 92%, burst 47.10 ms, 0% of switches voluntary
+headroomd: 6.0 s: pid 69877 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 92%, burst 47.72 ms, 0% of switches voluntary
+headroomd: 6.0 s: pid 69878 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 91%, burst 45.73 ms, 20% of switches voluntary
+headroomd: 6.0 s: pid 69879 (stressgen) UNKNOWN -> BATCH: got 43% of a CPU, wanted 91%, burst 44.99 ms, 0% of switches voluntary
+headroomd: 6.0 s: pid 69880 (stressgen) UNKNOWN -> BATCH: got 52% of a CPU, wanted 95%, burst 49.03 ms, 0% of switches voluntary
+headroomd: 6.0 s: pid 69881 (stressgen) UNKNOWN -> BATCH: got 51% of a CPU, wanted 94%, burst 24.07 ms, 33% of switches voluntary
+headroomd: 6.0 s: pid 69882 (stressgen) UNKNOWN -> BATCH: got 51% of a CPU, wanted 94%, burst 48.90 ms, 0% of switches voluntary
+headroomd: 6.0 s: pid 69883 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 94%, burst 46.63 ms, 0% of switches voluntary
+headroomd: 6.0 s: demote pid 69875 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 6.0 s: demote pid 69876 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 6.0 s: demote pid 69877 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 6.0 s: demote pid 69878 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 6.0 s: demote pid 69879 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 6.0 s: demote pid 69880 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 6.0 s: demote pid 69881 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 6.0 s: demote pid 69882 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 6.1 s: demote pid 69883 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.0 s: pid 307 (systemd-journal) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 6.71 ms, 67% of switches voluntary
+headroomd: 7.2 s: pid 1 (systemd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.42 ms, 94% of switches voluntary
+headroomd: 7.2 s: pid 755 (dbus-daemon) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.66 ms, 100% of switches voluntary
+headroomd: 7.2 s: pid 763 (polkitd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 1.08 ms, 98% of switches voluntary
+headroomd: 7.2 s: pid 1704 (xfce4-power-man) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.33 ms, 100% of switches voluntary
+headroomd: 7.2 s: pid 69884 (stressgen) UNKNOWN -> INTERACTIVE: got 7% of a CPU, wanted 9%, burst 5.74 ms, 50% of switches voluntary
+headroomd: 7.2 s: pid 69885 (stressgen) UNKNOWN -> BATCH: got 54% of a CPU, wanted 98%, burst 41.87 ms, 0% of switches voluntary
+headroomd: 7.2 s: pid 69886 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 97%, burst 38.34 ms, 10% of switches voluntary
+headroomd: 7.2 s: pid 69887 (stressgen) UNKNOWN -> BATCH: got 90% of a CPU, wanted 95%, burst 70.52 ms, 10% of switches voluntary
+headroomd: 7.2 s: pid 69888 (stressgen) UNKNOWN -> BATCH: got 34% of a CPU, wanted 93%, burst 26.62 ms, 0% of switches voluntary
+headroomd: 7.2 s: pid 69889 (stressgen) UNKNOWN -> BATCH: got 30% of a CPU, wanted 95%, burst 23.77 ms, 0% of switches voluntary
+headroomd: 7.2 s: pid 69890 (stressgen) UNKNOWN -> BATCH: got 31% of a CPU, wanted 91%, burst 24.39 ms, 0% of switches voluntary
+headroomd: 7.2 s: pid 69891 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 90%, burst 36.90 ms, 10% of switches voluntary
+headroomd: 7.2 s: pid 69892 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 85%, burst 34.53 ms, 0% of switches voluntary
+headroomd: 7.2 s: demote pid 69884 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.2 s: demote pid 69885 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.2 s: demote pid 69886 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.2 s: demote pid 69887 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.2 s: demote pid 69888 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.2 s: demote pid 69889 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.2 s: demote pid 69890 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.2 s: demote pid 69891 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 7.2 s: demote pid 69892 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: pid 69893 (stressgen) UNKNOWN -> INTERACTIVE: got 5% of a CPU, wanted 9%, burst 4.79 ms, 50% of switches voluntary
+headroomd: 8.4 s: pid 69894 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 91%, burst 53.08 ms, 0% of switches voluntary
+headroomd: 8.4 s: pid 69895 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 93%, burst 53.35 ms, 0% of switches voluntary
+headroomd: 8.4 s: pid 69896 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 91%, burst 49.53 ms, 0% of switches voluntary
+headroomd: 8.4 s: pid 69897 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 93%, burst 49.31 ms, 0% of switches voluntary
+headroomd: 8.4 s: pid 69898 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 92%, burst 47.86 ms, 0% of switches voluntary
+headroomd: 8.4 s: pid 69899 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 96%, burst 45.29 ms, 0% of switches voluntary
+headroomd: 8.4 s: pid 69900 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 96%, burst 46.18 ms, 17% of switches voluntary
+headroomd: 8.4 s: pid 69901 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 96%, burst 44.31 ms, 0% of switches voluntary
+headroomd: 8.4 s: demote pid 69893 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: demote pid 69894 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: demote pid 69895 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: demote pid 69896 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: demote pid 69897 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: demote pid 69898 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: demote pid 69899 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: demote pid 69900 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 8.4 s: demote pid 69901 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.2 s: pid 780 (systemd-logind) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 0.75 ms, 100% of switches voluntary
+headroomd: 9.6 s: pid 69902 (stressgen) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 11%, burst 4.66 ms, 50% of switches voluntary
+headroomd: 9.6 s: pid 69903 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 88%, burst 41.71 ms, 0% of switches voluntary
+headroomd: 9.6 s: pid 69904 (stressgen) UNKNOWN -> BATCH: got 42% of a CPU, wanted 87%, burst 35.19 ms, 0% of switches voluntary
+headroomd: 9.6 s: pid 69905 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 84%, burst 35.62 ms, 0% of switches voluntary
+headroomd: 9.6 s: pid 69906 (stressgen) UNKNOWN -> BATCH: got 53% of a CPU, wanted 98%, burst 39.12 ms, 0% of switches voluntary
+headroomd: 9.6 s: pid 69907 (stressgen) UNKNOWN -> BATCH: got 43% of a CPU, wanted 97%, burst 32.01 ms, 0% of switches voluntary
+headroomd: 9.6 s: pid 69908 (stressgen) UNKNOWN -> BATCH: got 39% of a CPU, wanted 91%, burst 29.04 ms, 0% of switches voluntary
+headroomd: 9.6 s: pid 69909 (stressgen) UNKNOWN -> BATCH: got 51% of a CPU, wanted 91%, burst 37.63 ms, 0% of switches voluntary
+headroomd: 9.6 s: pid 69910 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 90%, burst 36.79 ms, 0% of switches voluntary
+headroomd: 9.6 s: demote pid 69902 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.6 s: demote pid 69903 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.6 s: demote pid 69904 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.6 s: demote pid 69905 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.6 s: demote pid 69906 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.6 s: demote pid 69907 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.6 s: demote pid 69908 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.6 s: demote pid 69909 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 9.6 s: demote pid 69910 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: pid 69911 (stressgen) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 6%, burst 5.06 ms, 50% of switches voluntary
+headroomd: 10.8 s: pid 69912 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 84%, burst 38.62 ms, 0% of switches voluntary
+headroomd: 10.8 s: pid 69913 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 83%, burst 37.10 ms, 20% of switches voluntary
+headroomd: 10.8 s: pid 69914 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 83%, burst 36.17 ms, 0% of switches voluntary
+headroomd: 10.8 s: pid 69915 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 93%, burst 35.90 ms, 20% of switches voluntary
+headroomd: 10.8 s: pid 69916 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 82%, burst 36.32 ms, 0% of switches voluntary
+headroomd: 10.8 s: pid 69917 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 93%, burst 35.97 ms, 0% of switches voluntary
+headroomd: 10.8 s: pid 69918 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 92%, burst 34.60 ms, 0% of switches voluntary
+headroomd: 10.8 s: pid 69919 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 92%, burst 36.59 ms, 0% of switches voluntary
+headroomd: 10.8 s: demote pid 69911 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: demote pid 69912 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: demote pid 69913 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: demote pid 69914 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: demote pid 69915 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: demote pid 69916 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: demote pid 69917 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: demote pid 69918 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 10.8 s: demote pid 69919 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: pid 69920 (stressgen) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 9%, burst 5.39 ms, 50% of switches voluntary
+headroomd: 12.0 s: pid 69921 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 79%, burst 42.95 ms, 0% of switches voluntary
+headroomd: 12.0 s: pid 69922 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 90%, burst 43.79 ms, 0% of switches voluntary
+headroomd: 12.0 s: pid 69923 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 89%, burst 42.31 ms, 0% of switches voluntary
+headroomd: 12.0 s: pid 69924 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 88%, burst 40.53 ms, 0% of switches voluntary
+headroomd: 12.0 s: pid 69925 (stressgen) UNKNOWN -> BATCH: got 42% of a CPU, wanted 88%, burst 38.00 ms, 0% of switches voluntary
+headroomd: 12.0 s: pid 69926 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 95%, burst 37.93 ms, 0% of switches voluntary
+headroomd: 12.0 s: pid 69927 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 95%, burst 36.95 ms, 25% of switches voluntary
+headroomd: 12.0 s: pid 69928 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 95%, burst 35.31 ms, 0% of switches voluntary
+headroomd: 12.0 s: demote pid 69920 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: demote pid 69921 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: demote pid 69922 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: demote pid 69923 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: demote pid 69924 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: demote pid 69925 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: demote pid 69926 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: demote pid 69927 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 12.0 s: demote pid 69928 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: pid 69929 (stressgen) UNKNOWN -> INTERACTIVE: got 9% of a CPU, wanted 12%, burst 4.39 ms, 50% of switches voluntary
+headroomd: 13.2 s: pid 69930 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 85%, burst 21.59 ms, 0% of switches voluntary
+headroomd: 13.2 s: pid 69931 (stressgen) UNKNOWN -> BATCH: got 41% of a CPU, wanted 83%, burst 20.14 ms, 25% of switches voluntary
+headroomd: 13.2 s: pid 69932 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 84%, burst 23.47 ms, 0% of switches voluntary
+headroomd: 13.2 s: pid 69933 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 83%, burst 22.02 ms, 33% of switches voluntary
+headroomd: 13.2 s: pid 69934 (stressgen) UNKNOWN -> BATCH: got 37% of a CPU, wanted 63%, burst 18.39 ms, 0% of switches voluntary
+headroomd: 13.2 s: pid 69935 (stressgen) UNKNOWN -> BATCH: got 41% of a CPU, wanted 79%, burst 20.57 ms, 0% of switches voluntary
+headroomd: 13.2 s: pid 69936 (stressgen) UNKNOWN -> BATCH: got 41% of a CPU, wanted 78%, burst 20.56 ms, 0% of switches voluntary
+headroomd: 13.2 s: pid 69937 (stressgen) UNKNOWN -> BATCH: got 34% of a CPU, wanted 78%, burst 17.13 ms, 0% of switches voluntary
+headroomd: 13.2 s: demote pid 69929 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: demote pid 69930 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: demote pid 69931 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: demote pid 69932 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: demote pid 69933 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: demote pid 69934 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: demote pid 69935 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: demote pid 69936 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 13.2 s: demote pid 69937 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.4 s: pid 69938 (stressgen) UNKNOWN -> INTERACTIVE: got 9% of a CPU, wanted 14%, burst 5.02 ms, 50% of switches voluntary
+headroomd: 14.4 s: pid 69939 (stressgen) UNKNOWN -> BATCH: got 40% of a CPU, wanted 63%, burst 23.26 ms, 0% of switches voluntary
+headroomd: 14.4 s: pid 69940 (stressgen) UNKNOWN -> BATCH: got 42% of a CPU, wanted 83%, burst 24.38 ms, 0% of switches voluntary
+headroomd: 14.4 s: pid 69941 (stressgen) UNKNOWN -> BATCH: got 51% of a CPU, wanted 83%, burst 29.59 ms, 0% of switches voluntary
+headroomd: 14.4 s: pid 69942 (stressgen) UNKNOWN -> BATCH: got 33% of a CPU, wanted 82%, burst 19.44 ms, 25% of switches voluntary
+headroomd: 14.4 s: pid 69943 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 82%, burst 28.02 ms, 0% of switches voluntary
+headroomd: 14.4 s: pid 69944 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 91%, burst 24.05 ms, 25% of switches voluntary
+headroomd: 14.4 s: pid 69945 (stressgen) UNKNOWN -> BATCH: got 52% of a CPU, wanted 91%, burst 25.60 ms, 0% of switches voluntary
+headroomd: 14.4 s: pid 69946 (stressgen) UNKNOWN -> BATCH: got 36% of a CPU, wanted 90%, burst 17.48 ms, 0% of switches voluntary
+headroomd: 14.4 s: demote pid 69938 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.5 s: demote pid 69939 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.5 s: demote pid 69940 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.5 s: demote pid 69941 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.5 s: demote pid 69942 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.5 s: demote pid 69943 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.5 s: demote pid 69944 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.5 s: demote pid 69945 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 14.5 s: demote pid 69946 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.8 s: pid 69947 (stressgen) UNKNOWN -> INTERACTIVE: got 7% of a CPU, wanted 7%, burst 17.75 ms, 100% of switches voluntary
+headroomd: 15.8 s: pid 69948 (stressgen) UNKNOWN -> BATCH: got 53% of a CPU, wanted 99%, burst 119.71 ms, 0% of switches voluntary
+headroomd: 15.8 s: pid 69949 (stressgen) UNKNOWN -> BATCH: got 29% of a CPU, wanted 88%, burst 64.65 ms, 0% of switches voluntary
+headroomd: 15.8 s: pid 69950 (stressgen) UNKNOWN -> BATCH: got 94% of a CPU, wanted 97%, burst 200.00 ms, 0% of switches voluntary
+headroomd: 15.8 s: pid 69951 (stressgen) UNKNOWN -> BATCH: got 52% of a CPU, wanted 98%, burst 117.49 ms, 0% of switches voluntary
+headroomd: 15.8 s: pid 69952 (stressgen) UNKNOWN -> BATCH: got 42% of a CPU, wanted 98%, burst 95.25 ms, 0% of switches voluntary
+headroomd: 15.8 s: pid 69953 (stressgen) UNKNOWN -> BATCH: got 29% of a CPU, wanted 95%, burst 66.00 ms, 0% of switches voluntary
+headroomd: 15.8 s: pid 69954 (stressgen) UNKNOWN -> BATCH: got 26% of a CPU, wanted 95%, burst 59.92 ms, 6% of switches voluntary
+headroomd: 15.8 s: pid 69955 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 89%, burst 103.13 ms, 0% of switches voluntary
+headroomd: 15.8 s: demote pid 69947 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.9 s: demote pid 69948 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.9 s: demote pid 69949 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.9 s: demote pid 69950 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.9 s: demote pid 69951 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.9 s: demote pid 69952 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.9 s: demote pid 69953 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.9 s: demote pid 69954 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 15.9 s: demote pid 69955 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 16.6 s: pid 69956 (sshd) UNKNOWN -> INTERACTIVE: got 37% of a CPU, wanted 37%, burst 4.81 ms, 100% of switches voluntary
+headroomd: 16.8 s: pid 69958 (sh) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 3%, burst 2.43 ms, 67% of switches voluntary
+headroomd: 16.8 s: pid 69959 (run-parts) UNKNOWN -> INTERACTIVE: got 7% of a CPU, wanted 8%, burst 1.26 ms, 100% of switches voluntary
+headroomd: 17.0 s: pid 70001 (sshd) UNKNOWN -> INTERACTIVE: got 6% of a CPU, wanted 6%, burst 1.87 ms, 100% of switches voluntary
+headroomd: 17.0 s: pid 70002 (bash) UNKNOWN -> INTERACTIVE: got 8% of a CPU, wanted 8%, burst 5.00 ms, 75% of switches voluntary
+headroomd: 17.0 s: pid 70006 (tail) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 4%, burst 4.67 ms, 100% of switches voluntary
+headroomd: 17.2 s: pid 70007 (stressgen) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 6%, burst 6.76 ms, 50% of switches voluntary
+headroomd: 17.2 s: pid 70008 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 95%, burst 82.46 ms, 0% of switches voluntary
+headroomd: 17.2 s: pid 70009 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 95%, burst 88.64 ms, 0% of switches voluntary
+headroomd: 17.2 s: pid 70010 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 95%, burst 87.04 ms, 0% of switches voluntary
+headroomd: 17.2 s: pid 70011 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 94%, burst 83.40 ms, 0% of switches voluntary
+headroomd: 17.2 s: pid 70012 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 93%, burst 83.83 ms, 0% of switches voluntary
+headroomd: 17.2 s: pid 70013 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 96%, burst 79.05 ms, 0% of switches voluntary
+headroomd: 17.2 s: pid 70014 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 96%, burst 82.32 ms, 7% of switches voluntary
+headroomd: 17.2 s: pid 70015 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 97%, burst 81.35 ms, 0% of switches voluntary
+headroomd: 17.2 s: demote pid 70007 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 17.2 s: demote pid 70008 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 17.2 s: demote pid 70009 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 17.2 s: demote pid 70010 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 17.2 s: demote pid 70011 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 17.2 s: demote pid 70012 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 17.2 s: demote pid 70013 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 17.2 s: demote pid 70014 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 17.2 s: demote pid 70015 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.4 s: pid 70016 (stressgen) UNKNOWN -> INTERACTIVE: got 28% of a CPU, wanted 28%, burst 5.27 ms, 50% of switches voluntary
+headroomd: 18.4 s: pid 70018 (stressgen) UNKNOWN -> INTERACTIVE: got 47% of a CPU, wanted 86%, burst 4.67 ms, 50% of switches voluntary
+headroomd: 18.6 s: pid 70017 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 101%, burst 53.87 ms, 0% of switches voluntary
+headroomd: 18.6 s: pid 70019 (stressgen) UNKNOWN -> BATCH: got 94% of a CPU, wanted 99%, burst 97.91 ms, 0% of switches voluntary
+headroomd: 18.6 s: pid 70020 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 102%, burst 51.20 ms, 0% of switches voluntary
+headroomd: 18.6 s: pid 70021 (stressgen) UNKNOWN -> BATCH: got 34% of a CPU, wanted 102%, burst 35.14 ms, 0% of switches voluntary
+headroomd: 18.6 s: pid 70022 (stressgen) UNKNOWN -> BATCH: got 34% of a CPU, wanted 100%, burst 34.76 ms, 0% of switches voluntary
+headroomd: 18.6 s: pid 70023 (stressgen) UNKNOWN -> BATCH: got 34% of a CPU, wanted 99%, burst 35.57 ms, 0% of switches voluntary
+headroomd: 18.6 s: pid 70024 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 99%, burst 51.70 ms, 0% of switches voluntary
+headroomd: 18.6 s: demote pid 70016 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.6 s: demote pid 70017 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.6 s: demote pid 70018 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.6 s: demote pid 70019 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.6 s: demote pid 70020 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.6 s: demote pid 70021 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.6 s: demote pid 70022 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.6 s: demote pid 70023 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 18.6 s: demote pid 70024 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: pid 70025 (stressgen) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 4%, burst 5.54 ms, 50% of switches voluntary
+headroomd: 20.0 s: pid 70026 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 97%, burst 99.72 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 70027 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 96%, burst 98.80 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 70028 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 98%, burst 98.27 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 70029 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 97%, burst 94.70 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 70030 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 98%, burst 93.48 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 70031 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 96%, burst 95.40 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 70032 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 97%, burst 96.74 ms, 0% of switches voluntary
+headroomd: 20.0 s: pid 70033 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 97%, burst 93.58 ms, 0% of switches voluntary
+headroomd: 20.0 s: demote pid 70025 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: demote pid 70026 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: demote pid 70027 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: demote pid 70028 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: demote pid 70029 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: demote pid 70030 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: demote pid 70031 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: demote pid 70032 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 20.0 s: demote pid 70033 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.4 s: pid 70034 (stressgen) UNKNOWN -> INTERACTIVE: got 9% of a CPU, wanted 12%, burst 26.75 ms, 33% of switches voluntary
+headroomd: 21.4 s: pid 70035 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 93%, burst 128.33 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 70036 (stressgen) UNKNOWN -> BATCH: got 57% of a CPU, wanted 80%, burst 164.69 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 70037 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 98%, burst 130.87 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 70038 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 88%, burst 129.57 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 70039 (stressgen) UNKNOWN -> BATCH: got 39% of a CPU, wanted 94%, burst 107.18 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 70040 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 79%, burst 120.16 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 70041 (stressgen) UNKNOWN -> BATCH: got 51% of a CPU, wanted 99%, burst 136.59 ms, 0% of switches voluntary
+headroomd: 21.4 s: pid 70042 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 99%, burst 120.31 ms, 0% of switches voluntary
+headroomd: 21.5 s: demote pid 70034 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.6 s: demote pid 70035 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.6 s: demote pid 70036 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.6 s: demote pid 70037 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.6 s: demote pid 70038 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.6 s: demote pid 70039 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.6 s: demote pid 70040 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.6 s: demote pid 70041 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 21.6 s: demote pid 70042 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 22.4 s: pid 69956 (sshd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 2.87 ms, 0% of switches voluntary
+headroomd: 22.4 s: pid 70001 (sshd) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 1.87 ms, 0% of switches voluntary
+headroomd: 22.4 s: pid 70002 (bash) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 5.00 ms, 0% of switches voluntary
+headroomd: 22.4 s: pid 70006 (tail) INTERACTIVE -> IDLE: got 0% of a CPU, wanted 0%, burst 2.45 ms, 100% of switches voluntary
+headroomd: 23.0 s: pid 70043 (stressgen) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 6%, burst 7.42 ms, 33% of switches voluntary
+headroomd: 23.0 s: pid 70044 (stressgen) UNKNOWN -> BATCH: got 43% of a CPU, wanted 94%, burst 80.73 ms, 6% of switches voluntary
+headroomd: 23.0 s: pid 70045 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 95%, burst 93.40 ms, 5% of switches voluntary
+headroomd: 23.0 s: pid 70046 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 95%, burst 85.86 ms, 0% of switches voluntary
+headroomd: 23.0 s: pid 70047 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 82%, burst 89.69 ms, 0% of switches voluntary
+headroomd: 23.0 s: pid 70048 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 95%, burst 86.47 ms, 0% of switches voluntary
+headroomd: 23.0 s: pid 70049 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 98%, burst 91.24 ms, 0% of switches voluntary
+headroomd: 23.0 s: pid 70050 (stressgen) UNKNOWN -> BATCH: got 52% of a CPU, wanted 92%, burst 94.86 ms, 0% of switches voluntary
+headroomd: 23.0 s: pid 70051 (stressgen) UNKNOWN -> BATCH: got 44% of a CPU, wanted 97%, burst 80.17 ms, 0% of switches voluntary
+headroomd: 23.0 s: demote pid 70043 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 23.0 s: demote pid 70044 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 23.0 s: demote pid 70045 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 23.0 s: demote pid 70046 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 23.0 s: demote pid 70047 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 23.1 s: demote pid 70048 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 23.1 s: demote pid 70049 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 23.1 s: demote pid 70050 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 23.1 s: demote pid 70051 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: pid 70052 (stressgen) UNKNOWN -> INTERACTIVE: got 4% of a CPU, wanted 6%, burst 4.96 ms, 50% of switches voluntary
+headroomd: 24.4 s: pid 70053 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 91%, burst 59.83 ms, 0% of switches voluntary
+headroomd: 24.4 s: pid 70054 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 85%, burst 59.74 ms, 0% of switches voluntary
+headroomd: 24.4 s: pid 70055 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 99%, burst 56.33 ms, 0% of switches voluntary
+headroomd: 24.4 s: pid 70056 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 98%, burst 55.61 ms, 14% of switches voluntary
+headroomd: 24.4 s: pid 70057 (stressgen) UNKNOWN -> BATCH: got 49% of a CPU, wanted 92%, burst 56.97 ms, 0% of switches voluntary
+headroomd: 24.4 s: pid 70058 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 95%, burst 54.64 ms, 12% of switches voluntary
+headroomd: 24.4 s: pid 70059 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 95%, burst 54.47 ms, 0% of switches voluntary
+headroomd: 24.4 s: pid 70060 (stressgen) UNKNOWN -> BATCH: got 46% of a CPU, wanted 88%, burst 53.52 ms, 0% of switches voluntary
+headroomd: 24.4 s: demote pid 70052 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: demote pid 70053 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: demote pid 70054 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: demote pid 70055 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: demote pid 70056 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: demote pid 70057 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: demote pid 70058 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: demote pid 70059 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 24.4 s: demote pid 70060 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: pid 70061 (stressgen) UNKNOWN -> INTERACTIVE: got 3% of a CPU, wanted 5%, burst 4.76 ms, 50% of switches voluntary
+headroomd: 25.8 s: pid 70062 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 97%, burst 83.27 ms, 0% of switches voluntary
+headroomd: 25.8 s: pid 70063 (stressgen) UNKNOWN -> BATCH: got 50% of a CPU, wanted 97%, burst 82.72 ms, 7% of switches voluntary
+headroomd: 25.8 s: pid 70064 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 97%, burst 78.63 ms, 0% of switches voluntary
+headroomd: 25.8 s: pid 70065 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 97%, burst 79.18 ms, 0% of switches voluntary
+headroomd: 25.8 s: pid 70066 (stressgen) UNKNOWN -> BATCH: got 48% of a CPU, wanted 95%, burst 79.64 ms, 0% of switches voluntary
+headroomd: 25.8 s: pid 70067 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 93%, burst 77.55 ms, 0% of switches voluntary
+headroomd: 25.8 s: pid 70068 (stressgen) UNKNOWN -> BATCH: got 47% of a CPU, wanted 94%, burst 77.87 ms, 0% of switches voluntary
+headroomd: 25.8 s: pid 70069 (stressgen) UNKNOWN -> BATCH: got 45% of a CPU, wanted 93%, burst 74.95 ms, 0% of switches voluntary
+headroomd: 25.8 s: demote pid 70061 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: demote pid 70062 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: demote pid 70063 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: demote pid 70064 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: demote pid 70065 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: demote pid 70066 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: demote pid 70067 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: demote pid 70068 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: 25.8 s: demote pid 70069 (stressgen): nice 0+10, SCHED_BATCH, cgroup /headroom
+headroomd: ran for 25.9 s, used 1.52% of one CPU, made 180 system calls to change priorities
+headroomd: gave 9 processes their own settings back

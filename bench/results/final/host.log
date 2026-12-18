@@ -1,0 +1,262 @@
+2026-12-17 00:20:35  untouched  2507 s  CPU limit 41%  VM 101%  others  18.7%: Code Helper (Renderer) 6.8, UTM 2.1, claude 1.3, StocksWidget 1.3
+2026-12-17 00:21:06  untouched  2538 s  CPU limit 41%  VM 335%  others   8.4%: UTM 1.6, Discord Helper (Renderer) 0.7, coreaudiod 0.6, Spotify 0.6
+2026-12-17 00:21:36  untouched  2568 s  CPU limit 41%  VM 329%  others  11.3%: UTM 3.1, Code Helper (Renderer) 1.6, Discord Helper (Renderer) 0.7, mdworker_shared 0.6
+2026-12-17 00:22:07  untouched  2599 s  CPU limit 41%  VM 333%  others   7.5%: UTM 2.0, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Code Helper 0.4
+2026-12-17 00:22:37  untouched  2629 s  CPU limit 41%  VM 325%  others  13.0%: UTM 3.0, mdworker_shared 2.3, airportd 0.6, Discord Helper (Renderer) 0.6
+2026-12-17 00:23:08  untouched  2660 s  CPU limit 41%  VM 295%  others  12.5%: Discord Helper (Renderer) 4.0, UTM 2.3, airportd 0.7, coreaudiod 0.6
+2026-12-17 00:23:39  untouched  2691 s  CPU limit 41%  VM 309%  others  19.1%: Google Chrome Helper (Renderer) 3.9, UTM 3.5, mds_stores 3.2, Google Chrome 1.6
+2026-12-17 00:24:09  untouched  2721 s  CPU limit 41%  VM 267%  others  11.0%: mds_stores 3.7, UTM 1.7, Discord Helper (Renderer) 0.6, coreaudiod 0.5
+2026-12-17 00:24:39  untouched  2751 s  CPU limit 41%  VM 276%  others  10.8%: UTM 3.3, Discord Helper (Renderer) 0.6, coreaudiod 0.5, Spotify 0.5
+2026-12-17 00:25:10  untouched  2782 s  CPU limit 41%  VM 288%  others   8.9%: UTM 2.1, Code Helper (Renderer) 1.5, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 00:25:40  untouched  2813 s  CPU limit 41%  VM 293%  others  12.9%: UTM 3.3, StocksWidget 1.0, mdworker_shared 0.8, Spotify 0.8
+2026-12-17 00:26:11  untouched  2843 s  CPU limit 41%  VM 301%  others   9.0%: UTM 1.9, PerfPowerServices 0.9, Discord Helper (Renderer) 0.7, coreaudiod 0.6
+2026-12-17 00:26:42  untouched  2874 s  CPU limit 41%  VM 288%  others   9.1%: UTM 3.3, coreaudiod 0.6, Discord Helper (Renderer) 0.6, Spotify 0.4
+2026-12-17 00:27:13  untouched  2904 s  CPU limit 41%  VM 289%  others   7.7%: UTM 2.0, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Spotify 0.3
+2026-12-17 00:27:44  untouched  2936 s  CPU limit 41%  VM 293%  others   9.8%: UTM 2.8, airportd 1.2, coreaudiod 0.6, Discord Helper (Renderer) 0.6
+2026-12-17 00:28:14  untouched  2967 s  CPU limit 41%  VM  44%  others   7.4%: UTM 1.3, Discord Helper (Renderer) 0.6, mdworker_shared 0.5, Spotify 0.5
+2026-12-17 00:28:45  untouched  2997 s  CPU limit 41%  VM  35%  others  47.3%: Google Chrome Helper (Renderer) 26.7, Google Chrome 8.2, UTM 2.3, Code Helper (Renderer) 1.6
+2026-12-17 00:29:15  untouched  3027 s  CPU limit 41%  VM 102%  others   8.4%: UTM 1.2, Google Chrome Helper (Renderer) 1.1, Discord Helper (Renderer) 0.6, launchd 0.5
+2026-12-17 00:29:46  untouched  3058 s  CPU limit 41%  VM 331%  others   9.7%: UTM 3.1, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Google Chrome 0.5
+2026-12-17 00:30:17  untouched  3089 s  CPU limit 41%  VM 306%  others  31.3%: Google Chrome Helper (Renderer) 6.8, mdworker_shared 5.8, Google Chrome 5.3, UserEventAgent 3.3
+2026-12-17 00:30:48  untouched  3120 s  CPU limit 41%  VM 324%  others  18.7%: Google Chrome Helper (Renderer) 3.7, UTM 2.7, Google Chrome 2.1, ScreenTimeWidgetExtension 1.1
+2026-12-17 00:31:18  untouched  3151 s  CPU limit 41%  VM 332%  others   8.6%: UTM 1.9, Discord Helper (Renderer) 0.6, coreaudiod 0.6, launchd 0.5
+2026-12-17 00:31:49  untouched  3181 s  CPU limit 41%  VM 275%  others  36.1%: SafariBookmarksSyncAgent 9.3, UTM 4.2, Google Chrome 3.0, Google Chrome Helper (Renderer) 2.7
+2026-12-17 00:32:19  untouched  3211 s  CPU limit 41%  VM 310%  others   8.2%: UTM 1.6, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Google Chrome 0.5
+2026-12-17 00:32:50  untouched  3242 s  CPU limit 41%  VM 278%  others  11.9%: UTM 3.3, airportd 1.3, Discord Helper (Renderer) 0.6, Code 0.5
+2026-12-17 00:33:20  untouched  3272 s  CPU limit 41%  VM 276%  others  11.4%: UTM 2.1, Google Chrome Helper (Renderer) 1.8, mdworker_shared 0.8, Discord Helper (Renderer) 0.6
+2026-12-17 00:33:51  untouched  3303 s  CPU limit 41%  VM 280%  others  15.1%: UTM 3.1, Google Chrome Helper (Renderer) 3.0, Google Chrome 1.4, mdworker_shared 0.9
+2026-12-17 00:34:21  untouched  3333 s  CPU limit 41%  VM 304%  others   7.8%: UTM 1.5, Discord Helper (Renderer) 0.7, coreaudiod 0.6, Code Helper 0.4
+2026-12-17 00:34:52  untouched  3364 s  CPU limit 41%  VM 295%  others  10.9%: UTM 3.1, coreaudiod 0.6, Discord Helper (Renderer) 0.6, PerfPowerServices 0.6
+2026-12-17 00:35:23  untouched  3395 s  CPU limit 41%  VM 293%  others  10.5%: UTM 2.4, Code Helper (Renderer) 1.6, Discord Helper (Renderer) 0.7, coreaudiod 0.6
+2026-12-17 00:35:54  untouched  3425 s  CPU limit 41%  VM 289%  others  15.0%: UTM 3.2, spindump 1.9, StocksWidget 1.8, coreduetd 1.4
+2026-12-17 00:36:25  untouched  3457 s  CPU limit 41%  VM 279%  others   8.9%: UTM 2.6, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Spotify 0.6
+2026-12-17 00:36:55  untouched  3487 s  CPU limit 41%  VM  33%  others  30.8%: Google Chrome Helper (Renderer) 15.8, Google Chrome 7.6, UTM 1.3, mdworker_shared 0.7
+2026-12-17 00:37:25  untouched  3517 s  CPU limit 41%  VM  36%  others   7.8%: Google Chrome Helper (Renderer) 1.3, UTM 1.3, Google Chrome 0.6, Discord Helper (Renderer) 0.5
+2026-12-17 00:37:56  untouched  3548 s  CPU limit 41%  VM 126%  others  11.9%: UTM 2.3, mdworker_shared 1.4, Google Chrome 1.2, airportd 0.8
+2026-12-17 00:38:26  untouched  3578 s  CPU limit 41%  VM 329%  others   8.6%: UTM 2.8, Discord Helper (Renderer) 0.7, coreaudiod 0.6, Code Helper 0.4
+2026-12-17 00:38:57  untouched  3609 s  CPU limit 41%  VM 312%  others  23.1%: Google Chrome Helper (Renderer) 4.8, coreduetd 4.7, Google Chrome 2.2, UTM 1.9
+2026-12-17 00:39:29  untouched  3641 s  CPU limit 41%  VM 271%  others  70.7%: coreduetd 50.1, UTM 3.3, launchd 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 00:40:00  untouched  3671 s  CPU limit 41%  VM 259%  others  91.1%: coreduetd 57.5, softwareupdated 3.5, Siri 3.1, UTM 2.0
+2026-12-17 00:41:57  untouched  3745 s  CPU limit 41%  VM 156%  others  99.9%: coreduetd 69.0, UTM 2.2, UniversalControl 1.9, (syncdefaultsd) 1.2
+2026-12-17 00:42:29  untouched  3821 s  CPU limit 41%  VM 209%  others 139.0%: coreduetd 73.6, Google Chrome Helper (Renderer) 4.6, Google Chrome 4.4, UTM 3.1
+2026-12-17 00:43:00  untouched  3852 s  CPU limit 41%  VM 245%  others 113.5%: coreduetd 73.1, assistantd 6.9, homed 2.2, UTM 2.1
+2026-12-17 00:43:31  untouched  3883 s  CPU limit 41%  VM 250%  others 103.7%: coreduetd 65.2, WeatherWidget 13.9, UTM 3.6, claude 2.1
+2026-12-17 00:44:01  untouched  3913 s  CPU limit 41%  VM 264%  others  59.4%: coreduetd 32.8, Google Chrome Helper (Renderer) 8.0, Google Chrome 3.5, UTM 2.2
+2026-12-17 00:44:32  untouched  3944 s  CPU limit 41%  VM 286%  others  33.7%: triald 13.3, UTM 3.3, homed 3.2, airportd 1.4
+2026-12-17 00:45:03  untouched  3975 s  CPU limit 41%  VM 265%  others  89.4%: triald 67.1, Code Helper (Renderer) 3.5, homed 2.4, UTM 2.0
+2026-12-17 00:45:33  untouched  4005 s  CPU limit 41%  VM  39%  others  62.4%: triald 33.8, CategoriesService 6.0, ScreenTimeWidgetExtension 3.0, UTM 2.3
+2026-12-17 00:46:04  untouched  4036 s  CPU limit 41%  VM  36%  others  15.8%: StocksWidget 5.3, UTM 1.3, ScreenTimeWidgetExtension 0.8, runningboardd 0.6
+2026-12-17 00:46:34  untouched  4066 s  CPU limit 41%  VM 106%  others   8.7%: UTM 2.0, Discord Helper (Renderer) 0.8, Google Chrome Helper (Renderer) 0.7, Spotify Helper 0.5
+2026-12-17 00:47:05  untouched  4097 s  CPU limit 41%  VM 331%  others   9.8%: UTM 1.9, coreduetd 1.6, Code Helper 0.8, coreaudiod 0.6
+2026-12-17 00:47:35  untouched  4127 s  CPU limit 41%  VM 332%  others   8.4%: UTM 3.1, Spotify 0.7, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 00:48:06  untouched  4158 s  CPU limit 41%  VM 335%  others   9.1%: UTM 1.8, mdworker_shared 0.8, Discord Helper (Renderer) 0.7, Google Chrome Helper (Renderer) 0.7
+2026-12-17 00:48:36  untouched  4188 s  CPU limit 41%  VM 321%  others  15.6%: UTM 3.1, Google Chrome Helper (Renderer) 3.0, Google Chrome 1.7, mdworker_shared 1.4
+2026-12-17 00:49:07  untouched  4219 s  CPU limit 41%  VM 299%  others   8.3%: UTM 2.1, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Code Helper 0.5
+2026-12-17 00:49:37  untouched  4249 s  CPU limit 41%  VM 308%  others  15.1%: UTM 3.4, Code Helper (Renderer) 1.6, Google Chrome Helper (Renderer) 1.3, Google Chrome 1.2
+2026-12-17 00:50:08  untouched  4280 s  CPU limit 41%  VM 258%  others  20.6%: Google Chrome Helper (Renderer) 6.2, Google Chrome 3.2, mdworker_shared 2.4, UTM 2.0
+2026-12-17 00:50:39  untouched  4310 s  CPU limit 41%  VM 274%  others  13.5%: Google Chrome Helper (Renderer) 3.8, UTM 3.3, Google Chrome 1.1, Discord Helper (Renderer) 0.6
+2026-12-17 00:51:09  untouched  4341 s  CPU limit 41%  VM 271%  others  21.6%: Google Chrome Helper (Renderer) 5.5, Discord Helper (Renderer) 4.5, UTM 2.0, StocksWidget 1.8
+2026-12-17 00:51:40  untouched  4372 s  CPU limit 41%  VM 300%  others   7.7%: UTM 2.5, Discord Helper (Renderer) 0.7, coreaudiod 0.6, Code Helper 0.4
+2026-12-17 00:52:10  untouched  4402 s  CPU limit 41%  VM 303%  others   9.4%: UTM 2.3, Discord Helper (Renderer) 0.7, coreaudiod 0.6, mdworker_shared 0.6
+2026-12-17 00:52:41  untouched  4433 s  CPU limit 41%  VM 289%  others  11.6%: UTM 3.3, Code Helper (Renderer) 1.6, Discord Helper (Renderer) 0.7, mdworker_shared 0.6
+2026-12-17 00:53:11  untouched  4463 s  CPU limit 41%  VM 287%  others  11.0%: UTM 2.1, Code 1.8, mdworker_shared 0.8, Discord Helper (Renderer) 0.7
+2026-12-17 00:53:42  untouched  4494 s  CPU limit 41%  VM 284%  others  16.0%: Google Chrome Helper (Renderer) 3.8, UTM 3.2, Google Chrome 1.5, Spotify 0.8
+2026-12-17 00:54:12  untouched  4524 s  CPU limit 41%  VM  33%  others   7.9%: UTM 1.4, Spotify 1.0, Discord Helper (Renderer) 0.6, coreaudiod 0.4
+2026-12-17 00:54:42  untouched  4554 s  CPU limit 41%  VM  36%  others   8.8%: UTM 2.0, Spotify 0.7, dasd 0.6, Discord Helper (Renderer) 0.6
+2026-12-17 00:55:13  untouched  4585 s  CPU limit 41%  VM 112%  others   7.0%: UTM 1.5, Discord Helper (Renderer) 0.6, mdworker_shared 0.5, coreaudiod 0.5
+2026-12-17 00:55:44  untouched  4616 s  CPU limit 41%  VM 329%  others  11.5%: UTM 3.0, mdworker_shared 1.2, Discord Helper (Renderer) 1.0, Discord Helper 0.9
+2026-12-17 00:56:14  untouched  4646 s  CPU limit 41%  VM 328%  others  11.2%: UTM 1.7, StocksWidget 1.6, Code Helper (Renderer) 1.5, Discord Helper (Renderer) 0.7
+2026-12-17 00:56:45  untouched  4677 s  CPU limit 41%  VM 335%  others   7.8%: UTM 2.6, coreaudiod 0.6, Discord Helper (Renderer) 0.6, Spotify Helper 0.5
+2026-12-17 00:57:15  untouched  4707 s  CPU limit 41%  VM 330%  others   9.7%: UTM 1.9, PerfPowerServices 1.8, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 00:57:46  untouched  4738 s  CPU limit 41%  VM 295%  others  11.2%: UTM 3.1, Google Chrome 0.9, mdworker_shared 0.9, Discord Helper (Renderer) 0.6
+2026-12-17 00:58:16  untouched  4768 s  CPU limit 41%  VM 311%  others   8.5%: UTM 1.7, Spotify 0.6, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 00:58:46  untouched  4798 s  CPU limit 41%  VM 256%  others  30.3%: Google Chrome Helper (Renderer) 12.1, Google Chrome 6.4, UTM 3.3, mdworker_shared 1.6
+2026-12-17 00:59:17  untouched  4829 s  CPU limit 41%  VM 278%  others  11.0%: UTM 2.1, Google Chrome Helper (Renderer) 1.1, Discord Helper (Renderer) 0.6, airportd 0.6
+2026-12-17 00:59:48  untouched  4860 s  CPU limit 41%  VM 285%  others  13.5%: UTM 3.3, Code Helper (Renderer) 1.2, Discord Helper (Renderer) 0.7, airportd 0.7
+2026-12-17 01:00:19  untouched  4891 s  CPU limit 41%  VM 294%  others  17.7%: mdworker_shared 6.5, UTM 2.7, Google Chrome 1.1, Discord Helper (Renderer) 0.7
+2026-12-17 01:00:49  untouched  4921 s  CPU limit 41%  VM 291%  others  29.2%: mds_stores 6.2, UTM 3.7, Microsoft Word 2.7, mds 2.1
+2026-12-17 01:01:20  untouched  4952 s  CPU limit 41%  VM 290%  others  12.8%: UTM 1.8, StocksWidget 1.4, Microsoft Word 1.1, Discord Helper (Renderer) 0.7
+2026-12-17 01:01:50  untouched  4982 s  CPU limit 41%  VM 290%  others  11.6%: UTM 3.4, Microsoft Word 1.2, coreaudiod 0.6, Discord Helper (Renderer) 0.6
+2026-12-17 01:02:21  untouched  5013 s  CPU limit 41%  VM 284%  others  10.0%: UTM 2.0, mdworker_shared 1.0, dasd 0.7, coreaudiod 0.6
+2026-12-17 01:02:51  untouched  5043 s  CPU limit 41%  VM  34%  others   9.3%: UTM 2.0, Code Helper (Renderer) 1.5, mdworker_shared 0.6, Discord Helper (Renderer) 0.5
+2026-12-17 01:03:21  untouched  5073 s  CPU limit 41%  VM  36%  others   6.0%: UTM 1.3, Discord Helper (Renderer) 0.6, coreaudiod 0.4, Code Helper 0.4
+2026-12-17 01:03:52  untouched  5104 s  CPU limit 41%  VM 120%  others  13.4%: Google Chrome Helper (Renderer) 2.9, UTM 2.3, Google Chrome 1.2, Discord Helper (Renderer) 0.6
+2026-12-17 01:04:23  untouched  5135 s  CPU limit 41%  VM 331%  others   8.1%: UTM 1.6, Discord Helper (Renderer) 0.6, airportd 0.6, coreaudiod 0.6
+2026-12-17 01:04:53  untouched  5165 s  CPU limit 41%  VM 333%  others   9.5%: UTM 3.1, airportd 0.7, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 01:05:24  untouched  5196 s  CPU limit 41%  VM 332%  others   9.2%: UTM 1.9, mdworker_shared 0.7, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 01:05:54  untouched  5226 s  CPU limit 41%  VM 330%  others  10.1%: UTM 3.0, claude 1.0, Discord Helper (Renderer) 0.7, coreaudiod 0.6
+2026-12-17 01:06:25  untouched  5257 s  CPU limit 41%  VM 295%  others  10.6%: UTM 1.8, Code Helper (Renderer) 1.6, StocksWidget 1.0, Discord Helper (Renderer) 0.6
+2026-12-17 01:06:55  untouched  5287 s  CPU limit 41%  VM 309%  others   9.2%: UTM 3.1, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Code Helper 0.6
+2026-12-17 01:07:27  untouched    13 s  CPU limit 41%  VM 211%  others  70.9%: Google Chrome Helper (Renderer) 12.5, Code Helper (Renderer) 7.6, Google Chrome 6.9, WindowServer 6.7
+2026-12-17 01:08:09  untouched    50 s  CPU limit 41%  VM 154%  others 121.7%: WorldClockWidget 19.0, WindowServer 9.6, CalendarWidgetExtension 9.3, remindd 6.8
+2026-12-17 01:08:42  untouched    84 s  CPU limit 41%  VM 294%  others  59.5%: WorldClockWidget 19.3, CalendarWidgetExtension 6.6, mdworker_shared 5.6, Google Chrome Helper (Renderer) 5.3
+2026-12-17 20:06:20  untouched   757 s  CPU limit 41%  VM 321%  others  13.5%: Code Helper (Renderer) 4.0, UTM 1.9, claude 1.2, Discord Helper (Renderer) 0.7
+2026-12-17 20:06:50  untouched   787 s  CPU limit 41%  VM 320%  others  14.4%: UTM 3.4, Code Helper (Renderer) 2.3, claude 1.7, Discord Helper (Renderer) 0.6
+2026-12-17 20:07:21  untouched   818 s  CPU limit 41%  VM 330%  others   9.5%: UTM 2.1, Spotify 0.7, mdworker_shared 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 20:07:52  untouched   849 s  CPU limit 41%  VM 332%  others   9.7%: UTM 2.9, Discord Helper (Renderer) 0.8, Spotify 0.8, coreaudiod 0.6
+2026-12-17 20:08:23  untouched   879 s  CPU limit 41%  VM 305%  others  13.9%: UTM 3.5, Google Chrome 1.5, airportd 1.2, Spotify 0.7
+2026-12-17 20:08:53  untouched   910 s  CPU limit 41%  VM 322%  others   8.3%: UTM 2.0, mdworker_shared 0.8, Discord Helper (Renderer) 0.6, Spotify 0.6
+2026-12-17 20:09:24  untouched   941 s  CPU limit 41%  VM 269%  others  27.2%: Google Chrome Helper (Renderer) 9.8, Google Chrome 5.2, UTM 3.2, mdworker_shared 1.8
+2026-12-17 20:09:54  untouched   971 s  CPU limit 41%  VM 268%  others  27.1%: ScreenTimeWidgetExtension 9.9, UTM 2.1, Google Chrome Helper (Renderer) 1.2, Code Helper (Renderer) 1.1
+2026-12-17 20:10:24  untouched  1001 s  CPU limit 41%  VM 267%  others   9.7%: UTM 2.4, Discord Helper (Renderer) 0.7, Google Chrome Helper 0.6, claude 0.6
+2026-12-17 20:10:55  untouched  1032 s  CPU limit 41%  VM 298%  others  10.6%: UTM 2.3, Spotify 1.3, mdworker_shared 1.0, Discord Helper (Renderer) 0.6
+2026-12-17 20:11:26  untouched  1063 s  CPU limit 41%  VM 285%  others  22.0%: Google Chrome Helper (Renderer) 6.1, UTM 3.5, Google Chrome 2.9, mdworker_shared 2.1
+2026-12-17 20:11:58  untouched  1094 s  CPU limit 41%  VM 291%  others  39.1%: WindowServer 24.0, SafariBookmarksSyncAgent 2.8, UTM 1.6, mdworker_shared 1.6
+2026-12-17 20:12:32  untouched  1127 s  CPU limit 41%  VM 288%  others  26.2%: SafariBookmarksSyncAgent 5.9, UTM 3.0, cloudd 2.9, mdworker_shared 2.0
+2026-12-17 20:13:04  untouched  1160 s  CPU limit 41%  VM 298%  others  11.0%: UTM 2.1, Spotify 1.2, mdworker_shared 1.1, Discord Helper (Renderer) 0.6
+2026-12-17 20:13:34  untouched  1191 s  CPU limit 41%  VM  46%  others  14.3%: Google Chrome Helper (Renderer) 4.1, UTM 2.4, Google Chrome 1.6, Spotify 1.1
+2026-12-17 20:14:05  untouched  1222 s  CPU limit 41%  VM  35%  others  10.9%: Code Helper (Renderer) 2.3, UTM 1.3, Code 0.9, mdworker_shared 0.6
+2026-12-17 20:14:35  untouched  1252 s  CPU limit 41%  VM 107%  others  11.6%: Google Chrome Helper (Renderer) 3.1, UTM 2.3, Google Chrome 1.3, Discord Helper (Renderer) 1.0
+2026-12-17 20:15:06  untouched  1283 s  CPU limit 41%  VM 292%  others  58.4%: suggestd 8.6, remindd 6.3, CAReportingService 3.6, coreduetd 3.2
+2026-12-17 20:15:36  untouched  1313 s  CPU limit 41%  VM 331%  others   9.6%: UTM 2.6, claude 0.8, Discord Helper (Renderer) 0.7, Spotify 0.6
+2026-12-17 20:16:07  untouched  1344 s  CPU limit 41%  VM 331%  others   9.0%: UTM 1.9, Discord Helper (Renderer) 0.7, coreaudiod 0.6, Spotify 0.6
+2026-12-17 20:16:38  untouched  1375 s  CPU limit 41%  VM 327%  others  10.3%: UTM 3.0, mdworker_shared 1.1, Spotify 0.8, Discord Helper (Renderer) 0.6
+2026-12-17 20:17:08  untouched  1405 s  CPU limit 41%  VM 284%  others  15.8%: Discord Helper (Renderer) 7.0, UTM 1.6, Code Helper (Renderer) 1.6, Code Helper (Plugin) 0.7
+2026-12-17 20:17:39  untouched  1436 s  CPU limit 41%  VM 308%  others   9.8%: UTM 3.0, Discord Helper (Renderer) 0.7, Spotify 0.6, coreaudiod 0.5
+2026-12-17 20:18:09  untouched  1466 s  CPU limit 41%  VM 278%  others  10.7%: UTM 2.1, Discord Helper (Renderer) 0.8, Discord 0.7, airportd 0.7
+2026-12-17 20:18:40  untouched  1497 s  CPU limit 41%  VM 275%  others  21.8%: mds_stores 7.6, UTM 3.0, mdworker_shared 2.6, AssetCache 1.0
+2026-12-17 20:19:10  untouched  1527 s  CPU limit 41%  VM 272%  others  21.4%: Google Chrome Helper (Renderer) 6.9, Google Chrome 4.2, UTM 2.1, mdworker_shared 1.5
+2026-12-17 20:19:41  untouched  1557 s  CPU limit 41%  VM 301%  others  12.1%: UTM 3.5, Google Chrome 1.5, Google Chrome Helper (Renderer) 1.2, Discord Helper (Renderer) 0.6
+2026-12-17 20:20:11  untouched  1588 s  CPU limit 41%  VM 299%  others  13.4%: coreduetd 2.1, Code Helper (Renderer) 2.1, UTM 1.7, Microsoft Word 0.6
+2026-12-17 20:20:42  untouched  1619 s  CPU limit 41%  VM 292%  others   9.2%: UTM 2.8, Discord Helper (Renderer) 0.7, mdworker_shared 0.7, coreaudiod 0.6
+2026-12-17 20:21:13  untouched  1650 s  CPU limit 41%  VM 271%  others  23.6%: Google Chrome Helper (Renderer) 8.1, Google Chrome 3.9, mdworker_shared 3.0, UTM 2.0
+2026-12-17 20:21:44  untouched  1681 s  CPU limit 41%  VM 276%  others  12.6%: UTM 3.6, mdworker_shared 2.1, Google Chrome Helper (Renderer) 0.8, Discord Helper (Renderer) 0.6
+2026-12-17 20:22:14  untouched  1711 s  CPU limit 41%  VM  34%  others   7.4%: PerfPowerServices 1.4, UTM 1.3, Discord Helper (Renderer) 0.6, coreaudiod 0.4
+2026-12-17 20:22:44  untouched  1741 s  CPU limit 41%  VM  36%  others   8.5%: UTM 2.1, mdworker_shared 1.5, Discord Helper (Renderer) 0.5, coreaudiod 0.5
+2026-12-17 20:23:15  untouched  1772 s  CPU limit 41%  VM 128%  others   8.8%: UTM 1.5, airportd 1.1, Discord Helper (Renderer) 0.7, coreaudiod 0.5
+2026-12-17 20:23:46  untouched  1803 s  CPU limit 41%  VM 314%  others  22.7%: Google Chrome Helper (Renderer) 6.3, UTM 2.8, Google Chrome 2.5, mdworker_shared 2.0
+2026-12-17 20:24:17  untouched  1833 s  CPU limit 41%  VM 330%  others   8.3%: UTM 1.9, Spotify 0.6, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 20:24:47  untouched  1864 s  CPU limit 41%  VM 328%  others  13.5%: UTM 2.4, ScreenTimeWidgetExtension 1.7, Google Chrome 1.5, Google Chrome Helper (Renderer) 1.3
+2026-12-17 20:25:18  untouched  1895 s  CPU limit 41%  VM 330%  others   8.4%: UTM 1.9, mdworker_shared 0.8, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 20:25:48  untouched  1925 s  CPU limit 41%  VM 300%  others   7.6%: UTM 2.7, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Spotify 0.6
+2026-12-17 20:26:18  untouched  1955 s  CPU limit 41%  VM 304%  others   6.8%: UTM 1.9, Discord Helper (Renderer) 0.7, coreaudiod 0.5, claude 0.4
+2026-12-17 20:26:49  untouched  1986 s  CPU limit 41%  VM 282%  others   8.4%: UTM 3.2, Discord Helper (Renderer) 0.6, mdworker_shared 0.6, coreaudiod 0.5
+2026-12-17 20:27:19  untouched  2016 s  CPU limit 41%  VM 269%  others  18.0%: Google Chrome Helper (Renderer) 6.8, Google Chrome 2.6, UTM 1.8, mdworker_shared 1.3
+2026-12-17 20:27:51  untouched  2048 s  CPU limit 41%  VM 283%  others  15.4%: UTM 3.2, Google Chrome Helper (Renderer) 2.3, Google Chrome 1.9, Code Helper (Renderer) 1.5
+2026-12-17 20:28:22  untouched  2079 s  CPU limit 41%  VM 288%  others  39.6%: WindowServer 21.4, UTM 3.9, mdworker_shared 2.1, airportd 1.5
+2026-12-17 20:28:53  untouched  2109 s  CPU limit 41%  VM 291%  others  11.2%: UTM 2.4, Google Chrome Helper (Renderer) 1.1, Discord Helper (Renderer) 0.7, secd 0.7
+2026-12-17 20:29:25  untouched  2140 s  CPU limit 41%  VM 289%  others  16.9%: Google Chrome Helper (Renderer) 4.2, UTM 3.2, Google Chrome 2.1, mdworker_shared 0.8
+2026-12-17 20:29:55  untouched  2172 s  CPU limit 41%  VM 273%  others  12.8%: UTM 1.9, Google Chrome 1.9, Google Chrome Helper (Renderer) 1.8, coreduetd 1.1
+2026-12-17 20:30:26  untouched  2203 s  CPU limit 41%  VM 258%  others  18.7%: mdworker_shared 5.5, UTM 2.9, Google Chrome 2.2, Google Chrome Helper (Renderer) 0.9
+2026-12-17 20:30:56  untouched  2233 s  CPU limit 41%  VM  35%  others   9.0%: Code Helper (Renderer) 1.6, UTM 1.3, Discord Helper (Renderer) 0.6, Spotify 0.6
+2026-12-17 20:31:26  untouched  2263 s  CPU limit 41%  VM  35%  others  12.3%: UTM 2.3, Google Chrome Helper (Renderer) 1.1, Spotify 0.7, mdworker_shared 0.6
+2026-12-17 20:31:58  untouched  2294 s  CPU limit 41%  VM 155%  others  12.9%: WeatherWidget 1.8, UTM 1.5, Google Chrome Helper (Renderer) 0.9, Google Chrome 0.8
+2026-12-17 20:32:28  untouched  2325 s  CPU limit 41%  VM 324%  others  22.1%: WeatherWidget 6.3, UTM 3.0, com.apple.geod 0.8, mdworker_shared 0.6
+2026-12-17 20:32:59  untouched  2356 s  CPU limit 41%  VM 333%  others   8.7%: UTM 1.9, Discord Helper (Renderer) 0.7, Spotify 0.6, mdworker_shared 0.6
+2026-12-17 20:33:29  untouched  2386 s  CPU limit 41%  VM 331%  others  11.9%: UTM 3.1, airportd 1.3, Discord Helper (Renderer) 0.9, Spotify 0.7
+2026-12-17 20:34:00  untouched  2417 s  CPU limit 41%  VM 319%  others  15.4%: Google Chrome Helper (Renderer) 4.7, Google Chrome 1.9, UTM 1.8, Spotify 0.6
+2026-12-17 20:34:30  untouched  2447 s  CPU limit 41%  VM 269%  others  13.7%: UTM 3.2, Google Chrome 2.3, Google Chrome Helper (Renderer) 2.2, Code 0.8
+2026-12-17 20:35:01  untouched  2478 s  CPU limit 41%  VM 318%  others  12.9%: Code Helper (Renderer) 2.6, UTM 2.0, Spotify 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 20:35:31  untouched  2508 s  CPU limit 41%  VM 280%  others   9.4%: UTM 3.0, Spotify 0.7, mdworker_shared 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 20:36:01  untouched  2538 s  CPU limit 41%  VM 280%  others   9.7%: UTM 2.1, Spotify 0.8, Discord Helper (Renderer) 0.7, mdworker_shared 0.6
+2026-12-17 20:36:32  untouched  2569 s  CPU limit 41%  VM 291%  others  10.6%: UTM 3.3, Spotify 0.8, Google Chrome Helper (Renderer) 0.7, Google Chrome 0.6
+2026-12-17 20:37:03  untouched  2600 s  CPU limit 41%  VM 295%  others   9.5%: UTM 2.8, Spotify 0.7, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 20:37:33  untouched  2630 s  CPU limit 41%  VM 300%  others  10.8%: UTM 2.8, Spotify 0.9, Discord Helper (Renderer) 0.7, coreaudiod 0.7
+2026-12-17 20:38:04  untouched  2661 s  CPU limit 41%  VM 286%  others  11.3%: UTM 2.0, Code Helper (Renderer) 1.5, Discord Helper (Renderer) 0.6, airportd 0.6
+2026-12-17 20:38:34  untouched  2691 s  CPU limit 41%  VM 270%  others  12.6%: UTM 3.3, Google Chrome 1.3, airportd 0.8, mdworker_shared 0.7
+2026-12-17 20:39:04  untouched  2721 s  CPU limit 41%  VM 260%  others  15.8%: Google Chrome Helper (Renderer) 3.8, mds_stores 2.4, UTM 1.8, Google Chrome 1.5
+2026-12-17 20:39:35  untouched  2752 s  CPU limit 41%  VM  35%  others  19.4%: Google Chrome Helper (Renderer) 9.6, UTM 2.1, Google Chrome 2.1, Discord Helper (Renderer) 0.5
+2026-12-17 20:40:05  untouched  2782 s  CPU limit 41%  VM  35%  others   9.8%: UTM 1.4, ScreenTimeWidgetExtension 1.1, Discord Helper (Renderer) 0.6, Google Chrome 0.4
+2026-12-17 20:40:36  untouched  2813 s  CPU limit 41%  VM 159%  others   7.6%: UTM 2.2, Spotify 0.8, Discord Helper (Renderer) 0.6, coreaudiod 0.5
+2026-12-17 20:41:06  untouched  2843 s  CPU limit 41%  VM 330%  others  10.4%: UTM 2.0, mdworker_shared 0.9, Google Chrome 0.8, Spotify 0.6
+2026-12-17 20:41:37  untouched  2874 s  CPU limit 41%  VM 307%  others  24.1%: Google Chrome Helper (Renderer) 8.5, Google Chrome 3.6, UTM 3.2, mdworker_shared 1.4
+2026-12-17 20:42:08  untouched  2905 s  CPU limit 41%  VM 322%  others  22.0%: StocksWidget 8.5, UTM 2.0, Code Helper (Renderer) 1.0, Discord Helper (Renderer) 0.9
+2026-12-17 20:42:39  untouched  2936 s  CPU limit 41%  VM 322%  others   8.6%: UTM 2.8, Discord Helper (Renderer) 0.6, Spotify 0.6, coreaudiod 0.6
+2026-12-17 20:43:09  untouched  2966 s  CPU limit 41%  VM 279%  others   9.2%: UTM 2.1, airportd 0.7, Discord Helper (Renderer) 0.6, Spotify 0.6
+2026-12-17 20:43:40  untouched  2997 s  CPU limit 41%  VM 321%  others  11.8%: UTM 3.0, Microsoft Word 2.1, Spotify 0.9, airportd 0.7
+2026-12-17 20:44:10  untouched  3027 s  CPU limit 41%  VM 278%  others  14.9%: Google Chrome Helper (Renderer) 3.7, UTM 2.1, Google Chrome 1.8, mdworker_shared 0.9
+2026-12-17 20:44:41  untouched  3058 s  CPU limit 41%  VM 277%  others  13.8%: UTM 3.2, Google Chrome Helper (Renderer) 2.1, Google Chrome 2.1, Spotify 0.7
+2026-12-17 20:45:11  untouched  3088 s  CPU limit 41%  VM 294%  others  13.5%: UTM 2.2, Code Helper (Renderer) 2.0, coreduetd 1.7, Discord Helper (Renderer) 0.8
+2026-12-17 20:45:42  untouched  3119 s  CPU limit 41%  VM 290%  others  10.5%: UTM 2.6, Spotify 0.8, mdworker_shared 0.8, Discord Helper (Renderer) 0.7
+2026-12-17 20:46:12  untouched  3149 s  CPU limit 41%  VM 297%  others  12.7%: Discord Helper (Renderer) 4.6, UTM 2.3, Spotify 0.7, coreaudiod 0.6
+2026-12-17 20:46:43  untouched  3180 s  CPU limit 41%  VM 290%  others  11.6%: UTM 4.0, Spotify 0.9, mdworker_shared 0.6, coreaudiod 0.6
+2026-12-17 20:47:15  untouched  3211 s  CPU limit 41%  VM 265%  others  11.1%: UTM 1.8, StocksWidget 1.7, Spotify 0.6, coreaudiod 0.6
+2026-12-17 20:47:46  untouched  3243 s  CPU limit 41%  VM 242%  others  10.1%: UTM 2.9, Discord Helper (Renderer) 0.6, mdworker_shared 0.6, coreaudiod 0.6
+2026-12-17 20:48:16  untouched  3273 s  CPU limit 41%  VM  35%  others   9.7%: Code Helper (Renderer) 1.6, UTM 1.3, airportd 0.8, Discord Helper (Renderer) 0.6
+2026-12-17 20:48:46  untouched  3304 s  CPU limit 41%  VM  35%  others  14.0%: Google Chrome Helper (Renderer) 4.5, UTM 2.1, Google Chrome 1.7, Discord Helper (Renderer) 0.5
+2026-12-17 20:49:17  untouched  3334 s  CPU limit 41%  VM 184%  others  15.1%: Google Chrome 3.8, Google Chrome Helper (Renderer) 3.3, UTM 1.7, mdworker_shared 0.7
+2026-12-17 20:49:48  untouched  3365 s  CPU limit 41%  VM 324%  others  13.8%: UTM 3.0, Google Chrome Helper (Renderer) 2.8, Google Chrome 2.4, Spotify 0.7
+2026-12-17 20:50:18  untouched  3395 s  CPU limit 41%  VM 331%  others   9.0%: UTM 1.9, Spotify 0.8, mdworker_shared 0.8, Discord Helper (Renderer) 0.7
+2026-12-17 20:50:49  untouched  3426 s  CPU limit 41%  VM 334%  others   8.6%: UTM 2.8, Spotify 0.8, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 20:51:19  untouched  3456 s  CPU limit 41%  VM 307%  others   8.9%: UTM 1.9, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Spotify 0.6
+2026-12-17 20:51:50  untouched  3487 s  CPU limit 41%  VM 293%  others  12.2%: UTM 3.4, Code Helper (Renderer) 1.5, Spotify 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 20:52:21  untouched  3518 s  CPU limit 41%  VM 316%  others  12.3%: UTM 1.6, StocksWidget 1.6, PerfPowerServices 1.1, mdworker_shared 0.7
+2026-12-17 20:52:51  untouched  3548 s  CPU limit 41%  VM 280%  others  10.5%: UTM 3.3, Spotify 0.8, mdworker_shared 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 20:53:21  untouched  3578 s  CPU limit 41%  VM 278%  others  11.6%: UTM 3.0, airportd 1.2, Discord 1.0, Discord Helper (Renderer) 0.6
+2026-12-17 20:53:52  untouched  3609 s  CPU limit 41%  VM 289%  others  11.1%: mdworker_shared 2.4, UTM 2.1, Spotify 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 20:54:23  untouched  3639 s  CPU limit 41%  VM 293%  others  19.9%: Google Chrome Helper (Renderer) 4.8, UTM 3.4, Google Chrome 2.5, claude 1.3
+2026-12-17 20:54:53  untouched  3670 s  CPU limit 41%  VM 296%  others  17.9%: UTM 2.9, ScreenTimeWidgetExtension 2.0, Google Chrome 1.9, Google Chrome Helper (Renderer) 1.9
+2026-12-17 20:55:23  untouched  3701 s  CPU limit 41%  VM 268%  others  13.3%: UTM 3.0, Code Helper (Renderer) 1.7, Google Chrome Helper (Renderer) 1.1, Google Chrome 0.9
+2026-12-17 20:55:55  untouched  3731 s  CPU limit 41%  VM 285%  others   9.5%: UTM 2.0, mdworker_shared 0.8, Spotify 0.8, coreaudiod 0.6
+2026-12-17 20:56:25  untouched  3762 s  CPU limit 41%  VM 238%  others   8.2%: UTM 2.4, Spotify 0.7, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 20:56:56  untouched  3793 s  CPU limit 41%  VM  35%  others   7.0%: UTM 1.3, Discord Helper (Renderer) 0.7, Code Helper 0.6, Spotify 0.5
+2026-12-17 20:57:26  untouched  3823 s  CPU limit 41%  VM  35%  others   8.9%: UTM 2.0, StocksWidget 1.1, Discord Helper (Renderer) 0.6, Spotify 0.5
+2026-12-17 20:57:57  untouched  3854 s  CPU limit 41%  VM 206%  others   9.3%: UTM 1.7, mdworker_shared 0.7, Discord Helper (Renderer) 0.6, Spotify 0.6
+2026-12-17 20:58:27  untouched  3884 s  CPU limit 41%  VM 330%  others  10.4%: UTM 3.0, airportd 1.0, Spotify 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 20:58:58  untouched  3915 s  CPU limit 41%  VM 323%  others  16.5%: Google Chrome Helper (Renderer) 3.1, UTM 2.0, Google Chrome 1.7, Code Helper (Renderer) 1.6
+2026-12-17 20:59:28  untouched  3945 s  CPU limit 41%  VM 307%  others  19.7%: Google Chrome Helper (Renderer) 8.7, UTM 3.1, Google Chrome 2.1, Discord Helper (Renderer) 0.7
+2026-12-17 20:59:59  untouched  3976 s  CPU limit 41%  VM 317%  others  12.6%: Google Chrome Helper (Renderer) 2.3, coreduetd 1.9, UTM 1.9, Discord Helper (Renderer) 0.6
+2026-12-17 21:00:30  untouched  4007 s  CPU limit 41%  VM 300%  others   9.8%: UTM 3.0, mdworker_shared 0.7, Discord Helper (Renderer) 0.6, Spotify 0.6
+2026-12-17 21:01:00  untouched  4037 s  CPU limit 41%  VM 308%  others  15.7%: mdworker_shared 5.2, UTM 2.0, Google Chrome 1.5, Discord Helper (Renderer) 0.8
+2026-12-17 21:01:31  untouched  4068 s  CPU limit 41%  VM 281%  others   9.6%: UTM 3.3, Discord Helper (Renderer) 0.6, Spotify 0.6, coreaudiod 0.5
+2026-12-17 21:02:01  untouched  4098 s  CPU limit 41%  VM 278%  others  13.2%: UTM 2.1, StocksWidget 1.8, Google Chrome 1.0, Spotify 0.9
+2026-12-17 21:02:32  untouched  4129 s  CPU limit 41%  VM 290%  others  13.3%: UTM 2.8, Code Helper (Renderer) 2.8, Spotify 1.1, mdworker_shared 0.8
+2026-12-17 21:03:03  untouched  4159 s  CPU limit 41%  VM 300%  others  13.3%: UTM 2.3, cloudd 1.3, Spotify 0.8, Discord Helper (Renderer) 0.7
+2026-12-17 21:03:34  untouched  4190 s  CPU limit 41%  VM 292%  others  11.4%: UTM 3.6, airportd 1.3, coreaudiod 0.6, Discord Helper (Renderer) 0.6
+2026-12-17 21:04:05  untouched  4222 s  CPU limit 41%  VM 268%  others  16.4%: Google Chrome Helper (Renderer) 5.0, UTM 2.3, Google Chrome 2.0, Discord Helper (Renderer) 0.7
+2026-12-17 21:04:37  untouched  4253 s  CPU limit 41%  VM 284%  others  15.2%: UTM 3.2, Google Chrome 2.4, Google Chrome Helper (Renderer) 2.4, coreaudiod 0.6
+2026-12-17 21:05:08  untouched  4285 s  CPU limit 41%  VM 207%  others   8.9%: UTM 1.7, Code 0.9, Spotify 0.8, Discord Helper (Renderer) 0.6
+2026-12-17 21:05:38  untouched  4315 s  CPU limit 41%  VM  36%  others  10.9%: UTM 2.2, Code 1.0, Google Chrome Helper (Renderer) 0.9, mdworker_shared 0.6
+2026-12-17 21:06:09  untouched  4346 s  CPU limit 41%  VM  35%  others   7.7%: Code Helper (Renderer) 1.6, UTM 1.3, Discord Helper (Renderer) 0.6, coreaudiod 0.4
+2026-12-17 21:06:39  untouched  4376 s  CPU limit 41%  VM 239%  others   7.2%: UTM 2.4, Discord Helper (Renderer) 0.6, coreaudiod 0.5, Google Chrome Helper 0.4
+2026-12-17 21:07:10  untouched  4407 s  CPU limit 41%  VM 328%  others  11.9%: UTM 1.9, StocksWidget 1.8, Google Chrome Helper (Renderer) 0.8, Google Chrome 0.7
+2026-12-17 21:07:40  untouched  4437 s  CPU limit 41%  VM 325%  others  16.1%: Google Chrome Helper (Renderer) 3.3, UTM 2.9, WeatherWidget 2.2, Google Chrome 1.7
+2026-12-17 21:08:11  untouched  4468 s  CPU limit 41%  VM 310%  others  10.3%: UTM 1.9, Discord Helper (Renderer) 0.7, launchd 0.7, coreaudiod 0.6
+2026-12-17 21:08:41  untouched  4498 s  CPU limit 41%  VM 321%  others  11.7%: UTM 3.0, Google Chrome 1.0, airportd 0.7, mdworker_shared 0.7
+2026-12-17 21:09:12  untouched  4529 s  CPU limit 41%  VM 274%  others  29.3%: Google Chrome Helper (Renderer) 10.0, Google Chrome 7.4, mdworker_shared 2.5, UTM 1.8
+2026-12-17 21:09:42  untouched  4559 s  CPU limit 41%  VM 257%  others  54.5%: Google Chrome 16.6, Google Chrome Helper (Renderer) 12.9, mdworker_shared 7.5, Google Chrome Helper 4.6
+2026-12-17 21:10:13  untouched  4590 s  CPU limit 41%  VM 272%  others  27.5%: mds_stores 6.9, mdworker_shared 3.3, UTM 2.0, Code Helper (Renderer) 2.0
+2026-12-17 21:10:43  untouched  4620 s  CPU limit 41%  VM 278%  others  13.0%: UTM 3.2, mds_stores 2.7, mdworker_shared 0.8, Discord Helper (Renderer) 0.6
+2026-12-17 21:11:14  untouched  4651 s  CPU limit 41%  VM 294%  others   9.0%: UTM 1.9, Spotify 0.9, Discord Helper (Renderer) 0.7, coreaudiod 0.6
+2026-12-17 21:11:44  untouched  4681 s  CPU limit 41%  VM 299%  others  12.2%: UTM 3.2, mdworker_shared 1.4, Discord Helper (Renderer) 0.8, coreaudiod 0.6
+2026-12-17 21:12:15  untouched  4712 s  CPU limit 41%  VM 262%  others  29.4%: Google Chrome Helper (Renderer) 13.3, Google Chrome 3.8, UTM 2.3, StocksWidget 1.9
+2026-12-17 21:12:47  untouched  4743 s  CPU limit 41%  VM 281%  others  14.5%: UTM 3.1, Google Chrome Helper (Renderer) 2.3, claude 0.9, coreaudiod 0.6
+2026-12-17 21:13:19  untouched  4775 s  CPU limit 41%  VM 291%  others  10.5%: UTM 1.9, Code Helper (Renderer) 1.4, mdworker_shared 0.7, Discord Helper (Renderer) 0.7
+2026-12-17 21:13:50  untouched  4807 s  CPU limit 41%  VM 183%  others  16.1%: Google Chrome Helper (Renderer) 3.7, UTM 2.8, Google Chrome 1.6, airportd 0.7
+2026-12-17 21:14:20  untouched  4837 s  CPU limit 41%  VM  36%  others   8.1%: UTM 1.3, Discord Helper (Renderer) 0.7, mdworker_shared 0.5, Spotify 0.5
+2026-12-17 21:14:50  untouched  4867 s  CPU limit 41%  VM  35%  others  13.3%: Google Chrome Helper (Renderer) 3.1, Google Chrome 2.7, UTM 2.2, Discord Helper (Renderer) 0.5
+2026-12-17 21:15:21  untouched  4898 s  CPU limit 41%  VM 258%  others  12.6%: UTM 3.0, coreduetd 1.7, Google Chrome Helper (Renderer) 0.9, mdworker_shared 0.8
+2026-12-17 21:15:51  untouched  4928 s  CPU limit 41%  VM 328%  others   8.9%: UTM 1.9, Code 0.8, Discord Helper (Renderer) 0.7, mdworker_shared 0.6
+2026-12-17 21:16:22  untouched  4959 s  CPU limit 41%  VM 309%  others   9.1%: UTM 2.7, Discord Helper (Renderer) 0.7, Spotify 0.6, coreaudiod 0.6
+2026-12-17 21:16:53  untouched  4990 s  CPU limit 41%  VM 331%  others   9.9%: UTM 2.6, Code Helper (Renderer) 1.7, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 21:17:23  untouched  5020 s  CPU limit 41%  VM 315%  others  13.4%: UTM 3.2, StocksWidget 1.7, mdworker_shared 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 21:17:54  untouched  5051 s  CPU limit 41%  VM 304%  others   8.3%: UTM 1.7, Discord Helper (Renderer) 0.7, coreaudiod 0.6, Spotify 0.4
+2026-12-17 21:18:24  untouched  5081 s  CPU limit 41%  VM 298%  others  14.8%: Discord Helper (Renderer) 4.4, UTM 3.1, airportd 1.0, coreaudiod 0.6
+2026-12-17 21:18:55  untouched  5112 s  CPU limit 41%  VM 280%  others   7.7%: UTM 2.0, Discord Helper (Renderer) 0.6, coreaudiod 0.5, Spotify 0.4
+2026-12-17 21:19:25  untouched  5142 s  CPU limit 41%  VM 265%  others  29.4%: Google Chrome Helper (Renderer) 9.7, Google Chrome 7.9, UTM 3.4, Google Chrome Helper 0.9
+2026-12-17 21:19:56  untouched  5173 s  CPU limit 41%  VM 295%  others  10.2%: Code Helper (Renderer) 2.1, UTM 1.9, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 21:20:26  untouched  5203 s  CPU limit 41%  VM 276%  others  10.1%: UTM 3.4, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Spotify 0.5
+2026-12-17 21:20:57  untouched  5233 s  CPU limit 41%  VM 293%  others   9.7%: UTM 1.7, mdworker_shared 1.0, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 21:21:27  untouched  5264 s  CPU limit 41%  VM 274%  others  22.3%: Google Chrome Helper (Renderer) 7.5, Google Chrome 3.7, UTM 2.7, mdworker_shared 2.0
+2026-12-17 21:21:58  untouched  5295 s  CPU limit 41%  VM 292%  others  10.6%: UTM 2.0, Google Chrome Helper (Renderer) 0.9, PerfPowerServices 0.8, Discord Helper (Renderer) 0.6
+2026-12-17 21:22:28  untouched  5325 s  CPU limit 41%  VM 182%  others  11.5%: UTM 2.6, StocksWidget 1.8, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 21:22:58  untouched  5355 s  CPU limit 41%  VM  35%  others   8.8%: Code Helper (Renderer) 1.6, UTM 1.3, Discord Helper (Renderer) 0.6, mdworker_shared 0.5
+2026-12-17 21:23:28  untouched  5386 s  CPU limit 41%  VM  35%  others   8.2%: UTM 2.0, airportd 0.8, Discord Helper (Renderer) 0.6, coreaudiod 0.4
+2026-12-17 21:23:59  untouched  5416 s  CPU limit 41%  VM 255%  others  18.2%: mds_stores 6.5, mdworker_shared 2.3, UTM 1.8, Spotify 0.9
+2026-12-17 21:24:30  untouched  5447 s  CPU limit 41%  VM 300%  others  34.8%: Google Chrome Helper (Renderer) 15.3, Google Chrome 5.1, UTM 3.1, mds_stores 2.7
+2026-12-17 21:25:01  untouched  5478 s  CPU limit 41%  VM 306%  others  13.5%: Google Chrome Helper (Renderer) 2.2, UTM 1.7, ScreenTimeWidgetExtension 1.6, Discord Helper (Renderer) 0.6
+2026-12-17 21:25:31  untouched  5508 s  CPU limit 41%  VM 330%  others   8.7%: UTM 3.0, Discord Helper (Renderer) 0.6, coreaudiod 0.6, claude 0.3
+2026-12-17 21:26:02  untouched  5539 s  CPU limit 41%  VM 321%  others   8.5%: UTM 1.7, mdworker_shared 0.8, Discord Helper (Renderer) 0.6, coreaudiod 0.6
+2026-12-17 21:26:32  untouched  5569 s  CPU limit 41%  VM 307%  others   8.4%: UTM 2.8, Discord Helper (Renderer) 0.6, coreaudiod 0.6, Spotify 0.6
+2026-12-17 21:27:03  untouched  5600 s  CPU limit 41%  VM 304%  others  11.6%: UTM 2.6, Code Helper (Renderer) 1.5, mdworker_shared 1.1, Discord Helper (Renderer) 0.7
+2026-12-17 21:27:33  untouched  5630 s  CPU limit 41%  VM 280%  others  12.7%: UTM 3.3, StocksWidget 1.7, mdworker_shared 0.7, Discord Helper (Renderer) 0.6
+2026-12-17 21:28:04  untouched  5661 s  CPU limit 41%  VM 279%  others   9.6%: UTM 1.8, Spotify 0.6, Discord Helper (Renderer) 0.6, coreaudiod 0.5
+2026-12-17 21:28:34  untouched  5691 s  CPU limit 41%  VM 300%  others  12.6%: UTM 3.6, airportd 1.3, Spotify 0.9, Discord Helper (Renderer) 0.7
+2026-12-17 21:29:04  untouched  5721 s  CPU limit 41%  VM 273%  others  16.5%: Google Chrome Helper (Renderer) 3.1, UTM 2.1, Google Chrome 1.7, mdworker_shared 1.5
+2026-12-17 21:29:36  untouched  5752 s  CPU limit 41%  VM 283%  others  13.0%: UTM 2.5, Google Chrome 2.4, Google Chrome Helper (Renderer) 1.9, Spotify 0.6
+2026-12-17 21:30:09  untouched  5784 s  CPU limit 41%  VM 286%  others  12.3%: UTM 2.0, Google Chrome Helper (Renderer) 2.0, Google Chrome 1.2, Discord Helper (Renderer) 0.7
+2026-12-17 21:30:42  untouched  5818 s  CPU limit 41%  VM 291%  others  12.7%: UTM 3.0, Code Helper (Renderer) 1.3, Google Chrome Helper (Renderer) 0.9, coreduetd 0.8
+2026-12-17 21:31:12  untouched  5849 s  CPU limit 41%  VM 140%  others  29.1%: Google Chrome Helper (Renderer) 6.8, mdworker_shared 5.5, Google Chrome 4.6, GoogleUpdater 1.7
+2026-12-17 21:31:42  untouched  5879 s  CPU limit 41%  VM  36%  others  15.2%: UTM 2.1, Microsoft Word 2.0, Google Chrome Helper (Renderer) 2.0, Google Chrome 1.1
+2026-12-17 21:32:13  untouched  5910 s  CPU limit 41%  VM  35%  others  11.8%: UTM 1.8, StocksWidget 1.1, Google Chrome 0.6, Spotify 0.6
+2026-12-17 21:32:43  untouched  5940 s  CPU limit 41%  VM  11%  others  25.2%: Code Helper (Renderer) 8.4, claude 6.8, UTM 2.3, Code Helper (Plugin) 0.9
