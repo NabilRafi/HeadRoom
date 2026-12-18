@@ -376,3 +376,99 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
 - Limits: while something compiles, with many new processes every second, the daemon needs about 1.1% of
   a CPU on this slowed-down machine (one-off measurement).
 - Next step: Phase 6 (benchmark).
+
+### 2026-12-18: Phase 6, A/B benchmark
+- Done:
+  - `bench/run_bench.py`: plans `final` and `quick` (`bench/scenarios.yaml`), the modes `floor` (probe at
+    SCHED_FIFO, daemon off), `switching` (optimizer off, on, off, on in one run) and the ablations,
+    `--reaction N`, and `--resume`, which goes on after the last complete round of an interrupted run
+    and checks that the machine is still the same.
+  - `bench/plot.py`: `percentiles.png`, `cdf.png`, `parts.png`, `scenarios.png`, `timeline.png` and
+    `tables.md`, all from the raw frames.
+  - `scripts/host_log.py`: logs what the Mac does besides the VM, every 30 s.
+  - The official run: 15 runs of 20 s per mode and scenario, 285 runs.
+- Numbers (`bench/results/final/`, medians of 15 runs):
+
+  | `loaded` | default | Headroom | floor |
+  |---|---|---|---|
+  | p99 lateness | 28.7 ms | 18.1 ms (-37%) | 16.1 ms |
+  | p99 run-queue wait | 12.11 ms | 4.86 ms (-60%) | 0.17 ms |
+  | throughput | 3381 units/s | 3343 units/s (-1.1%) | |
+  | daemon | | 0.57% of one CPU | |
+
+  Other scenarios, p99 lateness: `loaded-spare` 15.1 to 8.6 ms (floor 8.7), `compile` 21.4 to 17.1 ms
+  (floor 17.5), `mixed` 32.5 to 18.8 ms (floor 18.2), `idle` 3.0 to 3.0 ms. Reaction time: median 0.16 s,
+  at most 0.41 s.
+- Targets of SPEC section 2:
+  - **p99 at least 50% lower: missed** (-37%). Even the probe at real-time priority has 16.1 ms, which
+    comes from the host and not from Linux; a scheduler could at best reach -44% here. Headroom removes
+    85% of what a scheduler can remove, and reaches the floor when the host keeps a CPU for itself
+    (`loaded-spare`).
+  - Throughput at most 10% lower: met (-1.1%).
+  - Overhead under 1%: met in `loaded` (0.57%), `idle`, `loaded-spare` and `mixed` (0.91%); not while
+    compiling (1.20%), where hundreds of new processes per second have to be read and classified.
+  - Reaction under 2 s: met.
+- No tuning was needed: the thresholds of Phase 3 were kept, and all scenarios ran with them.
+- Problems and fixes:
+  1. The first quick runs were useless for lateness: even `floor` had a p99 of 90 to 119 ms. The Mac's
+     screen was on; drawing other windows on the host delays the VM. New method (docs/BENCHMARKING.md):
+     screen off, nobody uses the Mac, `host.log` records what else ran, and only that log decides whether
+     a round is measured again, never the results.
+  2. 5 runs of 60 s became 15 runs of 20 s: a pause of the host spoils one short run, and the median of
+     15 leaves it out.
+  3. The first official run stopped after 5 rounds: the Mac was put to sleep. `--resume` went on with
+     rounds 6 to 15 after a restart of the VM (same C code; env.json lists both parts). Nobody used the
+     Mac during the counted rounds; round 3 contains a macOS maintenance job (coreduetd, triald), which
+     the method keeps.
+  4. The timeline figure was dominated by single runs with host pauses. Now it shows the median and the
+     middle half of the runs, and also the run-queue wait.
+- Next step: Phase 7 (GUI).
+
+### 2026-12-18: Phase 7, GUI
+- Done:
+  - `gui/headroom_gui/`: the process table (sortable by numbers, class colours, filter, idle processes
+    hidden, right-click to mark the foreground app), two live graphs (p99 wait for a CPU and p99
+    lateness over the last 2 s, optimizer periods shaded), the system panel (CPU load, CPU pressure,
+    mode, overhead, number of changes), the Benchmark tab (shows the figures of `bench/plot.py`, runs it
+    in the background if they are missing), the ON/OFF switch, dry run, period slider, and the live demo
+    (3 s warm-up, 20 s off, 20 s on; writes `bench/results/live-<date>-<time>/` in the format of
+    `run_bench.py`).
+  - `headroomd --disabled`: starts switched off, so the user first sees the system as it is.
+  - `latprobe --live`: writes its frames to stdout while it runs, for the graphs.
+  - `tests/test_gui.py`: 11 tests with Qt's offscreen platform and the real daemon in user mode.
+- Tests: `make test` 12 programs pass; `HR_ROOT_TESTS=1 pytest tests`: 55 passed; every commit built and
+  tested on its own.
+- Problems and fixes:
+  1. The GUI took most of a CPU (one-off profiles with cProfile and perf, no CSV): pyqtgraph redrew the
+     axes with their grid at every update, and the table was updated 2.5 times a second. Now the axes
+     change only in steps, the grid lines are plain items, the graphs get a new point at most every
+     0.35 s, and the table and the CPU bars change once a second (only the lines with all processes).
+  2. The GUI sent `disable` right after starting the daemon, but that raced with the first sample.
+     A test caught it; `--disabled` makes it certain.
+  3. A demo stopped during its warm-up never reported its end, so the settings from before the demo were
+     not restored. Now every way to end (time over, button, the load, the probe or the daemon ending)
+     goes through one `stop()`.
+  4. Starting the probe by hand before any demo raised an exception. Fixed, with a test.
+  5. In the Benchmark tab, choosing a folder while `plot.py` was still drawing another one showed
+     "plot.py has failed". It now remembers which folder is being drawn.
+  6. Two daemon tests failed when the host paused the VM: they demanded more even timing than the
+     daemon promises. They now check what is promised (absolute deadlines; no snapshots dropped because
+     of a hanging reader).
+- Live demo in the picture `docs/img/gui.png` (`bench/results/live-20261218-152348/`, Mac in use):
+  p99 wait for a CPU 22.8 to 6.0 ms, p99 lateness 276.6 to 115.0 ms.
+- Next step: Phase 8.
+
+### 2026-12-18: Phase 8, deliverables
+- Done: `README.md` with the official numbers and figures, `docs/REPORT_DATA.md` (every number and
+  figure for the report, with its source), `docs/OS_CONCEPTS.md` (concepts and system calls, checked
+  with `strace -f -c`), `docs/DEMO_SCRIPT.md`, `docs/img/gui.png`.
+- Clean-clone test (acceptance), in the VM from a git bundle of the final commits, following only
+  README.md: `check_env.sh` 1 s, `install_deps.sh` 225 s, `make` and `make test` 13 s, the quick
+  benchmark and its figure 414 s: about 11 minutes from the clone to the main figure.
+- Problem and fix: in the first attempt `make test` failed once. `test_sampler` compares the sum of the
+  CPU time of a process's threads with the process's own clock (10% tolerance), and the host had stopped
+  the VM between the reads. The check now gets up to three tries; leaving out one thread on purpose
+  still makes it fail every time.
+- Final state: `make test` 12 programs pass; `HR_ROOT_TESTS=1 pytest tests`: 55 passed.
+- Not done: Phase 9 (sched_ext) is skipped because of the deadline. The names of the authors in README.md,
+  the report and the demo video are for the team.

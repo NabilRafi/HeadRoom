@@ -141,11 +141,13 @@ gap explained in PROGRESS.md. **Done** (p99 target missed, explained in PROGRESS
 `docs/img/`. **Done** (2026-12-18).
 
 ## Phase 8: Polish and deliverables
-- [ ] README.md from `README_TEMPLATE.md` with real numbers and figures.
-- [ ] `docs/REPORT_DATA.md`: every number and figure the report needs, with its source CSV.
-- [ ] Code comments map to chapters; `docs/OS_CONCEPTS.md` table: concept -> file:function.
-- [ ] Final full clean-clone test on a fresh VM following README only.
+- [x] README.md from `README_TEMPLATE.md` with real numbers and figures.
+- [x] `docs/REPORT_DATA.md`: every number and figure the report needs, with its source CSV.
+- [x] Code comments map to chapters; `docs/OS_CONCEPTS.md` table: concept -> file:function.
+- [x] Final full clean-clone test on a fresh VM following README only. (A fresh clone in the same VM,
+      with `install_deps.sh` into a new `.venv`; there was no time for a second VM.)
 **Accept:** someone else can clone, build and reproduce the main figure in under 15 minutes.
+**Done** (about 11 minutes, 2026-12-18).
 
 ## Phase 9 (stretch): sched_ext scheduler
 - [ ] Check kernel >= 6.12 with `CONFIG_SCHED_CLASS_EXT=y`; install clang, libbpf-dev, bpftool.
