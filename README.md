@@ -1,6 +1,6 @@
 # Headroom: keep the foreground app smooth under heavy load
 
-*CSE323 Operating Systems project by Mohammad Nabil Ferdous*
+*CSE323 Operating Systems project by Mohammad Nabil Ferdous (NSU ID 2423275042)*
 
 > A workload-aware CPU scheduling optimizer for Linux. It watches every process, learns which ones are
 > interactive and which are heavy background jobs, and retunes the kernel scheduler live with real
@@ -195,4 +195,4 @@ machine it changes nothing:
 
 ## Authors
 
-**Mohammad Nabil Ferdous**: CSE323 Operating Systems, solo project.
+**Mohammad Nabil Ferdous** (NSU ID 2423275042): CSE323 Operating Systems, solo project.
