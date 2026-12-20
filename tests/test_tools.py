@@ -212,6 +212,32 @@ def test_stressgen_never_outlives_its_own_parent():
     assert wait_until(lambda: not any(exists(pid) for pid in [load, *workers]))
 
 
+def group_gone(pgid):
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
+def test_stressgen_stops_also_while_it_starts_its_workers():
+    """A stop that comes while the workers are being started reaches all of them, also a worker
+    between fork() and execve(), and then the parent ends too."""
+    for attempt in range(30):
+        load = subprocess.Popen([STRESSGEN, "--workers", "32", "--duration", "0"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                start_new_session=True)
+        try:
+            time.sleep(attempt * 0.0005)  # 0 to 15 ms: at another point of the start each time
+            load.terminate()
+            load.wait(timeout=10)  # it ends only after every worker has ended
+            assert wait_until(lambda: group_gone(load.pid))
+        finally:
+            if load.poll() is None or not group_gone(load.pid):
+                os.killpg(load.pid, signal.SIGKILL)  # what was left behind
+                load.wait()
+
+
 def test_stressgen_gives_no_result_if_a_worker_dies():
     parent = subprocess.Popen([STRESSGEN, "--workers", "3", "--duration", "2"],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)

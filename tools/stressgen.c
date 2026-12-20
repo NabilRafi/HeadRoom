@@ -16,6 +16,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <getopt.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -51,6 +52,7 @@ typedef struct {
 } result_t;
 
 static volatile sig_atomic_t stop;
+static sigset_t stop_signals; /* SIGINT and SIGTERM */
 
 static void on_signal(int sig)
 {
@@ -58,11 +60,19 @@ static void on_signal(int sig)
     stop = 1;
 }
 
+/*
+ * SIGINT and SIGTERM set `stop`. A worker starts with both blocked (see start_workers()): one that was
+ * sent to it before is delivered here, as soon as the handler is in place.
+ */
 static bool catch_signals(void)
 {
     struct sigaction action = {.sa_handler = on_signal}; /* no SA_RESTART: waiting is cut short */
     sigemptyset(&action.sa_mask);
-    if (sigaction(SIGINT, &action, NULL) == 0 && sigaction(SIGTERM, &action, NULL) == 0)
+    sigemptyset(&stop_signals);
+    sigaddset(&stop_signals, SIGINT);
+    sigaddset(&stop_signals, SIGTERM);
+    if (sigaction(SIGINT, &action, NULL) == 0 && sigaction(SIGTERM, &action, NULL) == 0 &&
+        sigprocmask(SIG_UNBLOCK, &stop_signals, NULL) == 0)
         return true;
     log_error(errno, 0, "cannot catch signals");
     return false;
@@ -153,7 +163,7 @@ static int run_worker(const options_t *opt)
 /* ---- parent ---- */
 
 /* Becomes worker number i; its standard output is the pipe. Does not return. */
-static void exec_worker(const options_t *opt, int i, int pipe_fd)
+static void exec_worker(const options_t *opt, int i, int pipe_fd, pid_t parent)
 {
     char self[4096], warmup[16], duration[16], seed[16];
     /* The real path, not /proc/self/exe itself: the kernel names a process after the path. */
@@ -166,27 +176,40 @@ static void exec_worker(const options_t *opt, int i, int pipe_fd)
     const char *const args[] = {"stressgen", "--worker", kind,        "--seed",
                                 seed,        "--warmup", warmup,      "--duration",
                                 duration,    "--io-dir", opt->io_dir, NULL};
-    /* If the parent dies, even by SIGKILL, no worker stays behind. */
+    /* If the parent dies, even by SIGKILL, no worker stays behind: also if it has just died. */
     if (prctl(PR_SET_PDEATHSIG, SIGTERM) != 0 || dup2(pipe_fd, STDOUT_FILENO) < 0)
         log_error(errno, 0, "cannot set up a worker");
+    else if (getppid() != parent)
+        _exit(1);
     else
         execv(self, (char *const *)args); /* execve() with our environment */
     log_error(errno, 0, "cannot start a worker");
     _exit(127);
 }
 
-/* Starts the workers. Returns how many there are; *pipe_fd is where their results arrive. */
-static int start_workers(const options_t *opt, pid_t *pids, int *pipe_fd)
+/*
+ * Starts the workers. Returns how many there are; *pipe_fd is where their results arrive.
+ * SIGINT and SIGTERM stay blocked from here on; *unblocked is the signal mask without them. A worker
+ * gets them blocked as well: one that came between fork() and execve() would run the handler of this
+ * program, execve() would forget that, and the worker would never stop. Blocked, the signal waits until
+ * the new program can handle it (catch_signals()). The parent waits for them in collect().
+ */
+static int start_workers(const options_t *opt, pid_t *pids, int *pipe_fd, sigset_t *unblocked)
 {
     int ends[2], n = 0;
+    pid_t self = getpid();
+    if (sigprocmask(SIG_BLOCK, &stop_signals, unblocked) != 0) {
+        log_error(errno, 0, "cannot block signals");
+        return 0;
+    }
     if (pipe2(ends, O_CLOEXEC) != 0) {
         log_error(errno, 0, "cannot create a pipe");
         return 0;
     }
-    for (; n < opt->workers; n++) {
+    for (; n < opt->workers && !stop; n++) {
         pids[n] = fork();
         if (pids[n] == 0)
-            exec_worker(opt, n, ends[1]);
+            exec_worker(opt, n, ends[1], self);
         if (pids[n] < 0) {
             log_error(errno, 0, "cannot start worker %d", n);
             break;
@@ -207,8 +230,12 @@ static void stop_workers(const pid_t *pids, int n)
 /*
  * Reads the results until every worker has closed the pipe. A line is far shorter than PIPE_BUF, so
  * lines of different workers never mix. When we are told to stop, so are the workers.
+ * Ch6, a lost wakeup: a signal between the test of `stop` and a read() that blocks would be seen only
+ * after the read, and the read waits for the workers, which would wait for us. So the signals stay
+ * blocked while we test, and ppoll() unblocks them and waits in one atomic step: a signal that came in
+ * between is delivered at once and ends the wait.
  */
-static int collect(int fd, const pid_t *pids, int n, result_t *results)
+static int collect(int fd, const pid_t *pids, int n, result_t *results, const sigset_t *unblocked)
 {
     char text[MAX_WORKERS * 96];
     size_t len = 0;
@@ -217,6 +244,13 @@ static int collect(int fd, const pid_t *pids, int n, result_t *results)
         if (stop && !told) {
             stop_workers(pids, n);
             told = true;
+        }
+        struct pollfd pipe_end = {.fd = fd, .events = POLLIN};
+        if (ppoll(&pipe_end, 1, NULL, unblocked) < 0) {
+            if (errno == EINTR)
+                continue; /* a signal: see above */
+            log_error(errno, 0, "cannot wait for the results");
+            break;
         }
         ssize_t got = read(fd, text + len, sizeof(text) - 1 - len);
         if (got == 0)
@@ -282,11 +316,12 @@ static int run_parent(const options_t *opt)
 {
     pid_t pids[MAX_WORKERS];
     result_t results[MAX_WORKERS];
+    sigset_t unblocked;
     int fd = -1;
-    int started = start_workers(opt, pids, &fd);
+    int started = start_workers(opt, pids, &fd, &unblocked);
     if (started < opt->workers)
         stop = 1; /* too little load is worse than none: give up */
-    int finished = started > 0 ? collect(fd, pids, started, results) : 0;
+    int finished = started > 0 ? collect(fd, pids, started, results, &unblocked) : 0;
     int failed = reap(pids, started);
     if (fd >= 0)
         close(fd);
