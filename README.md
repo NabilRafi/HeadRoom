@@ -9,7 +9,7 @@
 
 **Video demo** (4:57, in my voice): what Headroom does, a live demo, the results and its highlights.
 
-https://github.com/user-attachments/assets/388deb48-475e-4a00-8191-07138bdb7763
+https://github.com/user-attachments/assets/cb54b145-477d-4999-a9d9-7fea468c1ff7
 
 *The same video is in this repository: [docs/video/headroom-demo.mp4](docs/video/headroom-demo.mp4).*
 
