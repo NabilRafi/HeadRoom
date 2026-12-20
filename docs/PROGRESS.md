@@ -539,7 +539,7 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
   - The demo video (4:57, my voice): `docs/video/headroom-demo.mp4`, also shown at the top of the
     README. Its live demo is `bench/results/live-20261220-191124/` (p99 wait for a CPU 50.5 → 6.1 ms;
     the Mac was recording its screen, so the lateness was high: p99 2276.7 → 483.5 ms).
-  - The technical report (a claude.ai doc, exported to PDF): every result with its explanation, the
+  - The project report (a claude.ai doc, exported to PDF): every result with its explanation, the
     five figures of `bench/plot.py`, the numbers of every scenario, the six challenges in STAR form and
     a table of the other problems from this log, and four screenshots of the desktop app in the VM.
   - README: what makes Headroom stand out, with the proof of each point; the author; the screenshots
