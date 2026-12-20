@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headroom (basic page)</title>
+<!--
+  The basic web page of Headroom: plain, but it uses every part of the bridge (docs/WEB_API.md).
+  A nicer page can replace it as gui/web/index.html; this one stays at /basic.
+  It only shows what the bridge sends and asks the bridge for changes. It computes no numbers itself.
+-->
+<style>
+  :root {
+    --on: #257de0; --off: #f47230; --ink: #191919; --soft: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+    --plane: #f5f5f5; --surface: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+         background: var(--plane); }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 12px;
+           background: var(--surface); border-bottom: 1px solid var(--axis); }
+  header .grow { flex: 1; }
+  button, select, input { font: inherit; }
+  button { padding: 5px 12px; border: 1px solid var(--axis); border-radius: 4px; background: var(--surface);
+           cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--soft); }
+  button:disabled { color: var(--axis); cursor: default; }
+  #optimizer { font-weight: bold; font-size: 15px; padding: 8px 18px; border: 2px solid var(--off); }
+  #optimizer.on { background: var(--on); border-color: var(--on); color: white; }
+  #connection { padding: 6px 12px; background: #fff3cd; }
+  #connection:empty { display: none; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 12px; padding: 12px; }
+  .soft { color: var(--soft); }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .row input[type=search] { flex: 1; padding: 4px 6px; }
+  .scroll { max-height: 640px; overflow: auto; background: var(--surface); border: 1px solid var(--axis); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 2px 6px; text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--plane); color: var(--soft); font-weight: normal;
+       border-bottom: 1px solid var(--axis); cursor: pointer; user-select: none; }
+  td.number, th.number { text-align: right; }
+  tr.fg td { font-weight: bold; }
+  tr:hover td { background: #eef5fd; }
+  .chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+  canvas { display: block; width: 100%; height: 150px; background: var(--surface);
+           border: 1px solid var(--axis); }
+  h3 { margin: 10px 0 2px; font-size: 13px; font-weight: normal; }
+  .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0; }
+  .bar { position: relative; height: 16px; background: var(--grid); border-radius: 3px; font-size: 11px;
+         text-align: center; overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: #9dc8f7; }
+  .bar span { position: relative; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
+  dt { color: var(--soft); }
+  dd { margin: 0; }
+  #demo-text { min-height: 20px; margin: 6px 0; }
+  #results { padding: 0 12px 24px; }
+  #results img { display: block; max-width: 900px; width: 100%; background: white; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div id="connection"></div>
+<header>
+  <button id="optimizer" hidden>Optimizer OFF</button>
+  <button id="start-daemon" hidden>Start headroomd</button>
+  <label><input type="checkbox" id="dry-run"> Dry run</label>
+  <label>Sample every
+    <select id="period"><option>50</option><option>100</option><option selected>200</option>
+      <option>500</option><option>1000</option></select> ms</label>
+  <span class="grow"></span>
+  <span>Foreground app: <b id="fg-name">none</b></span>
+  <button id="follow" title="Follow the active window again">Follow active window</button>
+  <button id="demo">Run live demo</button>
+</header>
+<main>
+  <section>
+    <div class="row">
+      <input type="search" id="filter" placeholder="Filter by name, class or PID">
+      <label><input type="checkbox" id="with-idle"> Show idle processes</label>
+    </div>
+    <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="soft">Click a row to make that process the foreground app.</p>
+  </section>
+  <section>
+    <div class="row">
+      <button id="load">Start background load</button>
+      <button id="probe">Start latency probe</button>
+    </div>
+    <div id="demo-text"></div>
+    <div class="soft"><span style="color: var(--off)">&#9632;</span> Linux default
+      &nbsp; <span style="color: var(--on)">&#9632;</span> Headroom on</div>
+    <h3>Waiting for a CPU, p99: <b id="wait-now">-</b></h3>
+    <canvas id="wait-graph"></canvas>
+    <h3>Lateness of a frame, p99: <b id="late-now">-</b></h3>
+    <canvas id="late-graph"></canvas>
+    <div class="bars" id="cpus"></div>
+    <dl>
+      <dt>CPU pressure</dt><dd id="pressure">-</dd>
+      <dt>Mode</dt><dd id="mode">-</dd>
+      <dt>headroomd itself uses</dt><dd id="overhead">-</dd>
+      <dt>Priority changes</dt><dd id="changes">-</dd>
+      <dt>Last message</dt><dd id="message">-</dd>
+    </dl>
+  </section>
+</main>
+<section id="results">
+  <h2>Benchmark results</h2>
+  <select id="folders"></select>
+  <p id="headline"></p>
+  <div id="figures"></div>
+</section>
+<script>
+"use strict";
+
+const CLASSES = { INTERACTIVE: "#008a17", BATCH: "#f2a600", IO_BOUND: "#6a4ce2", IDLE: "#c2c2c2" };
+const ACTIONS = { boost: "boosted", demote: "demoted", "": "" };
+const COLUMNS = [  // title, key, text
+  ["PID", "pid", p => p.pid],
+  ["Name", "comm", p => p.comm],
+  ["Class", "cls", p => p.cls === "UNKNOWN" ? "" : p.cls],
+  ["CPU", "cpu", p => p.cpu.toFixed(0) + "%"],
+  ["Burst", "tau_ms", p => p.tau_ms.toFixed(1) + " ms"],
+  ["Nice", "nice", p => p.nice],
+  ["Policy", "policy", p => p.policy],
+  ["Core", "cpu_last", p => p.cpu_last],
+  ["Headroom", "act", p => ACTIONS[p.act] ?? p.act],
+];
+const TOPS_MS = [20, 40, 100, 200, 400, 1000, 2000, 4000, 10000];
+
+const state = { status: {}, processes: [], tools: {}, demo: {}, latency: { points: [] } };
+const view = { sortKey: "cpu", down: true };
+const $ = id => document.getElementById(id);
+
+// ---- talking to the bridge ----
+
+async function ask(action, body) {
+  const answer = await fetch("/api/" + action, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!answer.ok) $("message").textContent = (await answer.json()).error;
+}
+
+function listen() {
+  const events = new EventSource("/api/events");
+  events.onopen = () => { $("connection").textContent = ""; };
+  events.onerror = () => { $("connection").textContent = "Not connected to the bridge. Trying again ..."; };
+  events.addEventListener("snapshot", e => {
+    Object.assign(state, JSON.parse(e.data));
+    state.processes = state.processes ? state.processes.list : [];
+    showAll();
+  });
+  events.addEventListener("status", e => { state.status = JSON.parse(e.data); showStatus(); });
+  events.addEventListener("processes", e => { state.processes = JSON.parse(e.data).list; showTable(); });
+  events.addEventListener("tools", e => { state.tools = JSON.parse(e.data); showButtons(); });
+  events.addEventListener("demo", e => { state.demo = JSON.parse(e.data); showDemo(); showButtons(); });
+  events.addEventListener("latency_reset", e => {
+    state.latency = Object.assign(JSON.parse(e.data), { points: [] });
+    showGraphs();
+  });
+  events.addEventListener("latency_point", e => { state.latency.points.push(JSON.parse(e.data)); showGraphs(); });
+  events.addEventListener("message", e => { $("message").textContent = JSON.parse(e.data).text; });
+}
+
+// ---- showing what is known ----
+
+function showAll() {
+  showStatus(); showTable(); showButtons(); showDemo(); showGraphs();
+  const last = (state.messages || []).at(-1);
+  if (last) $("message").textContent = last.text;
+}
+
+function showStatus() {
+  const s = state.status;
+  $("optimizer").textContent = "Optimizer " + (s.enabled ? "ON" : "OFF");
+  $("optimizer").classList.toggle("on", !!s.enabled);
+  $("dry-run").checked = !!s.dry_run;
+  if (s.period_ms) $("period").value = String(s.period_ms);
+  $("fg-name").textContent = s.fg_name || "none";
+  $("pressure").textContent = s.cpu_pressure == null ? "-" : s.cpu_pressure.toFixed(0) + "%";
+  $("mode").textContent = { full: "full (root)", user: "user (no root)" }[s.mode] || "-";
+  $("overhead").textContent = s.overhead_pct == null ? "-" : s.overhead_pct.toFixed(2) + "% of one CPU";
+  $("changes").textContent = s.changes ?? "-";
+  $("cpus").innerHTML = (s.cpus || []).map((load, i) =>
+    `<div class="bar"><i style="width:${load}%"></i><span>CPU ${i}: ${load.toFixed(0)}%</span></div>`).join("");
+  showButtons();
+}
+
+function showButtons() {
+  const running = !!state.status.running, demo = !!(state.demo.running || state.tools.demo);
+  $("optimizer").hidden = !running;
+  $("start-daemon").hidden = running;
+  for (const id of ["optimizer", "dry-run", "period"]) $(id).disabled = !running || demo;
+  for (const [id, key, name] of [["load", "load", "background load"], ["probe", "probe", "latency probe"]]) {
+    $(id).disabled = demo;
+    $(id).textContent = (state.tools[key] ? "Stop " : "Start ") + name;
+  }
+  $("demo").disabled = !running;
+  $("demo").textContent = demo ? "Stop the demo" : "Run live demo";
+}
+
+function showDemo() {
+  const d = state.demo;
+  $("demo-text").textContent = d.text || "";
+}
+
+function shown() {
+  const text = $("filter").value.toLowerCase(), withIdle = $("with-idle").checked;
+  return state.processes.filter(p => (withIdle || p.fg || !["IDLE", "UNKNOWN"].includes(p.cls))
+    && `${p.comm} ${p.cls} ${p.pid}`.toLowerCase().includes(text));
+}
+
+function showTable() {
+  $("heads").innerHTML = COLUMNS.map(([title, key]) =>
+    `<th data-key="${key}" class="${["comm", "cls", "policy", "act"].includes(key) ? "" : "number"}">${title}`
+    + (view.sortKey === key ? (view.down ? " &#9660;" : " &#9650;") : "") + "</th>").join("");
+  const rows = shown().sort((a, b) => {
+    const x = a[view.sortKey], y = b[view.sortKey];
+    return (x < y ? -1 : x > y ? 1 : 0) * (view.down ? -1 : 1);
+  });
+  $("rows").innerHTML = rows.map(p => `<tr data-pid="${p.pid}" class="${p.fg ? "fg" : ""}">` +
+    COLUMNS.map(([, key, text]) => {
+      const chip = key === "cls" && CLASSES[p.cls] ? `<span class="chip" style="background:${CLASSES[p.cls]}"></span>` : "";
+      const number = typeof p[key] === "number";
+      return `<td class="${number ? "number" : ""}">${chip}${escape(String(text(p)))}</td>`;
+    }).join("") + "</tr>").join("");
+}
+
+function escape(text) {
+  return text.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+}
+
+function showGraphs() {
+  const points = state.latency.points || [], last = points.at(-1);
+  $("wait-now").textContent = last ? last.wait_ms.toFixed(1) + " ms" : "-";
+  $("late-now").textContent = last ? last.lateness_ms.toFixed(1) + " ms" : "-";
+  draw($("wait-graph"), points, "wait_ms");
+  draw($("late-graph"), points, "lateness_ms");
+}
+
+function draw(canvas, points, key) {
+  const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight;
+  canvas.width = width * ratio; canvas.height = height * ratio;
+  const g = canvas.getContext("2d");
+  g.scale(ratio, ratio);
+  g.clearRect(0, 0, width, height);
+  const visible = state.latency.visible_s || 60, end = Math.max(visible, points.length ? points.at(-1).t : 0);
+  const start = end - visible, inside = points.filter(p => p.t >= start - 1);
+  const highest = Math.max(0, ...inside.map(p => p[key]));
+  const top = TOPS_MS.find(t => t >= highest) || TOPS_MS.at(-1);
+  const left = 40, x = t => left + (t - start) / visible * (width - left - 8), y = v => height - 18 - v / top * (height - 26);
+  g.font = "11px system-ui, sans-serif"; g.fillStyle = "#666666"; g.strokeStyle = "#e7e7e7";
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i / 4;
+    g.beginPath(); g.moveTo(left, y(v)); g.lineTo(width - 8, y(v)); g.stroke();
+    g.fillText(String(v), 4, y(v) + 4);
+  }
+  g.fillText("seconds", width - 60, height - 4);
+  // Blue shade where the optimizer was on.
+  g.fillStyle = "rgba(37, 125, 224, 0.1)";
+  for (let i = 0; i < inside.length; i++) {
+    if (!inside[i].on) continue;
+    let j = i; while (j + 1 < inside.length && inside[j + 1].on) j++;
+    g.fillRect(x(inside[i].t), 8, Math.max(1, x(inside[j].t) - x(inside[i].t)), height - 26);
+    i = j;
+  }
+  // The line: each piece has the colour of the point it starts from.
+  g.lineWidth = 2;
+  for (let i = 1; i < inside.length; i++) {
+    g.strokeStyle = inside[i - 1].on ? "#257de0" : "#f47230";
+    g.beginPath(); g.moveTo(x(inside[i - 1].t), y(inside[i - 1][key])); g.lineTo(x(inside[i].t), y(inside[i][key])); g.stroke();
+  }
+}
+
+// ---- results of the benchmarks ----
+
+async function showResults() {
+  const folders = await (await fetch("/api/results")).json();
+  $("folders").innerHTML = folders.map(f => `<option>${escape(f.name)}</option>`).join("");
+  const showFolder = () => {
+    const folder = folders.find(f => f.name === $("folders").value);
+    $("headline").textContent = folder ? folder.headline : "";
+    $("figures").innerHTML = folder ? folder.figures.map(f =>
+      `<h3>${escape(f.title)}</h3><img alt="${escape(f.title)}" src="${f.url}">`).join("") : "";
+  };
+  $("folders").onchange = showFolder;
+  showFolder();
+}
+
+// ---- what the user does ----
+
+$("optimizer").onclick = () => ask("optimizer", { on: !state.status.enabled });
+$("start-daemon").onclick = () => ask("daemon", { on: true });
+$("dry-run").onchange = e => ask("dry-run", { on: e.target.checked });
+$("period").onchange = e => ask("period", { ms: Number(e.target.value) });
+$("follow").onclick = () => ask("foreground", { pid: null });
+$("demo").onclick = () => ask("demo", { on: !(state.demo.running || state.tools.demo) });
+$("load").onclick = () => ask("load", { on: !state.tools.load });
+$("probe").onclick = () => ask("probe", { on: !state.tools.probe });
+$("filter").oninput = showTable;
+$("with-idle").onchange = showTable;
+$("heads").onclick = e => {
+  const key = e.target.closest("th")?.dataset.key;
+  if (!key) return;
+  view.down = view.sortKey === key ? !view.down : true;
+  view.sortKey = key;
+  showTable();
+};
+$("rows").onclick = e => {
+  const pid = Number(e.target.closest("tr")?.dataset.pid);
+  if (pid) ask("foreground", { pid });
+};
+window.onresize = showGraphs;
+
+listen();
+showResults();
+</script>
+</body>
+</html>
