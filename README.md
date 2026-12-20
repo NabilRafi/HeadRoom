@@ -133,6 +133,17 @@ cd gui && ../.venv/bin/python -m headroom_web   # or the web page: open http://l
 The GUI starts the daemon itself, with `sudo -n` or `pkexec` (full mode). Without root the daemon runs in
 user mode: it can only lower the priority of your own processes.
 
+| The process table, optimizer off | The live demo, Headroom on |
+|---|---|
+| ![Live tab with the optimizer off](docs/img/gui-processes.png) | ![Live demo: the load demoted, the probe boosted](docs/img/gui-demo-headroom-on.png) |
+| **The demo's result, with its CSV** | **The Benchmark tab** |
+| ![The result line after the demo](docs/img/gui-demo-result.png) | ![The Benchmark tab with the official results](docs/img/gui-benchmark.png) |
+
+*The desktop app in the Xubuntu VM on 20 Dec. The demo's numbers come from
+[bench/results/live-20261220-204857](bench/results/live-20261220-204857/): the p99 wait for a CPU fell
+from 16.6 to 3.5 ms. The screen was on and the Mac in use, so the lateness was high. The Benchmark tab
+shows the official results.*
+
 The web page does the same as the window, through a small bridge with the same Python classes
 (`gui/headroom_web/`, [WEB_API](docs/WEB_API.md)). With the VM on a Mac, `scripts/web_gui.sh` shows it in
 the Mac's browser: it starts the bridge in the VM over SSH and forwards its port.

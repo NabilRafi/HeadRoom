@@ -1,0 +1,32 @@
+{
+ "duration_s": 40,
+ "warmup_s": 0,
+ "probe": {
+  "period_us": 5000,
+  "work_us": 500
+ },
+ "scenarios": {
+  "loaded": {
+   "switching": {
+    "median": {},
+    "min": {},
+    "max": {},
+    "runs": [
+     {
+      "switches": [
+       {
+        "t": 161.250033709,
+        "on": false
+       },
+       {
+        "t": 181.312960262,
+        "on": true
+       }
+      ],
+      "csv": "loaded/switching-1.csv"
+     }
+    ]
+   }
+  }
+ }
+}
