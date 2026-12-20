@@ -533,3 +533,20 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
 - Problem and fix: a probe that falls behind (the host stops the VM) computes its missed frames without
   a pause and looks like a batch job for a moment. The test expects one label within 2 s, so it fails
   when the host is overloaded. Not changed: the benchmark runs with a quiet host.
+
+### 2026-12-20: The video, the report and the README
+- Done:
+  - The demo video (4:57, my voice): `docs/video/headroom-demo.mp4`, also shown at the top of the
+    README. Its live demo is `bench/results/live-20261220-191124/` (p99 wait for a CPU 50.5 → 6.1 ms;
+    the Mac was recording its screen, so the lateness was high: p99 2276.7 → 483.5 ms).
+  - The technical report (a claude.ai doc, exported to PDF): every result with its explanation, the
+    five figures of `bench/plot.py`, the numbers of every scenario, the six challenges in STAR form and
+    a table of the other problems from this log, and four screenshots of the desktop app in the VM.
+  - README: what makes Headroom stand out, with the proof of each point; the author; the screenshots
+    (`docs/img/gui-*.png`). Their demo run is `bench/results/live-20261220-204857/` (p99 wait
+    16.6 → 3.5 ms; the screen was on and the Mac in use).
+- Tests: no code changed today; the last run (VM, 20 Dec) is in the entry above.
+- Problem found, not fixed: in the screenshots the app shows the daemon using 1.5 to 3.3% of one CPU,
+  above the 1% target. In the app the daemon also sends every process to the GUI as JSON five times
+  a second (`--json`); the benchmark runs do not, and measured 0.42 to 1.20%. The cost of `--json` was
+  not measured on its own. A fix would be to send only the rows that changed since the last sample.
