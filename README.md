@@ -13,6 +13,28 @@ numbers in this picture come from
 [bench/results/live-20261218-152348](bench/results/live-20261218-152348/); the Mac was in use, which
 causes the peaks of the lower graph.*
 
+## What makes Headroom stand out
+
+1. **Real.** It retunes the live Linux scheduler with real system calls (`setpriority`, `sched_setattr`,
+   cgroup v2), not a simulation.
+2. **Automatic.** It learns the class of every process from CPU-burst prediction (Silberschatz, Ch5),
+   with no list of apps to maintain.
+3. **Proven.** An A/B benchmark against the best possible: -37% p99 lateness, which is 85% of the delay
+   that any scheduler can remove on this machine.
+4. **Safe.** It saves every setting before changing it and restores it, even after `kill -9`; it never
+   uses a real-time policy.
+5. **Light.** It needs 0.57% of one CPU and reacts to a new background job in 0.16 s.
+
+| Skill | Where it shows |
+|---|---|
+| Linux systems programming in C | `setpriority`, `sched_setattr`, `sched_setaffinity` and cgroup v2 on live processes; parsing `/proc`; a lock file and a crash-safe state file |
+| Concurrency | 4 threads, a bounded buffer with one mutex and two condition variables, checked with ThreadSanitizer |
+| Experiment design | metrics fixed before the optimizer existed, 285 alternating runs, medians with ranges, a measured best case |
+| Safety engineering | a safety audit of the daemon, restore after `kill -9`, never PID 1, kernel threads or real-time policies |
+| User interfaces | a PyQt6 desktop app and a web page with live graphs, a sortable process table and a one-click A/B demo |
+| Testing | 12 C test programs and 58 pytest test functions, also run under ASan, UBSan, ThreadSanitizer and valgrind |
+| Working across machines | edited on a Mac; built, tested and measured in an Ubuntu VM through a one-command SSH workflow |
+
 ## The headline result
 
 Background load: 2 CPU-bound jobs per CPU (`loaded`). The interactive program is `latprobe`, which wants
@@ -112,6 +134,13 @@ user mode: it can only lower the priority of your own processes.
 The web page does the same as the window, through a small bridge with the same Python classes
 (`gui/headroom_web/`, [WEB_API](docs/WEB_API.md)). With the VM on a Mac, `scripts/web_gui.sh` shows it in
 the Mac's browser: it starts the bridge in the VM over SSH and forwards its port.
+
+![The web page during its live demo](docs/img/web.png)
+
+*The web page during its live demo: 20 s of Linux as it is (orange), then 20 s with Headroom on (blue
+band). The numbers come from [bench/results/live-20261220-115639](bench/results/live-20261220-115639/).
+The Mac was overloaded at the time (load average 10 to 24, most of its swap in use), which causes the
+high peaks; the p99 wait for a CPU still fell from 40.8 to 4.2 ms.*
 
 ## Reproduce the benchmark
 

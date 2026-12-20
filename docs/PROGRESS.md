@@ -522,8 +522,8 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
     `docs/WEB_API.md`.
   - Checked against the real bridge in the VM (full mode), with a copy of the page that clicks
     "Run live demo" itself: the three phases, the live graphs with the shaded Headroom period, the
-    result panel and its CSV (`bench/results/live-20261220-115639/` in the VM; the Mac was overloaded,
-    load average 38, so the lateness was very high), the Results view with the official numbers, the
+    result panel and its CSV (`bench/results/live-20261220-115639/`; the Mac was overloaded, load
+    average 10 to 24, so the lateness was very high), the Results view with the official numbers, the
     process table and the System panel. When the bridge ended, nothing kept running and no state file
     was left.
 - Tests (VM, 20 Dec): `make test` 12 programs pass; `HR_ROOT_TESTS=1 pytest tests`: 66 passed, 1 failed
