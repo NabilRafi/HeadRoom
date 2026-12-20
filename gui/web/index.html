@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headroom</title>
+<meta name="claude:search" content="Live dashboard for Headroom, a Linux daemon that retunes the CPU scheduler so an interactive app stays responsive under heavy background load. It shows latency graphs with the optimizer off and on, a live demo with before-and-after p99 results, a process table with scheduling classes, CPU load and benchmark charts. A calm light dashboard in blue and orange, made for a projector; also called a scheduler monitor or system performance dashboard.">
+<!--
+  Headroom's web page: gui/web/index.html, served by the web bridge (gui/headroom_web, docs/WEB_API.md).
+  One self-contained file: inline CSS and plain JavaScript, nothing is loaded from the internet.
+
+  Live or preview:
+  - At start the page asks GET /api/state (it gives up after 1.5 s). If that answers with a state
+    object, the page is live: it listens to the Server-Sent Events of /api/events and sends requests
+    with POST /api/<request>. It never uses PREVIEW_DATA then.
+  - Otherwise (for example on claude.ai) it replays window.PREVIEW_DATA from preview_data.js, the
+    last script block of this file, in a loop, through the same event handlers, and says so in a banner.
+
+  The page shows what the events and the results files say. It computes no numbers of its own and
+  never changes what it shows because of a click: a request only passes the command on.
+-->
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f1f3f6; --surface: #ffffff; --surface-2: #f6f7f9;
+  --ink: #141d27; --ink-2: #4a5765; --ink-3: #697684;
+  --line: #d6dce3; --grid: #e6e9ee; --hover: #eef2f6; --sel: #dbe6f5; --fg-row: #edf4fc;
+  /* The project's figure colours (keep them). */
+  --on: #257de0; --off: #f47230; --floor: #8f8f8f; --band: rgba(37, 125, 224, 0.13);
+  --int: #008a17; --batch: #f2a600; --io: #6a4ce2; --idle: #c2c2c2;
+  --warn-bg: #fff0bf; --warn-ink: #3f2e00; --warn-line: #e0b93a;
+  --err-bg: #fde4e0; --err-ink: #6f170c; --err-line: #ec9a8d;
+  --focus: #141d27;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0f15; --surface: #131a22; --surface-2: #19222c;
+  --ink: #e8edf3; --ink-2: #a9b6c3; --ink-3: #8a97a4;
+  --line: #2c3744; --grid: #212b36; --hover: #1a2430; --sel: #1f3452; --fg-row: #15283d;
+  --band: rgba(37, 125, 224, 0.24);
+  --warn-bg: #3a2e0b; --warn-ink: #ffe9a8; --warn-line: #7b6320;
+  --err-bg: #3d1913; --err-ink: #ffd5ce; --err-line: #8a3a2e;
+  --focus: #e8edf3;
+}
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+html.presenting { font-size: 19px; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 var(--font); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+[hidden] { display: none !important; }
+code { font-family: var(--mono); font-size: 0.94em; }
+h1, h2, h3, h4 { line-height: 1.2; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- command bar ---------- */
+.top { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 16px; }
+.banner { padding: 7px 20px; background: var(--warn-bg); color: var(--warn-ink); border-bottom: 1px solid var(--warn-line);
+  font-weight: 650; font-size: 0.9375em; text-align: center; }
+.banner[data-state="none"] { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 8px 20px; }
+.nav { padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--grid); }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none;
+  font-weight: 750; font-size: 1.25em; letter-spacing: -0.01em; }
+.brand svg { flex: none; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--ink-2); font-weight: 650; }
+.tabs button:hover { background: var(--hover); color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+.conn { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 4px 10px; border-radius: 8px;
+  font-size: 0.9375em; font-weight: 650; color: var(--ink-2); }
+.conn .dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; flex: none; }
+.conn[data-state="live"] { color: var(--ink); }
+.conn[data-state="live"] .dot { background: currentColor; }
+.conn[data-state="reconnecting"], .conn[data-state="preview"] { color: var(--warn-ink); background: var(--warn-bg);
+  box-shadow: inset 0 0 0 1px var(--warn-line); }
+.toggles { display: flex; gap: 8px; }
+.tbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); font-size: 0.9375em; font-weight: 600; }
+.tbtn:hover { border-color: var(--ink-3); }
+.tbtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.tbtn svg { width: 18px; height: 18px; flex: none; }
+
+.cmd { gap: 10px 22px; padding-top: 10px; padding-bottom: 10px; }
+.ctl { display: flex; flex-direction: column; gap: 3px; }
+.cap { font-size: 0.875em; line-height: 1.2; color: var(--ink-2); white-space: nowrap; }
+.val { display: block; max-width: 15em; min-height: 44px; line-height: 44px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-weight: 700; font-size: 1.0625em; }
+.badge { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 8px; font-weight: 650; white-space: nowrap; }
+.switch { display: inline-flex; align-items: center; gap: 10px; border: 3px solid var(--off); border-radius: 999px;
+  background: var(--surface); color: var(--ink); text-align: left; }
+.switch .knob { flex: none; border-radius: 50%; background: var(--off); }
+.switch .txt { display: flex; flex-direction: column; line-height: 1.15; }
+.switch.big { min-height: 52px; min-width: 14.5em; padding: 3px 18px 3px 5px; }
+.switch.big .knob { width: 38px; height: 38px; }
+.switch.big b { font-size: 1.1875em; font-weight: 750; }
+.switch.big small { font-size: 0.875em; color: var(--ink-2); }
+.switch.big small:empty { display: none; }
+.switch[data-state="on"], .switch[data-state="dry"] { flex-direction: row-reverse; padding: 3px 5px 3px 18px; }
+.switch[data-state="on"] { background: var(--on); border-color: var(--on); color: #ffffff; }
+.switch[data-state="on"] .knob { background: #ffffff; }
+.switch.small { min-height: 44px; gap: 8px; padding: 3px 14px 3px 4px; border-width: 2px; border-color: var(--line); }
+.switch.small .knob { width: 32px; height: 32px; background: var(--ink-3); }
+.switch.small .txt { min-width: 1.8em; font-weight: 650; }
+.switch.small[aria-checked="true"] { flex-direction: row-reverse; padding: 3px 4px 3px 14px; background: var(--ink);
+  border-color: var(--ink); color: var(--surface); }
+.switch.small[aria-checked="true"] .knob { background: var(--surface); }
+.switch:disabled, .btn:disabled, .seg button:disabled { opacity: 0.45; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.seg button { min-height: 44px; min-width: 2.75em; padding: 0 9px; border: 0; border-left: 1px solid var(--line);
+  background: transparent; font-variant-numeric: tabular-nums; font-weight: 600; }
+.seg button:first-child { border-left: 0; border-radius: 9px 0 0 9px; }
+.seg button:last-child { border-radius: 0 9px 9px 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 650; white-space: nowrap; }
+.btn:hover:not(:disabled) { border-color: var(--ink-3); background: var(--hover); }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.btn.primary:hover:not(:disabled) { background: var(--ink-2); border-color: var(--ink-2); }
+.demo-btn { margin-left: auto; min-height: 52px; padding: 0 22px; border-radius: 12px; font-size: 1.125em; font-weight: 750; }
+.demo-btn svg { width: 18px; height: 18px; flex: none; }
+.demo-btn[data-running="true"] { background: var(--surface); color: var(--ink); border: 3px solid var(--ink); }
+.demo-btn[data-running="true"]:hover:not(:disabled) { background: var(--hover); border-color: var(--ink); }
+
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; gap: 8px;
+  width: min(440px, calc(100vw - 40px)); pointer-events: none; }
+.toast { pointer-events: auto; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); font-weight: 600; cursor: pointer; }
+.toast.error { background: var(--err-bg); border-color: var(--err-line); color: var(--err-ink); }
+.toast.note { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+
+/* ---------- layout ---------- */
+main { padding: 18px 20px 40px; }
+.view { max-width: 1720px; margin: 0 auto; }
+.panel { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.panel h2 { margin: 0; font-size: 1.0625rem; font-weight: 750; }
+.phead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
+.pnote { font-size: 0.875rem; color: var(--ink-2); }
+.sub { margin: 0; font-size: 0.875rem; color: var(--ink-2); }
+.live { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+  grid-template-areas: "graphs side" "procs side"; align-items: start; }
+.graphs { grid-area: graphs; }
+.side { grid-area: side; display: grid; gap: 18px; min-width: 0; }
+.procs { grid-area: procs; min-width: 0; }
+@media (max-width: 980px) {
+  .live { grid-template-columns: minmax(0, 1fr); grid-template-areas: "graphs" "side" "procs"; }
+}
+
+/* ---------- latency graphs ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; color: var(--ink-2); }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.kl { display: inline-block; flex: none; width: 22px; height: 3px; border-radius: 2px; background: var(--c, var(--ink-3)); }
+.kb { display: inline-block; flex: none; width: 18px; height: 14px; border-radius: 3px; background: var(--band);
+  box-shadow: inset 0 0 0 1px rgba(37, 125, 224, 0.4); }
+.sq { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.graph { margin: 10px 0 0; }
+.gtop { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2px 16px; }
+.gtop h3 { margin: 0; font-size: 1.0625rem; font-weight: 750; }
+.now { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.now b { font-size: 2.125rem; font-weight: 750; line-height: 1; letter-spacing: -0.01em; }
+.now .u { margin-right: 6px; font-size: 1rem; color: var(--ink-2); }
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; color: var(--ink-2); }
+.st[data-on="true"] .kl { --c: var(--on); }
+.st[data-on="false"] .kl { --c: var(--off); }
+.st[data-on=""] { display: none; }
+.plot { position: relative; height: clamp(140px, calc(50vh - 196px), 300px); margin-top: 4px; }
+.plot canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.cross { position: absolute; left: 0; top: 0; width: 1px; background: var(--ink-3); pointer-events: none; }
+.tip { position: absolute; top: 4px; z-index: 3; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); font-size: 0.875rem; white-space: nowrap; pointer-events: none; }
+.tip b { margin-right: 6px; font-size: 1rem; }
+.gfoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-top: 4px; font-size: 0.875rem; color: var(--ink-2); }
+.gfoot span:last-child { margin-left: auto; }
+
+/* ---------- demo ---------- */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.steps li { position: relative; overflow: hidden; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 8px; line-height: 1.2;
+  border: 1px solid var(--line); border-radius: 8px; font-size: 0.875rem; font-weight: 650; color: var(--ink-2); }
+.steps li[data-state="now"] { border: 2px solid var(--ink); color: var(--ink); }
+.steps li[data-state="done"] { background: var(--surface-2); }
+.steps .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--c);
+  transform-origin: left center; transform: scaleX(0); }
+.phase { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+.phase b { font-size: 1.5rem; font-weight: 750; }
+.phase .count { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rrow { padding: 10px 0 12px; border-top: 1px solid var(--grid); }
+.rlabel { font-size: 0.9375rem; font-weight: 650; color: var(--ink-2); }
+.rvals { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 12px; margin-top: 2px; }
+.rv { display: inline-flex; flex-direction: column; }
+.rv b { font-size: 2.5rem; font-weight: 750; line-height: 1.05; letter-spacing: -0.015em; }
+.hero .rv b { font-size: 3.25rem; }
+.rv small { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; color: var(--ink-2); }
+.arr { padding-bottom: 24px; font-size: 1.75rem; line-height: 1; color: var(--ink-3); }
+.ru { padding-bottom: 26px; font-size: 1.125rem; line-height: 1; color: var(--ink-2); }
+.chg { padding-bottom: 24px; font-size: 1.5rem; font-weight: 750; line-height: 1; }
+.csv { margin: 6px 0 0; font-size: 0.875rem; color: var(--ink-2); }
+.csv code { overflow-wrap: anywhere; color: var(--ink); }
+.dtext { margin: 10px 0 0; font-size: 0.875rem; color: var(--ink-2); }
+.didle { margin: 0; color: var(--ink-2); }
+
+/* ---------- tools and system ---------- */
+.tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 0; }
+.tool .btn { min-width: 13.5rem; }
+.tstate { font-size: 0.875rem; color: var(--ink-2); }
+.cpus { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: 6px 16px; margin: 0 0 14px; }
+.cpu { display: grid; grid-template-columns: 3.9em minmax(0, 1fr) 3em; align-items: center; gap: 8px; font-size: 0.875rem;
+  font-variant-numeric: tabular-nums; }
+.cpu .cv { text-align: right; font-weight: 650; }
+.track { height: 12px; overflow: hidden; border-radius: 6px; background: var(--grid); }
+.fill { display: block; height: 100%; background: var(--ink-3); transform-origin: left center; transform: scaleX(0); }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
+.facts dt { font-size: 0.875rem; color: var(--ink-2); }
+.facts dd { margin: 0; }
+.facts .fv { font-size: 1.375rem; font-weight: 750; line-height: 1.25; }
+.facts .fx { font-size: 0.875rem; line-height: 1.35; color: var(--ink-2); }
+.extra { margin: 10px 0 0; font-size: 0.875rem; color: var(--ink-2); }
+.mh { margin: 16px 0 6px; font-size: 0.9375rem; font-weight: 700; }
+.msgs { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.msgs li { padding: 4px 0; border-top: 1px solid var(--grid); overflow-wrap: anywhere; }
+.msgs time { margin-right: 8px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.msgs .empty { border-top: 0; color: var(--ink-2); }
+
+/* ---------- processes ---------- */
+.ptools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.count { margin-right: auto; font-size: 0.875rem; color: var(--ink-2); }
+.search { flex: 1 1 14rem; max-width: 22rem; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); font-size: 1rem; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.selbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 0.9375rem; }
+.selbar > span { flex: 1 1 16rem; }
+.twrap { max-height: 30rem; overflow: auto; overflow-anchor: none; contain: content; border: 1px solid var(--line); border-radius: 10px; }
+.ptable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.ptable th { position: sticky; top: 0; z-index: 1; padding: 0; border-bottom: 1px solid var(--line); background: var(--surface-2);
+  text-align: left; white-space: nowrap; }
+.ptable th button { display: block; width: 100%; min-height: 40px; padding: 0 7px; border: 0; background: transparent;
+  color: var(--ink-2); font-size: 0.875rem; font-weight: 650; text-align: inherit; }
+.ptable th button:hover { background: var(--hover); color: var(--ink); }
+.ptable th[aria-sort="ascending"] button, .ptable th[aria-sort="descending"] button { color: var(--ink); }
+.ptable th.n { text-align: right; }
+.ptable td { padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+.ptable td.n { text-align: right; }
+.ptable tbody tr { cursor: pointer; }
+.ptable tbody tr:hover td { background: var(--hover); }
+.ptable tr.fg td { background: var(--fg-row); font-weight: 750; }
+.ptable tr.fg td:first-child { box-shadow: inset 4px 0 0 var(--on); }
+.ptable tr.sel td { background: var(--sel); }
+.ptable tbody tr:focus { outline: 3px solid var(--focus); outline-offset: -3px; }
+.ptable tbody tr:focus:not(:focus-visible) { outline: none; }
+.chip { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; vertical-align: -1px; }
+.chip.none { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.ptable tr[data-cls="UNKNOWN"] td:nth-child(3) { color: var(--ink-2); font-weight: 400; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tempty { margin: 0; padding: 16px; color: var(--ink-2); }
+.hint { margin: 8px 0 0; font-size: 0.875rem; color: var(--ink-2); }
+
+/* ---------- results ---------- */
+.rtop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.rtop select { max-width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); font-size: 1rem; }
+.tag { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 8px; background: var(--ink);
+  color: var(--surface); font-size: 0.875rem; font-weight: 700; }
+.rfiles { font-size: 0.875rem; color: var(--ink-2); }
+.rfiles a { color: var(--ink); }
+.headline { max-width: 46ch; margin: 16px 0 6px; font-size: clamp(1.5rem, 1rem + 1.4vw, 2.3rem); font-weight: 750;
+  line-height: 1.18; letter-spacing: -0.015em; }
+.headline:empty { display: none; }
+.rsetup { margin: 0 0 6px; color: var(--ink-2); }
+.rsec { margin-top: 26px; }
+.rsec > h3 { margin: 0; font-size: 1.3rem; font-weight: 750; }
+.rsec > .lead { max-width: 75ch; margin: 4px 0 12px; color: var(--ink-2); }
+.rsec > .legend { margin: 0 0 12px; }
+.rsec > .seg { margin: 0 0 12px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: 16px; align-items: start; }
+.chart { margin: 0; padding: 14px 16px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.chart h4 { margin: 0; font-size: 1.0625rem; font-weight: 750; }
+.chart .cap2 { margin: 2px 0 8px; font-size: 0.875rem; color: var(--ink-2); }
+.cbox { position: relative; min-height: 40px; }
+.cbox svg { display: block; overflow: visible; }
+.cbox text { font-family: var(--font); fill: var(--ink-2); }
+.cbox .vl, .cbox .gx { fill: var(--ink); font-weight: 650; }
+.cbox .gl { stroke: var(--grid); stroke-width: 1; }
+.cbox .ax { stroke: var(--ink-3); stroke-width: 1; }
+.cbox .wh { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.cbox .hit { fill: transparent; }
+.cbox .hit:hover { fill: var(--ink); fill-opacity: 0.06; }
+.tile { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.tile .tl { font-size: 0.9375rem; font-weight: 650; color: var(--ink-2); }
+.tile .tv { font-size: 3rem; font-weight: 750; line-height: 1.1; letter-spacing: -0.015em; }
+.tile .tv span { margin-left: 6px; font-size: 1.125rem; font-weight: 600; letter-spacing: 0; color: var(--ink-2); }
+.tile .tx { font-size: 0.875rem; color: var(--ink-2); }
+details.nums { margin-top: 12px; }
+details.nums summary { padding: 8px 0; font-weight: 650; cursor: pointer; }
+.scroll { overflow-x: auto; }
+table.nt { min-width: 100%; border-collapse: collapse; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+table.nt th, table.nt td { padding: 6px 10px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+table.nt .l { text-align: left; }
+table.nt thead th { font-size: 0.875rem; font-weight: 650; color: var(--ink-2); }
+.rmsg { margin-top: 18px; padding: 16px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface); color: var(--ink-2); }
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); gap: 16px; }
+.fig { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.fig img { display: block; width: 100%; height: auto; border-radius: 6px; background: #ffffff; }
+.fig .ph { display: flex; align-items: center; justify-content: center; min-height: 12rem; padding: 16px; border: 2px dashed var(--line);
+  border-radius: 8px; background: var(--surface-2); color: var(--ink-2); text-align: center; }
+.fig figcaption { margin-top: 8px; font-weight: 650; }
+.tipbox { position: fixed; z-index: 60; max-width: 24rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); font-size: 0.875rem; pointer-events: none; }
+
+/* ---------- how it works ---------- */
+.how .lead { max-width: 72ch; margin: 0 0 18px; font-size: 1.0625rem; color: var(--ink-2); }
+.loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin: 0; padding: 0; list-style: none; }
+.loop li { position: relative; padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.loop li:not(:last-child)::after { content: "\2192"; position: absolute; top: 40%; right: -23px; font-size: 1.4rem; color: var(--ink-3); }
+.loop h3 { margin: 4px 0 6px; font-size: 1.125rem; }
+.loop p { margin: 0 0 6px; font-size: 0.9375rem; }
+.ch { font-size: 0.875rem; font-weight: 650; color: var(--ink-2); }
+.math { font-size: 1.0625rem; font-weight: 650; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.chips span { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; font-weight: 650; }
+.back { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 10px 14px; border: 1px dashed var(--line);
+  border-radius: 12px; font-size: 0.9375rem; color: var(--ink-2); }
+.back > span:first-child { font-size: 1.4rem; line-height: 1; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 16px; margin-top: 12px; }
+.card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.card h4 { margin: 0 0 6px; font-size: 1.0625rem; }
+.card p { margin: 0; font-size: 0.9375rem; color: var(--ink-2); }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 12px; }
+.node { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 700; }
+.node small { display: block; font-size: 0.875rem; font-weight: 400; color: var(--ink-2); }
+.node.hd { border: 2px solid var(--on); }
+.to { font-size: 0.875rem; text-align: center; color: var(--ink-2); }
+.to b { display: block; font-size: 1.3rem; line-height: 1; color: var(--ink-3); }
+.ring { display: flex; gap: 3px; margin: 6px 0 4px; }
+.ring i { width: 18px; height: 22px; border: 1px solid var(--line); border-radius: 4px; background: var(--grid); }
+.ring i.f { background: var(--ink-3); }
+@media (max-width: 980px) {
+  .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loop li:not(:last-child)::after { display: none; }
+}
+@media (max-width: 560px) { .loop { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- presentation mode: larger text, graphs and demo first, table hidden ---------- */
+.presenting .procs { display: none; }
+.presenting .live { grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); grid-template-areas: "graphs side"; }
+.presenting .hero .rv b { font-size: 3rem; }
+.presenting .rv b { font-size: 2.25rem; }
+.presenting .plot { height: clamp(140px, calc(50vh - 205px), 360px); }
+.presenting .graph .sub, .presenting .gfoot #graphs-win { display: none; }
+.presenting .sys .mh, .presenting .sys .msgs, .presenting .sys .fx { display: none; }
+@media (max-width: 980px) { .presenting .live { grid-template-areas: "graphs" "side"; } }
+@media (max-width: 700px) { .bar { padding-left: 16px; padding-right: 16px; } main { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 600px) { .gtop { grid-template-columns: minmax(0, 1fr); } .now { justify-self: start; } }
+@media (max-width: 900px), (max-height: 560px) {
+  .top { position: static; }
+  .banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; border-top: 1px solid var(--warn-line); border-bottom: 0; }
+  body { padding-bottom: 72px; }
+  .toasts { bottom: 84px; }
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding: 16px">This page needs JavaScript.</p></noscript>
+
+<header class="top" id="top">
+  <div class="banner" id="banner" role="status" hidden><span id="banner-text"></span></div>
+  <div class="bar nav">
+    <a class="brand" href="#live">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" style="fill: var(--on)"/>
+        <path d="M7 10.5h18" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 3.2"/>
+        <rect x="7" y="16" width="4.5" height="9" rx="1.2" fill="#ffffff"/>
+        <rect x="13.75" y="13.5" width="4.5" height="11.5" rx="1.2" fill="#ffffff"/>
+        <rect x="20.5" y="18.5" width="4.5" height="6.5" rx="1.2" fill="#ffffff"/>
+      </svg>
+      <span>Headroom</span>
+    </a>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-live" aria-controls="view-live" aria-selected="true">Live</button>
+      <button type="button" role="tab" id="tab-results" aria-controls="view-results" aria-selected="false" tabindex="-1">Results</button>
+      <button type="button" role="tab" id="tab-how" aria-controls="view-how" aria-selected="false" tabindex="-1">How it works</button>
+    </div>
+    <div class="conn" id="conn" data-state="detecting"><span class="dot" aria-hidden="true"></span><span id="conn-text">Looking for the bridge …</span></div>
+    <div class="toggles">
+      <button type="button" class="tbtn" id="btn-present" aria-pressed="false" title="Presentation mode: larger text, graphs and demo first, table hidden">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 14v3M6.5 17.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Presentation</span>
+      </button>
+      <button type="button" class="tbtn" id="btn-theme" aria-pressed="false" title="Dark theme">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>Dark</span>
+      </button>
+    </div>
+  </div>
+  <div class="bar cmd">
+    <div class="ctl">
+      <span class="cap" id="cap-opt">Optimizer</span>
+      <button type="button" class="switch big" id="opt" role="switch" aria-checked="false" aria-labelledby="cap-opt" aria-describedby="opt-main opt-sub" data-state="off" disabled>
+        <span class="knob" aria-hidden="true"></span>
+        <span class="txt"><b id="opt-main">Linux default</b><small id="opt-sub">Headroom is off</small></span>
+      </button>
+      <button type="button" class="btn primary" id="btn-daemon" hidden>Start headroomd</button>
+    </div>
+    <div class="ctl">
+      <span class="cap" id="cap-dry">Dry run</span>
+      <button type="button" class="switch small" id="dry" role="switch" aria-checked="false" aria-labelledby="cap-dry" disabled>
+        <span class="knob" aria-hidden="true"></span><span class="txt" id="dry-txt">off</span>
+      </button>
+    </div>
+    <div class="ctl">
+      <span class="cap" id="cap-period">Sample period (ms)</span>
+      <div class="seg" id="period" role="group" aria-labelledby="cap-period"></div>
+    </div>
+    <div class="ctl">
+      <span class="cap">Foreground app</span>
+      <span class="val" id="fg-name">–</span>
+    </div>
+    <div class="ctl">
+      <span class="cap">Mode</span>
+      <span class="badge" id="mode-badge">–</span>
+    </div>
+    <button type="button" class="btn primary demo-btn" id="btn-demo" data-running="false" disabled>
+      <svg id="ico-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+      <svg id="ico-stop" viewBox="0 0 16 16" aria-hidden="true" hidden><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor"/></svg>
+      <span id="demo-label">Run live demo</span>
+    </button>
+  </div>
+</header>
+
+<div class="toasts" id="toasts"></div>
+
+<main>
+  <!-- ==================== Live view ==================== -->
+  <section class="view live" id="view-live" role="tabpanel" aria-labelledby="tab-live">
+    <section class="panel graphs" aria-labelledby="h-graphs">
+      <div class="phead">
+        <h2 id="h-graphs">Latency of the interactive app (latprobe)</h2>
+        <ul class="legend">
+          <li><i class="kl" style="--c: var(--off)"></i>Linux default</li>
+          <li><i class="kl" style="--c: var(--on)"></i>Headroom on</li>
+          <li><i class="kb"></i>while Headroom was on</li>
+        </ul>
+      </div>
+      <figure class="graph" id="g-wait">
+        <div class="gtop">
+          <div>
+            <h3>Waiting for a CPU (p99)</h3>
+            <p class="sub">time a frame waited in the run queue: the part the scheduler decides</p>
+          </div>
+          <div class="now"><b id="now-wait">–</b><span class="u">ms</span><span class="st" id="st-wait" data-on=""><i class="kl"></i><span></span></span></div>
+        </div>
+        <div class="plot"><canvas id="cv-wait" role="img" aria-label="Line graph: p99 wait for a CPU over the visible time"></canvas><div class="cross" hidden></div><div class="tip" hidden></div></div>
+      </figure>
+      <figure class="graph" id="g-late">
+        <div class="gtop">
+          <div>
+            <h3>Lateness of a frame (p99)</h3>
+            <p class="sub">how late a frame started, delays from outside the VM included</p>
+          </div>
+          <div class="now"><b id="now-late">–</b><span class="u">ms</span><span class="st" id="st-late" data-on=""><i class="kl"></i><span></span></span></div>
+        </div>
+        <div class="plot"><canvas id="cv-late" role="img" aria-label="Line graph: p99 lateness of a frame over the visible time"></canvas><div class="cross" hidden></div><div class="tip" hidden></div></div>
+      </figure>
+      <div class="gfoot"><span id="graphs-win">Each point is the p99 of the probe's recent frames.</span><span>seconds since the latency probe started</span></div>
+    </section>
+
+    <aside class="side">
+      <section class="panel demo" aria-labelledby="h-demo">
+        <div class="phead"><h2 id="h-demo">Live demo</h2><span class="pnote" id="demo-state">not run yet</span></div>
+        <ol class="steps" id="steps">
+          <li data-phase="warmup" data-state="todo" style="--c: var(--floor)"><i class="sq"></i>Warm‑up<i class="prog"></i></li>
+          <li data-phase="off" data-state="todo" style="--c: var(--off)"><i class="sq"></i>Linux default<i class="prog"></i></li>
+          <li data-phase="on" data-state="todo" style="--c: var(--on)"><i class="sq"></i>Headroom<i class="prog"></i></li>
+        </ol>
+        <div class="phase" id="demo-phase" hidden><b id="phase-name"></b><span class="count" id="phase-count"></span></div>
+        <div class="result" id="demo-result" hidden>
+          <div class="rrow hero">
+            <div class="rlabel">p99 wait for a CPU</div>
+            <div class="rvals">
+              <span class="rv"><b id="r-wait-off">–</b><small><i class="sq" style="--c: var(--off)"></i>Linux default</small></span>
+              <span class="arr" aria-label="to">→</span>
+              <span class="rv"><b id="r-wait-on">–</b><small><i class="sq" style="--c: var(--on)"></i>Headroom</small></span>
+              <span class="ru">ms</span>
+              <span class="chg" id="r-wait-chg"></span>
+            </div>
+          </div>
+          <div class="rrow">
+            <div class="rlabel">p99 lateness of a frame</div>
+            <div class="rvals">
+              <span class="rv"><b id="r-late-off">–</b><small><i class="sq" style="--c: var(--off)"></i>Linux default</small></span>
+              <span class="arr" aria-label="to">→</span>
+              <span class="rv"><b id="r-late-on">–</b><small><i class="sq" style="--c: var(--on)"></i>Headroom</small></span>
+              <span class="ru">ms</span>
+              <span class="chg" id="r-late-chg"></span>
+            </div>
+          </div>
+          <p class="csv" id="r-csv-line">Every frame of the demo is in this CSV file: <code id="r-csv"></code></p>
+        </div>
+        <p class="dtext" id="demo-text" hidden></p>
+        <p class="didle" id="demo-idle">The live demo starts the background load and the latency probe, measures a phase with Linux as it is and a phase with Headroom, and then shows the p99 of both.</p>
+      </section>
+
+      <section class="panel tools" aria-labelledby="h-tools">
+        <div class="phead"><h2 id="h-tools">Tools</h2></div>
+        <div class="tool"><button type="button" class="btn" id="btn-load" disabled>Start background load</button><span class="tstate" id="load-state"></span></div>
+        <div class="tool"><button type="button" class="btn" id="btn-probe" disabled>Start latency probe</button><span class="tstate" id="probe-state"></span></div>
+      </section>
+
+      <section class="panel sys" aria-labelledby="h-sys">
+        <div class="phead"><h2 id="h-sys">System</h2></div>
+        <div class="cpus" id="cpus"></div>
+        <p class="sub" id="cpus-empty">No CPU load yet.</p>
+        <dl class="facts">
+          <div><dt>CPU pressure (PSI)</dt><dd class="fv" id="f-psi">–</dd><dd class="fx">share of recent time in which some process had to wait for a CPU (some avg10)</dd></div>
+          <div><dt>headroomd itself</dt><dd class="fv" id="f-cost">–</dd><dd class="fx">CPU time of the daemon, in % of one CPU, recently</dd></div>
+          <div><dt>Priority changes so far</dt><dd class="fv" id="f-changes">–</dd><dd class="fx">system calls that changed how a thread is scheduled</dd></div>
+          <div><dt>Mode</dt><dd class="fv" id="f-mode">–</dd><dd class="fx" id="f-mode-x"></dd></div>
+        </dl>
+        <p class="extra" id="f-extra" hidden></p>
+        <h3 class="mh">Messages</h3>
+        <ul class="msgs" id="msgs"></ul>
+      </section>
+    </aside>
+
+    <section class="panel procs" aria-labelledby="h-procs">
+      <div class="ptools">
+        <h2 id="h-procs">Processes</h2>
+        <span class="count" id="p-count"></span>
+        <input type="search" class="search" id="p-filter" placeholder="Filter by name, class or PID" aria-label="Filter the processes by name, class or PID" autocomplete="off" spellcheck="false">
+        <label class="check"><input type="checkbox" id="p-idle"> Show idle processes</label>
+        <button type="button" class="btn" id="btn-follow" disabled>Follow the active window</button>
+      </div>
+      <div class="selbar">
+        <span id="sel-text">Select a row to make that process the foreground app.</span>
+        <button type="button" class="btn" id="btn-fg" disabled>Make it the foreground app</button>
+      </div>
+      <div class="twrap" id="twrap">
+        <table class="ptable" id="ptable" role="grid" aria-labelledby="h-procs" aria-readonly="true">
+          <thead><tr id="p-heads"></tr></thead>
+          <tbody id="p-rows"></tbody>
+        </table>
+        <p class="tempty" id="p-empty">No processes yet.</p>
+      </div>
+      <p class="hint">The foreground app is in bold. Hover a row for more about it. Double-click a row, or select it and press the button, to make it the foreground app. The arrow keys move the selection.</p>
+    </section>
+  </section>
+
+  <!-- ==================== Results view ==================== -->
+  <section class="view results" id="view-results" role="tabpanel" aria-labelledby="tab-results" hidden>
+    <div class="rtop">
+      <label class="cap" for="r-folder">Benchmark</label>
+      <select id="r-folder" hidden></select>
+      <span class="tag" id="r-official" hidden>official</span>
+      <span class="rfiles" id="r-files"></span>
+    </div>
+    <h2 class="headline" id="r-headline">Looking for the bridge …</h2>
+    <p class="rsetup" id="r-setup"></p>
+    <div id="r-body"></div>
+    <section class="rsec" id="r-figs-sec" hidden>
+      <h3>Figures</h3>
+      <p class="lead">As drawn by bench/plot.py.</p>
+      <div class="figs" id="r-figs"></div>
+    </section>
+    <div class="tipbox" id="r-tip" hidden></div>
+  </section>
+
+  <!-- ==================== How it works ==================== -->
+  <section class="view how" id="view-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+    <h2 class="headline">How Headroom keeps the app you use responsive</h2>
+    <p class="lead">headroomd is a Linux daemon written in C. While heavy background jobs keep every CPU busy, it watches every process and retunes the Linux scheduler with real system calls, so the app you are using still gets a CPU when it needs one. Here it runs in an Ubuntu virtual machine on a MacBook.</p>
+    <ol class="loop" aria-label="The loop of headroomd">
+      <li>
+        <span class="ch">Chapter 3: processes and the PCB</span>
+        <h3>Read <code>/proc</code></h3>
+        <p>Every <b class="v-period">sample period</b>, the sampler thread reads the scheduling statistics of every process from <code>/proc</code>: the process control block, as the kernel shows it.</p>
+      </li>
+      <li>
+        <span class="ch">Chapter 5: CPU scheduling</span>
+        <h3>Predict the next CPU burst</h3>
+        <p>An exponential average of the bursts so far, as in shortest-job-first scheduling:</p>
+        <p class="math">τ<sub>n+1</sub> = α t<sub>n</sub> + (1 − α) τ<sub>n</sub></p>
+      </li>
+      <li>
+        <span class="ch">Chapter 5: CPU scheduling</span>
+        <h3>Classify</h3>
+        <p>From the predicted burst and how often a process gives up the CPU by itself, every process gets a class:</p>
+        <p class="chips"><span><i class="sq" style="--c: var(--int)"></i>INTERACTIVE</span><span><i class="sq" style="--c: var(--batch)"></i>BATCH</span><span><i class="sq" style="--c: var(--io)"></i>IO_BOUND</span><span><i class="sq" style="--c: var(--idle)"></i>IDLE</span></p>
+      </li>
+      <li>
+        <span class="ch">Chapter 5: CPU scheduling</span>
+        <h3>Retune the scheduler</h3>
+        <p><code>setpriority</code> sets the nice value, <code>sched_setattr</code> moves CPU-bound jobs to <code>SCHED_BATCH</code>, and the cgroup v2 file <code>cpu.weight</code> shares out the CPUs: the foreground app is boosted, background jobs are demoted.</p>
+      </li>
+    </ol>
+    <p class="back"><span aria-hidden="true">↻</span><span class="bt">Then it starts again, every <b class="v-period">sample period</b>. Switching the optimizer off gives every process its own settings back.</span></p>
+
+    <section class="rsec">
+      <h3>Two threads, one ring buffer</h3>
+      <p class="lead">Chapters 4 and 6: the sampler and the policy thread of headroomd are a producer and a consumer.</p>
+      <div class="flow">
+        <div class="node">Sampler thread<small>producer: reads /proc</small></div>
+        <div class="to" aria-hidden="true"><b>→</b></div>
+        <div class="node">Ring buffer<span class="ring" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><small>one mutex, two condition variables</small></div>
+        <div class="to" aria-hidden="true"><b>→</b></div>
+        <div class="node">Policy thread<small>consumer: classifies, makes the system calls</small></div>
+        <div class="to" aria-hidden="true"><b>→</b></div>
+        <div class="node hd">Linux scheduler<small>nice, SCHED_BATCH, cpu.weight</small></div>
+      </div>
+    </section>
+
+    <section class="rsec">
+      <h3>The course chapters in it</h3>
+      <div class="cards">
+        <article class="card"><h4>Chapter 3 · Processes</h4><p>The kernel keeps a process control block for every process. headroomd reads its scheduling part from /proc: the CPU time a process got, the time it waited in the run queue, and how many of its context switches were voluntary.</p></article>
+        <article class="card"><h4>Chapter 4 · Threads</h4><p>headroomd runs a sampler thread and a policy thread. The sampler reads /proc; the policy thread classifies the processes and makes the system calls.</p></article>
+        <article class="card"><h4>Chapter 5 · CPU scheduling</h4><p>Burst prediction by exponential averaging, as in shortest-job-first; nice values and weights; the SCHED_BATCH policy; cgroup v2 cpu.weight. It never uses a real-time policy.</p></article>
+        <article class="card"><h4>Chapter 6 · Synchronization</h4><p>The two threads share a ring buffer, guarded by a mutex, with two condition variables to wait on and to signal: the producer–consumer problem with a bounded buffer.</p></article>
+      </div>
+    </section>
+
+    <section class="rsec">
+      <h3>What the graphs measure</h3>
+      <div class="cards">
+        <article class="card"><h4>latprobe, the interactive app</h4><p>It wants to draw a frame <b class="v-frame">at a fixed period</b>. For every frame it measures how long it waited for a CPU in the run queue (the part the scheduler decides) and how late it was, which also holds delays from outside, such as the Mac pausing the VM.</p></article>
+        <article class="card"><h4>stressgen, the background load</h4><p>CPU-bound processes that keep every CPU busy, the way a big build or a render would.</p></article>
+        <article class="card"><h4>p99</h4><p>The time that 99 of 100 frames stay under. It shows the slow frames you notice, not the average.</p></article>
+        <article class="card"><h4>The live demo</h4><p>The same load twice: first with Linux as it is, then with Headroom. The page shows the p99 of both halves, read from the probe's own CSV file.</p></article>
+      </div>
+    </section>
+
+    <section class="rsec">
+      <h3>How the parts connect</h3>
+      <div class="flow">
+        <div class="node">This page<small>in the browser</small></div>
+        <div class="to"><b aria-hidden="true">→</b>HTTP: events and requests</div>
+        <div class="node">headroom_web<small>the web bridge</small></div>
+        <div class="to"><b aria-hidden="true">→</b>pipes</div>
+        <div class="node hd">headroomd<small>the only part that changes priorities</small></div>
+      </div>
+      <p class="lead" style="margin-top: 12px">The bridge also starts latprobe, stressgen and the live demo. Neither the bridge nor this page ever changes a priority: only headroomd does.</p>
+    </section>
+  </section>
+</main>
+
+<script>
+"use strict";
+{
+  // ===================================================================================
+  // Constants. Every number the page shows comes from the events, from the results files
+  // or, in preview mode, from PREVIEW_DATA. The numbers below only control the drawing.
+  // ===================================================================================
+  const $ = id => document.getElementById(id);
+  const MINUS = "\u2212", DASH = "\u2013";
+  const EVENTS = ["snapshot", "status", "processes", "tools", "demo", "latency_reset", "latency_point", "message"];
+  const PERIODS = [50, 100, 200, 500, 1000];               // the sample periods the daemon accepts (WEB_API.md)
+  const CLASS_COLOR = { INTERACTIVE: "var(--int)", BATCH: "var(--batch)", IO_BOUND: "var(--io)", IDLE: "var(--idle)" };
+  const ACTS = { boost: "\u25b2 boosted", demote: "\u25bc demoted" };
+  const PHASES = ["warmup", "off", "on"];
+  const PHASE_NAMES = { warmup: "Warm-up: the background load starts", off: "Linux default", on: "Headroom" };
+  const MODE_TEXT = { full: "full (root)", user: "user (no root)" };
+  const MODE_TIPS = { full: "Root: Headroom can change every process.", user: "No root: priorities can only be lowered, and only of your own processes." };
+  const MODES = {
+    default: { name: "Linux default", short: ["Linux", "default"], color: "var(--off)" },
+    optimized: { name: "Headroom", short: ["Headroom"], color: "var(--on)" },
+    floor: { name: "Real-time floor", short: ["Real-time", "floor"], color: "var(--floor)" },
+    "nice-only": { name: "nice-only", short: ["nice-only"], color: "var(--on)" },
+    "nice-batch": { name: "nice-batch", short: ["nice-batch"], color: "var(--on)" },
+    "reserve-core": { name: "reserve-core", short: ["reserve-core"], color: "var(--on)" },
+  };
+  const SCENARIOS = {
+    loaded: ["loaded", "every CPU busy"],
+    "loaded-spare": ["loaded-spare", "a CPU left free"],
+    compile: ["compile", "make -j"],
+    mixed: ["mixed", "CPU and file I/O"],
+    idle: ["idle", "no other work"],
+  };
+  const COLS = [
+    { key: "pid", title: "PID", num: true, tip: "Process ID" },
+    { key: "comm", title: "Name", tip: "Process name" },
+    { key: "cls", title: "Class", tip: "INTERACTIVE, BATCH, IO_BOUND, IDLE, or UNKNOWN: not seen long enough yet" },
+    { key: "cpu", title: "CPU %", num: true, tip: "CPU time it got, in % of one CPU" },
+    { key: "tau_ms", title: "Burst (ms)", num: true, tip: "Predicted length of its next CPU burst: the exponential average \u03c4(n+1) = \u03b1 t(n) + (1 \u2212 \u03b1) \u03c4(n), as in shortest-job-first scheduling" },
+    { key: "nice", title: "Nice", num: true, tip: "From \u221220 (most weight) to 19 (least), read back from the kernel" },
+    { key: "policy", title: "Policy", tip: "OTHER (normal) or BATCH (SCHED_BATCH); never a real-time policy" },
+    { key: "cpu_last", title: "Core", num: true, tip: "The CPU it ran on last" },
+    { key: "act", title: "Headroom", tip: "What Headroom does with it: boosted, demoted, or empty (its own settings)" },
+  ];
+  const MAX_MESSAGES = 6;
+  const DRAW_GAP_MS = 250;     // the latency graphs are drawn at most four times a second
+  const LOOP_PAUSE_MS = 4000;  // pause before the preview replay starts again
+  const DETECT_MS = 1500;      // how long the page waits for GET /api/state
+  const RETRY_MS = 3000;       // a new EventSource after the browser gave up on the old one
+
+  // ===================================================================================
+  // State: what the events said last, and what the viewer chose on the page.
+  // ===================================================================================
+  const S = {
+    mode: "detecting",    // detecting | live | preview | none
+    connected: false,     // live mode: a snapshot came after the last break of the events
+    have: false,          // a snapshot has come
+    status: {}, procs: [], tools: {}, demo: {}, messages: [],
+    lat: { window_s: null, visible_s: null, points: [] },
+    demoAt: 0, demoKnown: false,
+    preview: null,
+    results: null, resultsNote: "", summaries: {}, folder: "",
+  };
+  const UI = {
+    view: "live", sortKey: "cpu", sortDown: true, filter: "", showIdle: false, selected: null,
+    overTable: false, orderStale: false, tableDirty: true, graphsDirty: true, resultsDirty: true,
+    tableSeen: true, graphsSeen: true,   // on screen; off-screen parts are brought up to date when they come back
+    otherKey: "lateness_us",
+  };
+  let GRAPHS = [], STEPS = [], PERIOD_BUTTONS = [], CHARTS = [], colors = null;
+  const rows = new Map();     // pid -> row of the process table, reused from update to update
+
+  // ===================================================================================
+  // Small helpers
+  // ===================================================================================
+  const isNum = v => typeof v === "number" && Number.isFinite(v);
+  const obj = v => (v && typeof v === "object" ? v : {});
+  function fixed(v, d) {
+    if (!isNum(v)) return DASH;
+    const s = Math.abs(v).toFixed(d);
+    return (v < 0 && Number(s) !== 0 ? MINUS : "") + s;
+  }
+  function grouped(v, d) {
+    if (!isNum(v)) return DASH;
+    const a = Math.abs(v);
+    return (v < 0 && Number(a.toFixed(d)) !== 0 ? MINUS : "") + a.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function msText(v) {
+    if (!isNum(v)) return DASH;
+    const a = Math.abs(v);
+    return a === 0 ? "0" : fixed(v, a >= 10 ? 1 : a >= 0.1 ? 2 : 3);
+  }
+  const plain = v => (isNum(v) ? String(Number(v.toFixed(3))) : DASH);   // 5 -> "5", 0.5 -> "0.5"
+  function signedPct(v) {
+    if (!isNum(v)) return "";
+    const r = Math.round(v);
+    return (r > 0 ? "+" : r < 0 ? MINUS : "") + Math.abs(r) + "%";
+  }
+  const tickText = v => Number(v.toPrecision(6)).toLocaleString("en-US", { maximumFractionDigits: 3 });
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const r1 = v => Math.round(v * 10) / 10;
+  const textWidth = (t, fs) => String(t).length * fs * 0.6;
+  function setText(el, t) { t = String(t); if (el.textContent !== t) el.textContent = t; }
+  function rootPx() { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
+  function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  function recall(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  const presenting = () => document.documentElement.classList.contains("presenting");
+  const demoRunning = () => obj(S.demo).running === true || obj(S.tools).demo === true;
+  function clock(t) {
+    if (!isNum(t)) return "";
+    try { return new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+    catch (e) { return ""; }
+  }
+  // A round top for an axis: at most five steps of 1, 2, 2.5 or 5 times a power of ten.
+  function niceAxis(hi) {
+    const target = isNum(hi) && hi > 0 ? hi * 1.06 : 1;
+    const e = Math.floor(Math.log10(target / 5));
+    for (let k = e - 1; k <= e + 2; k++) {
+      for (const m of [1, 2, 2.5, 5]) {
+        const step = m * Math.pow(10, k), n = Math.ceil(target / step - 1e-9);
+        if (n <= 5) return { top: n * step, step, n };
+      }
+    }
+    return { top: target, step: target / 4, n: 4 };
+  }
+  function toast(text, kind) {
+    const box = $("toasts"), el = document.createElement("div");
+    el.className = "toast " + (kind || "note");
+    el.setAttribute("role", kind === "error" ? "alert" : "status");
+    el.textContent = text;
+    el.title = "Click to close";
+    el.addEventListener("click", () => el.remove());
+    box.appendChild(el);
+    while (box.children.length > 3) box.removeChild(box.firstChild);
+    setTimeout(() => el.remove(), kind === "error" ? 8000 : 5000);
+  }
+
+  // ===================================================================================
+  // Live or preview
+  // ===================================================================================
+  function detect() {
+    let done = false;
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const decide = state => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (ctrl) ctrl.abort();
+      if (state) startLive(state); else startPreview();
+    };
+    const timer = setTimeout(() => decide(null), DETECT_MS);
+    fetch("/api/state", { cache: "no-store", headers: { Accept: "application/json" }, signal: ctrl ? ctrl.signal : undefined })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => decide(d && typeof d === "object" && d.status && typeof d.status === "object" && d.tools && typeof d.tools === "object" ? d : null),
+            () => decide(null));
+  }
+
+  function startLive(state) {
+    S.mode = "live";
+    handle("snapshot", state);     // draws the page at once; the event stream sends a fresh snapshot first
+    listen();
+    loadResultsLive();
+  }
+
+  let source = null, retryTimer = 0;
+  function listen() {
+    clearTimeout(retryTimer);
+    if (source) source.close();
+    let es;
+    try { es = new EventSource("/api/events"); } catch (e) { source = null; retryTimer = setTimeout(listen, RETRY_MS); return; }
+    source = es;
+    EVENTS.forEach(name => es.addEventListener(name, e => {
+      if (es !== source) return;
+      let data;
+      try { data = JSON.parse(e.data); } catch (err) { return; }
+      handle(name, data);
+    }));
+    es.onerror = () => {
+      if (es !== source) return;
+      if (S.connected) { S.connected = false; renderConn(); renderControls(); }
+      if (es.readyState === 2) {          // CLOSED: the browser will not try again by itself
+        es.close(); source = null;
+        retryTimer = setTimeout(listen, RETRY_MS);
+      }
+    };
+  }
+
+  function startPreview() {
+    const P = window.PREVIEW_DATA;
+    if (!P || !Array.isArray(P.events) || !P.events.length) {
+      S.mode = "none";
+      S.results = [];
+      S.resultsNote = "No bridge, and no recording to replay.";
+      renderConn(); renderControls(); renderResults(); drawSoon();
+      return;
+    }
+    S.mode = "preview";
+    S.preview = P;
+    S.results = Array.isArray(P.results) ? P.results : [];
+    for (const name of Object.keys(obj(P.summaries))) S.summaries[name] = { data: P.summaries[name] };
+    for (const f of S.results) {
+      const name = String(obj(f).name);
+      if (!S.summaries[name]) S.summaries[name] = { error: "This preview holds the numbers of the official benchmark only; the bridge serves the others." };
+    }
+    renderConn(); renderControls(); renderResults(); renderHow();
+    replay(P);
+  }
+
+  // The recording: each event [seconds since the start, event, data] goes into the same handlers as a
+  // live event, at its recorded time, in a loop. The data is copied for every loop.
+  function replay(P) {
+    const events = P.events
+      .filter(e => Array.isArray(e) && e.length >= 3)
+      .map(e => [Number(e[0]) || 0, String(e[1]), JSON.stringify(e[2])])
+      .sort((a, b) => a[0] - b[0]);
+    const end = Math.max(isNum(P.duration_s) ? P.duration_s : 0, events.length ? events[events.length - 1][0] : 0);
+    let t0 = performance.now(), i = 0;
+    const step = () => {
+      const now = (performance.now() - t0) / 1000;
+      while (i < events.length && events[i][0] <= now) {
+        const e = events[i++];
+        let data = null;
+        try { data = JSON.parse(e[2]); } catch (err) { /* skip a broken event */ }
+        if (data) handle(e[1], data);
+      }
+      if (i < events.length) setTimeout(step, Math.max(0, (events[i][0] - now) * 1000));
+      else setTimeout(() => { t0 = performance.now(); i = 0; step(); }, Math.max(0, (end - now) * 1000) + LOOP_PAUSE_MS);
+    };
+    step();
+  }
+
+  // A request only passes the command on: what it changes arrives as an event.
+  async function ask(name, body) {
+    if (S.mode !== "live") {
+      toast(S.mode === "preview" ? "This is a preview, a replay of a recording: the buttons work only with the bridge."
+                                 : "The buttons need the bridge, and the page cannot reach it.", "note");
+      return false;
+    }
+    try {
+      const r = await fetch("/api/" + name, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (r.ok) return true;
+      let text = "";
+      try { const j = await r.json(); if (j && j.error) text = String(j.error); } catch (e) { /* no JSON in the answer */ }
+      toast(text || "The bridge refused the request (HTTP " + r.status + ").", "error");
+    } catch (e) {
+      toast("Could not reach the bridge.", "error");
+    }
+    return false;
+  }
+
+  // ===================================================================================
+  // Events: the same handlers for live events and for the replay
+  // ===================================================================================
+  const HANDLERS = {
+    snapshot(d) {
+      S.status = obj(d.status);
+      S.procs = d.processes && Array.isArray(d.processes.list) ? d.processes.list : [];
+      S.tools = obj(d.tools);
+      S.demo = obj(d.demo);
+      S.demoAt = performance.now();
+      S.demoKnown = false;            // a snapshot does not say how long the current phase has run
+      const l = obj(d.latency);
+      S.lat = { window_s: l.window_s, visible_s: l.visible_s, points: Array.isArray(l.points) ? l.points.slice() : [] };
+      S.messages = Array.isArray(d.messages) ? d.messages.slice(-MAX_MESSAGES) : [];
+      S.have = true;
+      if (S.mode === "live") S.connected = true;
+      renderConn(); renderStatus(); renderTools(); renderDemo(); renderMessages(); renderControls();
+      renderTable(true); drawSoon();
+    },
+    status(d) { S.status = d; renderStatus(); renderControls(); },
+    processes(d) { S.procs = Array.isArray(d.list) ? d.list : []; renderTable(!UI.overTable); },
+    tools(d) { S.tools = d; renderTools(); renderControls(); drawSoon(); },
+    demo(d) {
+      S.demo = d; S.demoAt = performance.now(); S.demoKnown = true;
+      renderDemo(); renderControls();
+    },
+    latency_reset(d) { S.lat = { window_s: d.window_s, visible_s: d.visible_s, points: [] }; drawSoon(); },
+    latency_point(d) {
+      const pts = S.lat.points;
+      pts.push(d);
+      if (isNum(S.lat.visible_s) && isNum(d.t)) {            // keep what can still be seen, and a little more
+        const cut = d.t - S.lat.visible_s - 5;
+        let k = 0;
+        while (k < pts.length - 1 && pts[k].t < cut) k++;
+        if (k) pts.splice(0, k);
+      }
+      if (pts.length > 3000) pts.splice(0, pts.length - 3000);
+      drawSoon();
+    },
+    message(d) {
+      S.messages.push(d);
+      if (S.messages.length > MAX_MESSAGES) S.messages.splice(0, S.messages.length - MAX_MESSAGES);
+      renderMessages();
+    },
+  };
+  function handle(name, data) {
+    if (!data || typeof data !== "object" || !HANDLERS[name]) return;
+    try { HANDLERS[name](data); }
+    catch (err) { if (window.console) console.error("Headroom page: could not show the event", name, err); }
+  }
+
+  // ===================================================================================
+  // Command bar, tools, system, demo
+  // ===================================================================================
+  function renderConn() {
+    let state = S.mode, pill = "", banner = "";
+    if (S.mode === "detecting") pill = "Looking for the bridge \u2026";
+    else if (S.mode === "live") {
+      state = S.connected ? "live" : "reconnecting";
+      pill = S.connected ? "Live" : "Reconnecting \u2026";
+      if (!S.connected) banner = "Reconnecting to the bridge \u2026 The page shows the last state it received until the events come back.";
+    } else if (S.mode === "preview") {
+      pill = "Preview";
+      banner = "Preview: replay of a recording made on " + String(S.preview.recorded || "an unknown date") + ". Not live.";
+    } else {
+      pill = "Offline";
+      banner = "No bridge, and no recording to replay.";
+    }
+    $("conn").dataset.state = state;
+    setText($("conn-text"), pill);
+    const b = $("banner");
+    b.dataset.state = state;
+    b.hidden = !banner;
+    setText($("banner-text"), banner);
+    b.title = S.mode === "preview" && S.preview.about ? String(S.preview.about) : "";
+  }
+
+  function renderStatus() {
+    const st = obj(S.status), running = st.running === true;
+    const enabled = st.enabled === true, active = st.active === true, dry = st.dry_run === true;
+    const opt = $("opt");
+    opt.dataset.state = active ? "on" : enabled ? "dry" : "off";
+    opt.setAttribute("aria-checked", String(enabled));
+    setText($("opt-main"), active ? "Headroom ON" : "Linux default");
+    setText($("opt-sub"), active ? "" : enabled && dry ? "dry run: Headroom only reports" : "Headroom is off");
+    $("dry").setAttribute("aria-checked", String(dry));
+    setText($("dry-txt"), dry ? "on" : "off");
+    for (const b of PERIOD_BUTTONS) b.setAttribute("aria-pressed", String(st.period_ms === Number(b.dataset.ms)));
+    const fg = running && st.fg_name != null ? String(st.fg_name) : DASH;
+    setText($("fg-name"), fg);
+    $("fg-name").title = fg;
+    setText($("mode-badge"), MODE_TEXT[st.mode] || DASH);
+    $("mode-badge").title = MODE_TIPS[st.mode] || "";
+
+    renderCpus(Array.isArray(st.cpus) ? st.cpus : []);
+    setText($("f-psi"), isNum(st.cpu_pressure) ? fixed(st.cpu_pressure, 0) + "%" : running ? "not available" : DASH);
+    setText($("f-cost"), isNum(st.overhead_pct) ? fixed(st.overhead_pct, 2) + "%" : running ? "measuring \u2026" : DASH);
+    setText($("f-changes"), isNum(st.changes) ? grouped(st.changes, 0) : DASH);
+    setText($("f-mode"), MODE_TEXT[st.mode] || (S.have && !running ? "not running" : DASH));
+    setText($("f-mode-x"), MODE_TIPS[st.mode] || (S.have && !running ? "headroomd does not run." : ""));
+    const extra = [];
+    if (isNum(st.reserved_cpu) && st.reserved_cpu >= 0) extra.push("CPU " + st.reserved_cpu + " is kept free for the foreground app.");
+    if ((isNum(st.dropped) && st.dropped > 0) || (isNum(st.skipped) && st.skipped > 0)) {
+      extra.push("Samples the daemon was too slow for: " + grouped(st.dropped, 0) + ". Lines nobody read: " + grouped(st.skipped, 0) + ".");
+    }
+    setText($("f-extra"), extra.join(" "));
+    $("f-extra").hidden = !extra.length;
+    renderHow();
+  }
+
+  function renderCpus(cpus) {
+    const box = $("cpus");
+    while (box.children.length > cpus.length) box.removeChild(box.lastChild);
+    while (box.children.length < cpus.length) {
+      const row = document.createElement("div"), label = document.createElement("span");
+      const track = document.createElement("span"), fill = document.createElement("i"), value = document.createElement("span");
+      row.className = "cpu"; track.className = "track"; fill.className = "fill"; value.className = "cv";
+      label.textContent = "CPU " + box.children.length;
+      track.appendChild(fill);
+      row.append(label, track, value);
+      box.appendChild(row);
+    }
+    cpus.forEach((load, i) => {
+      const row = box.children[i];
+      row.children[1].firstChild.style.transform = "scaleX(" + (isNum(load) ? Math.max(0, Math.min(1, load / 100)) : 0).toFixed(3) + ")";
+      setText(row.children[2], isNum(load) ? fixed(load, 0) + "%" : DASH);
+    });
+    $("cpus-empty").hidden = cpus.length > 0;
+  }
+
+  function renderTools() {
+    const t = obj(S.tools);
+    setText($("btn-load"), t.load === true ? "Stop background load" : "Start background load");
+    setText($("load-state"), !S.have ? "" : t.load === true ? "stressgen runs: every CPU is busy" : "stressgen does not run");
+    setText($("btn-probe"), t.probe === true ? "Stop latency probe" : "Start latency probe");
+    setText($("probe-state"), !S.have ? "" : t.probe === true ? "latprobe runs" + (isNum(t.probe_pid) ? " (PID " + t.probe_pid + ")" : "") : "latprobe does not run");
+  }
+
+  // Which controls can be used, as in the window: during the demo only "Stop the demo" and marking
+  // the foreground app; without headroomd only "Start headroomd", the tools and the foreground app.
+  function renderControls() {
+    const st = obj(S.status), running = st.running === true, demo = demoRunning();
+    const ready = S.have && (S.mode === "preview" || (S.mode === "live" && S.connected));
+    $("opt").hidden = S.have && !running;
+    $("btn-daemon").hidden = !(S.have && !running);
+    $("opt").disabled = !ready || !running || demo;
+    $("dry").disabled = !ready || !running || demo;
+    for (const b of PERIOD_BUTTONS) b.disabled = !ready || !running || demo;
+    $("btn-daemon").disabled = !ready || demo;
+    $("btn-load").disabled = !ready || demo;
+    $("btn-probe").disabled = !ready || demo;
+    const db = $("btn-demo");
+    db.disabled = !ready || (!demo && !running);
+    db.dataset.running = String(demo);
+    setText($("demo-label"), demo ? "Stop the demo" : "Run live demo");
+    $("ico-play").hidden = demo;
+    $("ico-stop").hidden = !demo;
+    $("btn-follow").disabled = !ready;
+    $("btn-fg").disabled = !ready || UI.selected == null || !S.procs.some(p => p && p.pid === UI.selected);
+  }
+
+  let demoTimer = 0;
+  function renderDemo() {
+    const d = obj(S.demo), phase = d.phase == null ? null : String(d.phase), running = d.running === true;
+    const idx = PHASES.indexOf(phase), done = phase === "done";
+    STEPS.forEach((li, i) => {
+      const state = done || (idx >= 0 && i < idx) ? "done" : i === idx && running ? "now" : "todo";
+      li.dataset.state = state;
+      li.querySelector(".prog").style.transform = state === "done" ? "scaleX(1)" : "scaleX(0)";
+    });
+    setText($("demo-state"), running ? "running" : done ? "finished" : phase === "stopped" ? "stopped early" : phase ? "" : "not run yet");
+    const showPhase = running && idx >= 0;
+    $("demo-phase").hidden = !showPhase;
+    setText($("phase-name"), showPhase ? PHASE_NAMES[phase] : "");
+    const r = done && d.result && typeof d.result === "object" ? d.result : null;
+    $("demo-result").hidden = !r;
+    if (r) {
+      fillResult("wait", obj(r.wait_ms));
+      fillResult("late", obj(r.lateness_ms));
+      setText($("r-csv"), r.csv ? String(r.csv) : "");
+      $("r-csv-line").hidden = !r.csv;
+    }
+    const text = d.text && !r ? String(d.text) : "";
+    setText($("demo-text"), text);
+    $("demo-text").hidden = !text;
+    $("demo-idle").hidden = !!phase;
+    clearInterval(demoTimer);
+    demoTimer = 0;
+    setText($("phase-count"), "");
+    if (showPhase && isNum(d.phase_s) && d.phase_s > 0) {
+      if (S.demoKnown) { tickDemo(); demoTimer = setInterval(tickDemo, 500); }
+      else setText($("phase-count"), "in progress");
+    }
+  }
+  function tickDemo() {
+    const d = obj(S.demo), li = STEPS[PHASES.indexOf(d.phase)];
+    const gone = (performance.now() - S.demoAt) / 1000, left = Math.max(0, d.phase_s - gone);
+    setText($("phase-count"), left > 0 ? Math.ceil(left) + " s left" : "finishing \u2026");
+    if (li) li.querySelector(".prog").style.transform = "scaleX(" + Math.min(1, gone / d.phase_s).toFixed(3) + ")";
+    if (left <= 0) { clearInterval(demoTimer); demoTimer = 0; }
+  }
+  function fillResult(key, v) {
+    setText($("r-" + key + "-off"), fixed(v.off, 1));
+    setText($("r-" + key + "-on"), fixed(v.on, 1));
+    const c = signedPct(v.change_pct);
+    setText($("r-" + key + "-chg"), c ? "(" + c + ")" : "(no change in %: the first value is 0)");
+  }
+
+  function renderMessages() {
+    const ul = $("msgs");
+    ul.textContent = "";
+    const list = S.messages.slice(-MAX_MESSAGES).reverse();
+    if (!list.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No messages yet.";
+      ul.appendChild(li);
+      return;
+    }
+    for (const m of list) {
+      const li = document.createElement("li"), time = document.createElement("time");
+      time.textContent = clock(obj(m).t);
+      li.append(time, document.createTextNode(String(obj(m).text ?? "")));
+      ul.appendChild(li);
+    }
+  }
+
+  function renderHow() {
+    const st = obj(S.status);
+    const period = isNum(st.period_ms) ? plain(st.period_ms) + " ms" : "sample period";
+    document.querySelectorAll(".v-period").forEach(el => setText(el, period));
+    const off = (S.results || []).find(f => obj(f).official === true);
+    const sm = off ? S.summaries[String(off.name)] : null;
+    const probe = sm && sm.data ? obj(sm.data.probe) : {};
+    const frame = isNum(probe.period_us) ? "every " + plain(probe.period_us / 1000) + " ms" : "at a fixed period";
+    document.querySelectorAll(".v-frame").forEach(el => setText(el, frame));
+  }
+
+  // ===================================================================================
+  // The process table: rows are kept and updated in place, so the sort order, the scroll
+  // position and the selection stay. While the pointer is over the table, the rows keep
+  // their places (new numbers still come in), so that a row does not move away under a click.
+  // ===================================================================================
+  function cellText(p, key) {
+    switch (key) {
+      case "pid": return String(p.pid);
+      case "comm": return String(p.comm ?? "");
+      case "cls": return !p.cls || p.cls === "UNKNOWN" ? "UNKNOWN" : String(p.cls);
+      case "cpu": return fixed(p.cpu, 1);
+      case "tau_ms": return fixed(p.tau_ms, 1);
+      case "nice": return fixed(p.nice, 0);
+      case "policy": return String(p.policy ?? "");
+      case "cpu_last": return isNum(p.cpu_last) ? String(p.cpu_last) : DASH;
+      case "act": return ACTS[p.act] || (p.act ? String(p.act) : "");
+      default: return "";
+    }
+  }
+  function rowTip(p) {
+    const lines = [String(p.comm ?? "") + " (PID " + p.pid + ")"];
+    if (isNum(p.run)) lines.push("Wanted " + fixed(p.run, 1) + "% of one CPU: running or waiting in the run queue");
+    if (isNum(p.vol_ratio)) lines.push(fixed(p.vol_ratio * 100, 0) + "% of its context switches were voluntary: it waited for something");
+    if (p.fg === true) lines.push("The foreground app, or one of its helpers");
+    if (p.spawner === true) lines.push("A shell or terminal: what it starts is not part of the foreground app");
+    if (p.denied === true) lines.push("Headroom never touches it (PID 1, kernel threads, the deny list)");
+    return lines.join("\n");
+  }
+  function buildHeads() {
+    const tr = $("p-heads");
+    for (const c of COLS) {
+      const th = document.createElement("th"), b = document.createElement("button"), ar = document.createElement("span");
+      th.scope = "col";
+      if (c.num) th.className = "n";
+      b.type = "button";
+      b.dataset.key = c.key;
+      b.title = c.tip + ". Click to sort.";
+      ar.setAttribute("aria-hidden", "true");
+      b.append(document.createTextNode(c.title), ar);
+      th.appendChild(b);
+      tr.appendChild(th);
+    }
+    updateHeads();
+  }
+  function updateHeads() {
+    for (const th of $("p-heads").children) {
+      const on = th.firstChild.dataset.key === UI.sortKey;
+      th.setAttribute("aria-sort", on ? (UI.sortDown ? "descending" : "ascending") : "none");
+      th.querySelector("span").textContent = on ? (UI.sortDown ? " \u25bc" : " \u25b2") : "";
+    }
+  }
+  function makeRow(pid) {
+    const tr = document.createElement("tr");
+    tr.dataset.pid = String(pid);
+    tr.tabIndex = -1;
+    tr.setAttribute("aria-selected", "false");
+    const cells = COLS.map(c => {
+      const td = document.createElement("td");
+      if (c.num) td.className = "n";
+      tr.appendChild(td);
+      return td;
+    });
+    const tag = document.createElement("span");
+    tag.className = "vh";
+    tag.textContent = " (foreground app)";
+    tag.hidden = true;
+    cells[1].append(document.createTextNode(""), tag);
+    const chip = document.createElement("i");
+    chip.className = "chip";
+    chip.setAttribute("aria-hidden", "true");
+    cells[2].append(chip, document.createTextNode(""));
+    return { tr, cells, chip, tag, vals: [], cls: null, fg: null, sel: null, tip: null };
+  }
+  function updateRow(r, p) {
+    COLS.forEach((c, i) => {
+      const t = cellText(p, c.key);
+      if (r.vals[i] === t) return;
+      r.vals[i] = t;
+      if (c.key === "comm") r.cells[i].firstChild.nodeValue = t;
+      else if (c.key === "cls") r.cells[i].lastChild.nodeValue = t;
+      else r.cells[i].textContent = t;
+    });
+    const cls = p.cls && CLASS_COLOR[p.cls] ? String(p.cls) : "UNKNOWN";
+    if (r.cls !== cls) {
+      r.cls = cls;
+      r.tr.dataset.cls = cls;
+      r.chip.style.background = CLASS_COLOR[cls] || "transparent";
+      r.chip.classList.toggle("none", !CLASS_COLOR[cls]);
+    }
+    const fg = p.fg === true;
+    if (r.fg !== fg) { r.fg = fg; r.tr.classList.toggle("fg", fg); r.tag.hidden = !fg; }
+    const sel = p.pid === UI.selected;
+    if (r.sel !== sel) { r.sel = sel; r.tr.classList.toggle("sel", sel); r.tr.setAttribute("aria-selected", String(sel)); }
+    const tip = rowTip(p);
+    if (r.tip !== tip) { r.tip = tip; r.tr.title = tip; }
+  }
+  function shownProcesses() {
+    const q = UI.filter.trim().toLowerCase();
+    return S.procs.filter(p => p && isNum(p.pid)
+      && (UI.showIdle || p.fg === true || (p.cls !== "IDLE" && p.cls !== "UNKNOWN"))
+      && (!q || (String(p.comm ?? "") + " " + String(p.cls ?? "") + " " + p.pid).toLowerCase().includes(q)));
+  }
+  function compare(a, b) {
+    const k = UI.sortKey;
+    let x = a[k], y = b[k], r;
+    if (typeof x === "number" || typeof y === "number") {
+      x = isNum(x) ? x : -Infinity; y = isNum(y) ? y : -Infinity;
+      r = x < y ? -1 : x > y ? 1 : 0;
+    } else {
+      x = String(x ?? "").toLowerCase(); y = String(y ?? "").toLowerCase();
+      r = x < y ? -1 : x > y ? 1 : 0;
+    }
+    return (UI.sortDown ? -r : r) || a.pid - b.pid;
+  }
+  function renderTable(reorder) {
+    if (UI.view !== "live" || presenting() || !UI.tableSeen) { UI.tableDirty = true; return; }
+    UI.tableDirty = false;
+    const tbody = $("p-rows"), present = new Set();
+    for (const p of S.procs) if (p && isNum(p.pid)) present.add(p.pid);
+    for (const [pid, r] of rows) {                                   // processes that ended
+      if (!present.has(pid)) { r.tr.remove(); rows.delete(pid); }
+    }
+    const list = shownProcesses().sort(compare);
+    let want = list.map(p => {
+      let r = rows.get(p.pid);
+      if (!r) { r = makeRow(p.pid); rows.set(p.pid, r); }
+      updateRow(r, p);
+      return r.tr;
+    });
+    const keep = new Set(want);
+    const focused = document.activeElement && document.activeElement.parentNode === tbody ? document.activeElement : null;
+    for (const tr of Array.from(tbody.children)) if (!keep.has(tr)) tr.remove();
+    if (reorder === false) {                                        // keep the places, add new rows at the end
+      const now = Array.from(tbody.children);
+      const there = new Set(now);
+      want = now.concat(want.filter(tr => !there.has(tr)));
+      UI.orderStale = true;
+    } else UI.orderStale = false;
+    let cur = tbody.firstChild;
+    for (const tr of want) {
+      if (tr === cur) { cur = cur.nextSibling; continue; }
+      tbody.insertBefore(tr, cur);
+    }
+    if (focused && focused.parentNode === tbody && document.activeElement !== focused) focused.focus({ preventScroll: true });
+    roving();
+    setText($("p-count"), list.length + " of " + present.size + " shown");
+    $("p-empty").hidden = list.length > 0;
+    setText($("p-empty"), present.size ? "No process matches the filter." : S.have ? "No processes in the last list." : "No processes yet.");
+    renderSelection();
+  }
+  function roving() {                     // one row can be reached with Tab: the selected one, else the first
+    const tbody = $("p-rows"), r = rows.get(UI.selected);
+    const target = r && r.tr.parentNode === tbody ? r.tr : tbody.firstChild;
+    for (const tr of tbody.children) {
+      const want = tr === target ? 0 : -1;
+      if (tr.tabIndex !== want) tr.tabIndex = want;
+    }
+  }
+  function select(pid, focus) {
+    UI.selected = pid;
+    for (const [id, r] of rows) {
+      const sel = id === pid;
+      if (r.sel !== sel) { r.sel = sel; r.tr.classList.toggle("sel", sel); r.tr.setAttribute("aria-selected", String(sel)); }
+    }
+    roving();
+    const r = rows.get(pid);
+    if (focus && r && r.tr.parentNode) { r.tr.focus({ preventScroll: true }); r.tr.scrollIntoView({ block: "nearest" }); }
+    renderSelection();
+    renderControls();
+  }
+  function renderSelection() {
+    const el = $("sel-text");
+    if (UI.selected == null) { setText(el, "Select a row to make that process the foreground app."); return; }
+    const p = S.procs.find(x => x && x.pid === UI.selected);
+    if (!p) { setText(el, "The selected process (PID " + UI.selected + ") is no longer in the list."); return; }
+    const parts = [String(p.comm ?? "") + " (PID " + p.pid + ")", p.cls && p.cls !== "UNKNOWN" ? String(p.cls) : "class not known yet"];
+    if (isNum(p.run)) parts.push("wanted " + fixed(p.run, 1) + "% of one CPU");
+    if (isNum(p.vol_ratio)) parts.push(fixed(p.vol_ratio * 100, 0) + "% voluntary switches");
+    if (p.fg === true) parts.push("foreground app");
+    if (p.spawner === true) parts.push("shell or terminal");
+    if (p.denied === true) parts.push("Headroom never touches it");
+    setText(el, "Selected: " + parts.join(" \u00b7 "));
+  }
+
+  // ===================================================================================
+  // Latency graphs (canvas), drawn at most a few times a second
+  // ===================================================================================
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+    colors = {
+      ink2: v("--ink-2"), ink3: v("--ink-3"), grid: v("--grid"), surface: v("--surface"),
+      on: v("--on"), off: v("--off"), band: v("--band"), font: getComputedStyle(document.body).fontFamily,
+    };
+    return colors;
+  }
+  let drawTimer = 0, lastDraw = -1e9;
+  function drawSoon() {
+    if (drawTimer) return;
+    drawTimer = setTimeout(() => { drawTimer = 0; lastDraw = performance.now(); drawGraphs(); },
+                           Math.max(0, DRAW_GAP_MS - (performance.now() - lastDraw)));
+  }
+  function drawGraphs() {
+    renderNow();
+    if (document.hidden || UI.view !== "live" || !UI.graphsSeen) { UI.graphsDirty = true; return; }
+    UI.graphsDirty = false;
+    for (const g of GRAPHS) drawGraph(g);
+  }
+  function renderNow() {
+    const pts = S.lat.points, last = pts.length ? pts[pts.length - 1] : null;
+    for (const g of GRAPHS) {
+      setText(g.now, last && isNum(last[g.key]) ? fixed(last[g.key], 1) : DASH);
+      g.st.dataset.on = last ? String(last.on === true) : "";
+      setText(g.st.lastChild, last ? (last.on === true ? "Headroom on" : "Linux default") : "");
+    }
+    setText($("graphs-win"), isNum(S.lat.window_s)
+      ? "Each point is the p99 of the probe's frames over the last " + plain(S.lat.window_s) + " s."
+      : "Each point is the p99 of the probe's recent frames.");
+  }
+  function emptyText() {
+    if (S.mode === "detecting") return "";
+    if (obj(S.tools).probe === true) return "Waiting for the first point \u2026";
+    return "No latency data: start the latency probe, or run the live demo.";
+  }
+  function drawGraph(g) {
+    const box = g.canvas.parentNode, w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (g.canvas.width !== W) g.canvas.width = W;
+    if (g.canvas.height !== H) g.canvas.height = H;
+    const c = g.canvas.getContext("2d"), C = colors || readColors();
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const fs = Math.max(14, Math.round(rootPx() * 0.875));
+    c.font = fs + "px " + C.font;
+    const pts = S.lat.points, vis = S.lat.visible_s;
+    g.geo = null;
+    if (!isNum(vis) || vis <= 0 || !pts.length) {
+      c.fillStyle = C.ink2; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(emptyText(), w / 2, h / 2);
+      return;
+    }
+    // The last visible_s seconds, as the window draws them; one point before them starts the line.
+    const lastT = isNum(pts[pts.length - 1].t) ? pts[pts.length - 1].t : 0, end = Math.max(vis, lastT), start = end - vis;
+    let i0 = 0;
+    while (i0 < pts.length && !(pts[i0].t >= start)) i0++;
+    const view = pts.slice(Math.max(0, i0 - 1)).filter(p => isNum(p.t));
+    let hi = 0;
+    for (const p of view) if (p.t >= start && isNum(p[g.key])) hi = Math.max(hi, p[g.key]);
+    const ax = niceAxis(hi);
+    const padL = Math.ceil(c.measureText(tickText(ax.top)).width) + 14, padR = 14, padT = Math.ceil(fs * 0.7), padB = fs + 12;
+    const pw = Math.max(10, w - padL - padR), ph = Math.max(10, h - padT - padB);
+    const X = t => padL + (t - start) / vis * pw, Y = v => padT + ph - v / ax.top * ph;
+    c.lineWidth = 1; c.textAlign = "right"; c.textBaseline = "middle";
+    for (let k = 0; k <= ax.n; k++) {
+      const v = ax.step * k, y = Math.round(Y(v)) + 0.5;
+      c.strokeStyle = k === 0 ? C.ink3 : C.grid;
+      c.beginPath(); c.moveTo(padL, y); c.lineTo(padL + pw, y); c.stroke();
+      c.fillStyle = C.ink2;
+      c.fillText(tickText(v), padL - 8, y);
+    }
+    c.textAlign = "center"; c.textBaseline = "top";
+    const every = vis > 150 ? 30 : 10;
+    for (let t = Math.ceil(start / every - 1e-9) * every; t <= end + 1e-6; t += every) c.fillText(String(Math.round(t)), X(t), padT + ph + 6);
+    c.save();
+    c.beginPath(); c.rect(padL, padT, pw, ph); c.clip();
+    c.fillStyle = C.band;                                    // light blue behind the periods with Headroom on
+    for (let i = 0; i < view.length; i++) {
+      if (view[i].on !== true) continue;
+      let j = i;
+      while (j + 1 < view.length && view[j + 1].on === true) j++;
+      const x0 = X(view[i].t), x1 = X(j + 1 < view.length ? view[j + 1].t : view[j].t);
+      c.fillRect(x0, padT, Math.max(2, x1 - x0), ph);
+      i = j;
+    }
+    c.lineWidth = 2.5; c.lineJoin = "round"; c.lineCap = "round";
+    for (let i = 1; i < view.length; i++) {                  // a piece of line has the colour of its first point
+      const a = view[i - 1], b = view[i];
+      if (!isNum(a[g.key]) || !isNum(b[g.key])) continue;
+      const on = a.on === true;
+      c.strokeStyle = on ? C.on : C.off;
+      c.beginPath(); c.moveTo(X(a.t), Y(a[g.key]));
+      let k = i;
+      while (k < view.length && isNum(view[k][g.key]) && (view[k - 1].on === true) === on) { c.lineTo(X(view[k].t), Y(view[k][g.key])); k++; }
+      c.stroke();
+      i = k - 1;
+    }
+    c.restore();
+    const last = view[view.length - 1];
+    if (last && isNum(last[g.key]) && last.t >= start) {
+      const x = X(last.t), y = Y(last[g.key]);
+      c.beginPath(); c.arc(x, y, 6, 0, Math.PI * 2); c.fillStyle = C.surface; c.fill();
+      c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fillStyle = last.on === true ? C.on : C.off; c.fill();
+    }
+    g.geo = { start, vis, padL, padT, pw, ph, view, X };
+  }
+  function graphHover(g, e) {
+    const geo = g.geo;
+    if (!geo) { graphLeave(g); return; }
+    const rect = g.canvas.getBoundingClientRect(), x = e.clientX - rect.left;
+    if (x < geo.padL - 8 || x > geo.padL + geo.pw + 8) { graphLeave(g); return; }
+    const t = geo.start + (x - geo.padL) / geo.pw * geo.vis;
+    let best = null, bd = Infinity;
+    for (const p of geo.view) {
+      if (p.t < geo.start || !isNum(p[g.key])) continue;
+      const d = Math.abs(p.t - t);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (!best) { graphLeave(g); return; }
+    const px = Math.round(geo.X(best.t));
+    g.cross.hidden = false;
+    g.cross.style.top = geo.padT + "px";
+    g.cross.style.height = geo.ph + "px";
+    g.cross.style.transform = "translateX(" + px + "px)";
+    g.tip.textContent = "";
+    const b = document.createElement("b");
+    b.textContent = fixed(best[g.key], 1) + " ms";
+    g.tip.append(b, document.createTextNode((best.on === true ? "Headroom on" : "Linux default") + " \u00b7 at " + fixed(best.t, 1) + " s"));
+    g.tip.hidden = false;
+    const tw = g.tip.offsetWidth, bw = g.canvas.clientWidth;
+    let left = px + 12;
+    if (left + tw > bw) left = px - 12 - tw;
+    g.tip.style.left = Math.max(0, left) + "px";
+  }
+  function graphLeave(g) { g.cross.hidden = true; g.tip.hidden = true; }
+
+  // ===================================================================================
+  // Results: the benchmarks, charts drawn from summary.json (SVG)
+  // ===================================================================================
+  async function loadResultsLive() {
+    try {
+      const r = await fetch("/api/results", { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const list = await r.json();
+      S.results = Array.isArray(list) ? list.filter(f => f && f.name != null) : [];
+      if (!S.results.length) S.resultsNote = "No benchmark results yet.";
+    } catch (e) {
+      S.results = [];
+      S.resultsNote = "Could not load the list of benchmarks (" + e.message + ").";
+    }
+    const off = S.results.find(f => f.official === true);
+    if (off) loadSummary(off);
+    renderResults();
+    renderHow();
+  }
+  function loadSummary(f) {
+    const name = String(f.name);
+    if (S.mode !== "live" || S.summaries[name]) return;
+    if (Array.isArray(f.files) && !f.files.includes("summary.json")) { S.summaries[name] = { error: "This folder has no summary.json." }; return; }
+    S.summaries[name] = { loading: true };
+    fetch("/api/results/" + encodeURIComponent(name) + "/summary.json", { cache: "no-store" })
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(j => { S.summaries[name] = { data: obj(j) }; },
+            e => { S.summaries[name] = { error: "Could not load summary.json (" + e.message + ")." }; })
+      .then(() => { if (S.folder === name) renderResults(); renderHow(); });
+  }
+
+  function renderResults() {
+    if (UI.view !== "results") { UI.resultsDirty = true; return; }
+    UI.resultsDirty = false;
+    const list = S.results, sel = $("r-folder"), body = $("r-body");
+    CHARTS = [];
+    body.textContent = "";
+    setText($("r-setup"), "");
+    if (!list || !list.length) {
+      sel.hidden = true;
+      $("r-official").hidden = true;
+      setText($("r-files"), "");
+      setText($("r-headline"), list ? S.resultsNote || "No benchmark results yet." : S.mode === "detecting" ? "Looking for the bridge \u2026" : "Loading the benchmark results \u2026");
+      $("r-figs-sec").hidden = true;
+      return;
+    }
+    sel.hidden = false;
+    const names = list.map(f => String(f.name)).join("\n");
+    if (sel.dataset.names !== names) {
+      sel.textContent = "";
+      for (const f of list) {
+        const o = document.createElement("option");
+        o.value = String(f.name);
+        o.textContent = String(f.name) + (f.official === true ? " (official)" : "");
+        sel.appendChild(o);
+      }
+      sel.dataset.names = names;
+    }
+    if (!list.some(f => String(f.name) === S.folder)) S.folder = String((list.find(f => f.official === true) || list[0]).name);
+    sel.value = S.folder;
+    const f = list.find(x => String(x.name) === S.folder);
+    $("r-official").hidden = f.official !== true;
+    setText($("r-headline"), f.headline ? String(f.headline) : f.official === true ? "" : "This folder has no headline.");
+    renderFiles(f);
+    const sm = S.summaries[S.folder];
+    if (!sm && S.mode === "live") loadSummary(f);
+    const now = S.summaries[S.folder];
+    if (!now || now.loading) body.appendChild(note("Loading summary.json \u2026"));
+    else if (now.error) body.appendChild(note(now.error));
+    else buildSections(obj(now.data));
+    renderFigures(f);
+    for (const ch of CHARTS) drawColumns(ch.box, ch.spec);
+  }
+  function note(text) { const p = document.createElement("p"); p.className = "rmsg"; p.textContent = text; return p; }
+  function renderFiles(f) {
+    const box = $("r-files"), files = Array.isArray(f.files) ? f.files : [];
+    box.textContent = "";
+    if (!files.length) return;
+    box.appendChild(document.createTextNode("Files: "));
+    files.forEach((name, i) => {
+      if (i) box.appendChild(document.createTextNode(" \u00b7 "));
+      if (S.mode === "live") {
+        const a = document.createElement("a");
+        a.href = "/api/results/" + encodeURIComponent(String(f.name)) + "/" + encodeURIComponent(String(name));
+        a.target = "_blank"; a.rel = "noopener";
+        a.textContent = String(name);
+        box.appendChild(a);
+      } else {
+        const code = document.createElement("code");
+        code.textContent = String(name);
+        box.appendChild(code);
+      }
+    });
+  }
+  function renderFigures(f) {
+    const box = $("r-figs"), figs = Array.isArray(f.figures) ? f.figures : [];
+    box.textContent = "";
+    $("r-figs-sec").hidden = !figs.length;
+    for (const fig of figs) {
+      const card = document.createElement("figure"), cap = document.createElement("figcaption");
+      const url = typeof obj(fig).url === "string" && fig.url.startsWith("/api/") ? fig.url : null;
+      const title = String(obj(fig).title || obj(fig).name || "");
+      card.className = "fig";
+      if (S.mode === "live" && url) {
+        const img = document.createElement("img");
+        img.alt = title;
+        img.src = url;
+        card.appendChild(img);
+      } else {
+        const ph = document.createElement("div");
+        ph.className = "ph";
+        ph.textContent = String(obj(fig).name || "figure") + ".png: only the bridge serves the figure images, so this preview has none.";
+        card.appendChild(ph);
+      }
+      cap.textContent = title;
+      card.appendChild(cap);
+      box.appendChild(card);
+    }
+  }
+
+  // One bar: the median of a mode, with the smallest and the largest run.
+  function bar(mode, o, key, pct, scale, gname) {
+    const m = MODES[mode] || { name: mode, color: "var(--on)" };
+    const pick = stat => {
+      let v = obj(obj(o)[stat])[key];
+      if (pct && v && typeof v === "object") v = v[pct];
+      return isNum(v) ? v * scale : null;
+    };
+    return { name: m.name, color: m.color, gname: gname || "", med: pick("median"), min: pick("min"), max: pick("max") };
+  }
+  const hasData = groups => groups.some(g => g.bars.some(b => isNum(b.med)));
+  function runsCaption(scn, modes, D) {
+    const ns = new Set();
+    for (const m of modes) { const runs = obj(scn[m]).runs; if (Array.isArray(runs)) ns.add(runs.length); }
+    const n = ns.size === 1 ? Array.from(ns)[0] + " runs" : ns.size > 1 ? Math.min(...ns) + " to " + Math.max(...ns) + " runs" : "all runs";
+    return "Median of " + n + (isNum(D) ? " of " + plain(D) + " s" : "") + "; the line shows the smallest to the largest run.";
+  }
+  const MS = { fmt: msText, fmtU: v => msText(v) + " ms", clip: v => (isNum(v) && v >= 10 ? String(Math.round(v)) : msText(v)) };
+  const PCT = { fmt: v => fixed(v, 1), fmtU: v => fixed(v, 1) + "%", clip: v => fixed(v, 0) };
+  const UNITS = { fmt: v => grouped(v, 0), fmtU: v => grouped(v, 0) + " units/s", clip: v => grouped(v, 0) };
+  function pctChart(scn, modes, key, title, D) {
+    const groups = ["p50", "p95", "p99"].map(p => ({ label: [p], bars: modes.map(m => bar(m, scn[m], key, p, 0.001, p)) }));
+    return hasData(groups) ? Object.assign({ title, cap: runsCaption(scn, modes, D), groups }, MS) : null;
+  }
+  function modeChart(scn, modes, key, pct, scale, title, D, units) {
+    const groups = modes.map(m => ({ label: (MODES[m] || { short: [m] }).short, bars: [bar(m, scn[m], key, pct, scale, "")] }));
+    return hasData(groups) ? Object.assign({ title, cap: runsCaption(scn, modes, D), groups }, units) : null;
+  }
+  function section(title, lead, extras) {
+    const sec = document.createElement("section"), h = document.createElement("h3"), grid = document.createElement("div");
+    sec.className = "rsec";
+    h.textContent = title;
+    sec.appendChild(h);
+    if (lead) { const p = document.createElement("p"); p.className = "lead"; p.textContent = lead; sec.appendChild(p); }
+    for (const x of extras || []) if (x) sec.appendChild(x);
+    grid.className = "charts";
+    sec.appendChild(grid);
+    $("r-body").appendChild(sec);
+    return { sec, grid };
+  }
+  function addChart(grid, spec) {
+    const card = document.createElement("figure"), h = document.createElement("h4"), cap = document.createElement("p"), box = document.createElement("div");
+    card.className = "chart"; cap.className = "cap2"; box.className = "cbox";
+    h.textContent = spec.title;
+    cap.textContent = spec.cap;
+    card.append(h, cap, box);
+    grid.appendChild(card);
+    CHARTS.push({ box, spec });
+  }
+  function legend(modes) {
+    const ul = document.createElement("ul");
+    ul.className = "legend";
+    for (const m of modes) {
+      const li = document.createElement("li"), sq = document.createElement("i");
+      sq.className = "sq";
+      sq.style.setProperty("--c", (MODES[m] || {}).color || "var(--on)");
+      li.append(sq, document.createTextNode((MODES[m] || { name: m }).name));
+      ul.appendChild(li);
+    }
+    return ul;
+  }
+  function numbersTable(specs) {
+    const det = document.createElement("details"), sum = document.createElement("summary"), wrap = document.createElement("div");
+    const t = document.createElement("table"), head = document.createElement("thead"), tb = document.createElement("tbody");
+    det.className = "nums"; wrap.className = "scroll"; t.className = "nt";
+    sum.textContent = "Show the numbers";
+    const hr = document.createElement("tr");
+    [["Chart", "l"], ["Group", "l"], ["Mode", "l"], ["Median", ""], ["Smallest run", ""], ["Largest run", ""]].forEach(([text, cls]) => {
+      const th = document.createElement("th"); th.textContent = text; th.scope = "col"; if (cls) th.className = cls; hr.appendChild(th);
+    });
+    head.appendChild(hr);
+    for (const sp of specs) {
+      for (const g of sp.groups) {
+        for (const b of g.bars) {
+          const tr = document.createElement("tr"), glabel = g.label.join(" ");
+          [sp.title, glabel === b.name ? "" : glabel, b.name, sp.fmtU(b.med), sp.fmtU(b.min), sp.fmtU(b.max)].forEach((v, i) => {
+            const td = document.createElement("td"); td.textContent = v; if (i < 3) td.className = "l"; tr.appendChild(td);
+          });
+          tb.appendChild(tr);
+        }
+      }
+    }
+    t.append(head, tb);
+    wrap.appendChild(t);
+    det.append(sum, wrap);
+    return det;
+  }
+  function setupText(sum) {
+    const parts = [], pr = obj(sum.probe);
+    if (isNum(sum.duration_s)) parts.push("Runs of " + plain(sum.duration_s) + " s" + (isNum(sum.warmup_s) ? " with " + plain(sum.warmup_s) + " s of warm-up" : ""));
+    if (isNum(pr.period_us)) parts.push("the probe wants a frame every " + plain(pr.period_us / 1000) + " ms" + (isNum(pr.work_us) ? " and works " + plain(pr.work_us / 1000) + " ms on each" : ""));
+    if (!parts.length) return "";
+    const text = parts.join("; ") + ".";
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+  function buildSections(sum) {
+    const sc = obj(sum.scenarios), D = sum.duration_s, L = obj(sc.loaded), pr = obj(sum.probe);
+    setText($("r-setup"), setupText(sum));
+    const three = ["default", "optimized", "floor"].filter(m => L[m]);
+    // 1. Under full load
+    if (three.length) {
+      const specs = [
+        pctChart(L, three, "lateness_us", "Lateness of a frame (ms)", D),
+        pctChart(L, three, "runq_us", "Wait for a CPU in the run queue (ms)", D),
+        modeChart(L, three, "missed_pct", null, 1, "Frames more than one period" + (isNum(pr.period_us) ? " (" + plain(pr.period_us / 1000) + " ms)" : "") + " late (%)", D, PCT),
+      ].filter(Boolean);
+      if (specs.length) {
+        const s = section("Under full load", "Every CPU busy with CPU-bound background jobs: scenario loaded.", [legend(three)]);
+        specs.forEach(sp => addChart(s.grid, sp));
+        s.sec.appendChild(numbersTable(specs));
+      }
+    }
+    // 2. What it costs
+    const two = ["default", "optimized"].filter(m => L[m]);
+    const thr = two.length ? modeChart(L, two, "cpu_units_per_s", null, 1, "Work the background load got done (units per second)", D, UNITS) : null;
+    const tile = costTile(L);
+    if (thr || tile) {
+      const s = section("What it costs", "The throughput of the background load with and without Headroom, and the CPU time of headroomd itself.");
+      if (thr) addChart(s.grid, thr);
+      if (tile) s.grid.appendChild(tile);
+      if (thr) s.sec.appendChild(numbersTable([thr]));
+    }
+    // 3. Other kinds of background load
+    const others = ["loaded-spare", "compile", "mixed", "idle"].filter(k => sc[k]);
+    if (others.length) {
+      const modes = ["default", "optimized", "floor"];
+      const groups = others.map(k => ({ label: SCENARIOS[k], bars: modes.filter(m => obj(sc[k])[m]).map(m => bar(m, obj(sc[k])[m], UI.otherKey, "p99", 0.001, k)) }));
+      if (hasData(groups)) {
+        const lat = UI.otherKey === "lateness_us";
+        const caps = others.map(k => runsCaption(obj(sc[k]), modes.filter(m => obj(sc[k])[m]), D));
+        const spec = Object.assign({ title: (lat ? "p99 lateness of a frame" : "p99 wait for a CPU in the run queue") + " (ms)", cap: caps.every(c => c === caps[0]) ? caps[0] : "Medians; the line shows the smallest to the largest run.", groups }, MS);
+        const toggle = document.createElement("div");
+        toggle.className = "seg";
+        toggle.setAttribute("role", "group");
+        toggle.setAttribute("aria-label", "Measure");
+        [["lateness_us", "Lateness"], ["runq_us", "Wait for a CPU"]].forEach(([k, t]) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.dataset.other = k; b.textContent = t;
+          b.setAttribute("aria-pressed", String(UI.otherKey === k));
+          toggle.appendChild(b);
+        });
+        const s = section("Other kinds of background load", "The same three modes against other work: with a CPU left free, a parallel build, CPU and file I/O jobs, and no other work at all.", [legend(modes.filter(m => others.some(k => obj(sc[k])[m]))), toggle]);
+        addChart(s.grid, spec);
+        s.sec.appendChild(numbersTable([spec]));
+      }
+    }
+    // 4. Which part helps
+    const parts = ["default", "nice-only", "nice-batch", "reserve-core", "optimized"].filter(m => L[m]);
+    if (parts.some(m => m !== "default" && m !== "optimized")) {
+      const specs = [
+        modeChart(L, parts, "lateness_us", "p99", 0.001, "p99 lateness of a frame (ms)", D, MS),
+        modeChart(L, parts, "runq_us", "p99", 0.001, "p99 wait for a CPU (ms)", D, MS),
+        modeChart(L, parts, "cpu_units_per_s", null, 1, "Throughput of the background load (units per second)", D, UNITS),
+      ].filter(Boolean);
+      if (specs.length) {
+        const s = section("Which part of Headroom helps?", "Each part of the optimizer alone under full load, beside Linux default and the whole of Headroom: nice-only changes nice values only, nice-batch also uses SCHED_BATCH, and reserve-core keeps a CPU free for the foreground app.");
+        specs.forEach(sp => addChart(s.grid, sp));
+        s.sec.appendChild(numbersTable(specs));
+      }
+    }
+    allNumbers(sc);
+  }
+  function costTile(L) {
+    const o = obj(L.optimized), med = obj(o.median).daemon_cpu_pct;
+    if (!isNum(med)) return null;
+    const lo = obj(o.min).daemon_cpu_pct, hi = obj(o.max).daemon_cpu_pct, dem = obj(o.median).workers_demoted;
+    const tile = document.createElement("div"), tl = document.createElement("div"), tv = document.createElement("div"), unit = document.createElement("span"), tx = document.createElement("div");
+    tile.className = "tile"; tl.className = "tl"; tv.className = "tv"; tx.className = "tx";
+    tl.textContent = "headroomd's own CPU time, with Headroom under full load";
+    unit.textContent = "of one CPU";
+    tv.append(document.createTextNode(fixed(med, 2) + "%"), unit);
+    tx.textContent = "Median" + (isNum(lo) && isNum(hi) ? "; the runs went from " + fixed(lo, 2) + "% to " + fixed(hi, 2) + "%" : "") + "." + (isNum(dem) ? " Background processes demoted: " + plain(dem) + "." : "");
+    tile.append(tl, tv, tx);
+    return tile;
+  }
+  function allNumbers(sc) {
+    const keys = Object.keys(sc);
+    if (!keys.length) { $("r-body").appendChild(note("summary.json has no scenarios.")); return; }
+    const sec = document.createElement("section"), h = document.createElement("h3"), det = document.createElement("details"), sum = document.createElement("summary");
+    const wrap = document.createElement("div"), t = document.createElement("table"), head = document.createElement("thead"), tb = document.createElement("tbody");
+    sec.className = "rsec"; det.className = "nums"; wrap.className = "scroll"; t.className = "nt";
+    h.textContent = "All numbers";
+    sum.textContent = "Medians of every scenario and mode in summary.json";
+    const hr = document.createElement("tr");
+    ["Scenario", "Mode", "Lateness p50 (ms)", "p95 (ms)", "p99 (ms)", "Wait p99 (ms)", "Missed (%)", "Throughput", "headroomd (% CPU)"].forEach((text, i) => {
+      const th = document.createElement("th"); th.scope = "col"; th.textContent = text; if (i < 2) th.className = "l"; hr.appendChild(th);
+    });
+    head.appendChild(hr);
+    for (const k of keys) {
+      for (const m of Object.keys(obj(sc[k]))) {
+        const md = obj(obj(obj(sc[k])[m]).median), lat = obj(md.lateness_us), rq = obj(md.runq_us);
+        const thr = isNum(md.cpu_units_per_s) ? grouped(md.cpu_units_per_s, 0) + " units/s" : isNum(md.files_per_s) ? fixed(md.files_per_s, 2) + " files/s" : DASH;
+        const tr = document.createElement("tr");
+        [k, (MODES[m] || { name: m }).name, msText(lat.p50 / 1000), msText(lat.p95 / 1000), msText(lat.p99 / 1000), msText(rq.p99 / 1000),
+         fixed(md.missed_pct, 1), thr, fixed(md.daemon_cpu_pct, 2)].forEach((v, i) => {
+          const td = document.createElement("td"); td.textContent = v; if (i < 2) td.className = "l"; tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      }
+    }
+    t.append(head, tb);
+    wrap.appendChild(t);
+    det.append(sum, wrap);
+    sec.append(h, det);
+    $("r-body").appendChild(sec);
+  }
+
+  // Columns with a line from the smallest to the largest run. A line that reaches above the axis is cut
+  // there, with an arrow and its value, so that one slow run does not flatten every other bar.
+  function drawColumns(box, spec) {
+    if (!box.clientWidth) return;
+    const W = Math.max(260, Math.floor(box.clientWidth)), fs = Math.max(14, Math.round(rootPx() * 0.875));
+    const lines = Math.max(1, ...spec.groups.map(g => g.label.length));
+    const all = [];
+    spec.groups.forEach(g => g.bars.forEach(b => all.push(b)));
+    let maxMed = 0;
+    for (const b of all) if (isNum(b.med)) maxMed = Math.max(maxMed, b.med);
+    let hi = maxMed;
+    for (const b of all) if (isNum(b.max) && b.max <= maxMed * 2) hi = Math.max(hi, b.max);
+    if (!(hi > 0)) for (const b of all) if (isNum(b.max)) hi = Math.max(hi, b.max);
+    const ax = niceAxis(hi);
+    let ml = 0;
+    for (let k = 0; k <= ax.n; k++) ml = Math.max(ml, textWidth(tickText(ax.step * k), fs));
+    ml = Math.round(ml + 14);
+    const mr = 6, pw = W - ml - mr, gw = pw / spec.groups.length, barMax = presenting() ? 30 : 24;
+    const placed = [];
+    spec.groups.forEach((g, gi) => {
+      const n = g.bars.length;
+      const bw = Math.max(8, Math.min(barMax, gw * 0.9 / n - 8));
+      const gap = n > 1 ? Math.max(6, Math.min(bw + 18, (gw * 0.92 - n * bw) / (n - 1))) : 0;
+      let x = ml + gi * gw + (gw - (n * bw + (n - 1) * gap)) / 2;
+      const hitW = n > 1 ? bw + gap : Math.min(gw, bw + 48);
+      g.bars.forEach(b => {
+        placed.push({ b, x, bw, hitX: n > 1 ? x - gap / 2 : x + bw / 2 - hitW / 2, hitW, row: 0, clip: "" });
+        x += bw + gap;
+      });
+    });
+    const ends = [-Infinity, -Infinity];
+    let rowsUsed = 0;
+    for (const p of placed) {
+      if (!(isNum(p.b.max) && p.b.max > ax.top)) continue;
+      p.clip = "\u2191" + spec.clip(p.b.max);
+      const w = textWidth(p.clip, fs), cx = p.x + p.bw / 2;
+      p.row = ends[0] <= cx - w / 2 - 4 ? 0 : ends[1] <= cx - w / 2 - 4 ? 1 : 0;
+      ends[p.row] = cx + w / 2;
+      rowsUsed = Math.max(rowsUsed, p.row + 1);
+    }
+    const mt = Math.round(rowsUsed ? fs * 0.4 + rowsUsed * fs * 1.3 + 8 : fs * 0.8);
+    const ph = Math.round(fs * 11.5), mb = Math.round(fs * 1.75 + lines * fs * 1.3 + 4), H = mt + ph + mb, base = mt + ph;
+    const Y = v => base - Math.min(v, ax.top) / ax.top * ph;
+    let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(spec.title + ": " + spec.cap) + '" style="font-size:' + fs + 'px">';
+    for (let k = 0; k <= ax.n; k++) {
+      const y = r1(Y(ax.step * k));
+      if (k) s += '<line class="gl" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y + '" y2="' + y + '"/>';
+      s += '<text x="' + (ml - 8) + '" y="' + y + '" dy="0.35em" text-anchor="end">' + esc(tickText(ax.step * k)) + "</text>";
+    }
+    for (const p of placed) {
+      const b = p.b, cx = r1(p.x + p.bw / 2);
+      if (isNum(b.med) && b.med > 0) {
+        const top = Y(b.med), h = base - top, rr = Math.min(4, p.bw / 2, h), x0 = r1(p.x), x1 = r1(p.x + p.bw);
+        s += '<path d="M' + x0 + " " + r1(base) + "V" + r1(top + rr) + "Q" + x0 + " " + r1(top) + " " + r1(p.x + rr) + " " + r1(top) +
+             "H" + r1(p.x + p.bw - rr) + "Q" + x1 + " " + r1(top) + " " + x1 + " " + r1(top + rr) + "V" + r1(base) + 'Z" style="fill:' + b.color + '"/>';
+      }
+      if (isNum(b.min) && isNum(b.max)) {
+        const cut = b.max > ax.top, y0 = r1(Y(b.min)), y1 = r1(cut ? mt : Y(b.max));
+        s += '<line class="wh" x1="' + cx + '" x2="' + cx + '" y1="' + y0 + '" y2="' + y1 + '"/>';
+        s += '<line class="wh" x1="' + r1(cx - 5) + '" x2="' + r1(cx + 5) + '" y1="' + y0 + '" y2="' + y0 + '"/>';
+        if (cut) {
+          s += '<path class="wh" d="M' + r1(cx - 5) + " " + (mt + 7) + "L" + cx + " " + mt + "L" + r1(cx + 5) + " " + (mt + 7) + '"/>';
+          s += '<text x="' + cx + '" y="' + r1(mt - 6 - p.row * fs * 1.3) + '" text-anchor="middle">' + esc(p.clip) + "</text>";
+        } else {
+          s += '<line class="wh" x1="' + r1(cx - 5) + '" x2="' + r1(cx + 5) + '" y1="' + y1 + '" y2="' + y1 + '"/>';
+        }
+      }
+      s += '<text class="vl" x="' + cx + '" y="' + r1(base + fs + 4) + '" text-anchor="middle">' + esc(spec.fmt(b.med)) + "</text>";
+      const tip = b.name + (b.gname ? ", " + b.gname : "") + ": median " + spec.fmtU(b.med) + "; smallest run " + spec.fmtU(b.min) + ", largest " + spec.fmtU(b.max);
+      s += '<rect class="hit" x="' + r1(p.hitX) + '" y="' + mt + '" width="' + r1(p.hitW) + '" height="' + r1(ph + fs + 8) + '" data-tip="' + esc(tip) + '"/>';
+    }
+    spec.groups.forEach((g, gi) => g.label.forEach((line, li) => {
+      s += '<text class="' + (li ? "gx2" : "gx") + '" x="' + r1(ml + gi * gw + gw / 2) + '" y="' + r1(base + fs * 2.75 + 4 + li * fs * 1.3) + '" text-anchor="middle">' + esc(line) + "</text>";
+    }));
+    s += '<line class="ax" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + (r1(base) + 0.5) + '" y2="' + (r1(base) + 0.5) + '"/></svg>';
+    box.innerHTML = s;
+  }
+
+  // ===================================================================================
+  // Views, presentation mode, theme
+  // ===================================================================================
+  const VIEWS = ["live", "results", "how"];
+  function route() {
+    const h = (location.hash || "").replace(/^#/, "");
+    show(VIEWS.includes(h) ? h : "live");
+  }
+  function show(v) {
+    UI.view = v;
+    for (const name of VIEWS) {
+      const on = name === v, tab = $("tab-" + name);
+      $("view-" + name).hidden = !on;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+    }
+    if (v === "live") { if (UI.tableDirty) renderTable(true); drawSoon(); }
+    if (v === "results") renderResults();
+  }
+  function go(v) {
+    if (location.hash !== "#" + v) location.hash = v;
+    else show(v);
+  }
+  function setPresenting(on) {
+    document.documentElement.classList.toggle("presenting", on);
+    $("btn-present").setAttribute("aria-pressed", String(on));
+    store("headroom.presenting", on ? "1" : null);
+    if (!on && UI.view === "live") renderTable(true);
+    drawSoon();
+    if (UI.view === "results") renderResults();
+  }
+  function setTheme(dark) {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    store("headroom.theme", dark ? "dark" : "light");
+  }
+
+  // ===================================================================================
+  // Start
+  // ===================================================================================
+  function bind() {
+    $("opt").addEventListener("click", () => ask("optimizer", { on: obj(S.status).enabled !== true }));
+    $("btn-daemon").addEventListener("click", () => ask("daemon", { on: true }));
+    $("dry").addEventListener("click", () => ask("dry-run", { on: obj(S.status).dry_run !== true }));
+    $("btn-demo").addEventListener("click", () => ask("demo", { on: !demoRunning() }));
+    $("btn-load").addEventListener("click", () => ask("load", { on: obj(S.tools).load !== true }));
+    $("btn-probe").addEventListener("click", () => ask("probe", { on: obj(S.tools).probe !== true }));
+    $("btn-follow").addEventListener("click", () => ask("foreground", { pid: null }));
+    $("btn-fg").addEventListener("click", () => { if (UI.selected != null) ask("foreground", { pid: UI.selected }); });
+    $("period").addEventListener("click", e => {
+      const b = e.target.closest("button[data-ms]");
+      if (b && !b.disabled) ask("period", { ms: Number(b.dataset.ms) });
+    });
+
+    $("p-filter").addEventListener("input", e => { UI.filter = e.target.value; renderTable(true); });
+    $("p-idle").addEventListener("change", e => { UI.showIdle = e.target.checked; renderTable(true); });
+    $("p-heads").addEventListener("click", e => {
+      const b = e.target.closest("button[data-key]");
+      if (!b) return;
+      const key = b.dataset.key;
+      if (UI.sortKey === key) UI.sortDown = !UI.sortDown;
+      else { UI.sortKey = key; UI.sortDown = COLS.some(c => c.key === key && c.num); }
+      updateHeads();
+      renderTable(true);
+    });
+    const tbody = $("p-rows");
+    tbody.addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) select(Number(tr.dataset.pid), true); });
+    tbody.addEventListener("dblclick", e => { const tr = e.target.closest("tr"); if (tr) ask("foreground", { pid: Number(tr.dataset.pid) }); });
+    tbody.addEventListener("keydown", e => {
+      const tr = e.target.closest("tr");
+      if (!tr) return;
+      let next = null;
+      if (e.key === "ArrowDown") next = tr.nextElementSibling;
+      else if (e.key === "ArrowUp") next = tr.previousElementSibling;
+      else if (e.key === "Home") next = tbody.firstElementChild;
+      else if (e.key === "End") next = tbody.lastElementChild;
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(Number(tr.dataset.pid), false); return; }
+      else return;
+      e.preventDefault();
+      if (next) select(Number(next.dataset.pid), true);
+    });
+    const wrap = $("twrap");
+    wrap.addEventListener("pointerenter", () => { UI.overTable = true; });
+    wrap.addEventListener("pointerleave", () => { UI.overTable = false; if (UI.orderStale) renderTable(true); });
+
+    for (const v of VIEWS) $("tab-" + v).addEventListener("click", () => go(v));
+    document.querySelector(".tabs").addEventListener("keydown", e => {
+      const i = VIEWS.indexOf(UI.view);
+      let j = -1;
+      if (e.key === "ArrowRight") j = (i + 1) % VIEWS.length;
+      else if (e.key === "ArrowLeft") j = (i + VIEWS.length - 1) % VIEWS.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = VIEWS.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      go(VIEWS[j]);
+      $("tab-" + VIEWS[j]).focus();
+    });
+    window.addEventListener("hashchange", route);
+    $("btn-present").addEventListener("click", () => setPresenting(!presenting()));
+    $("btn-theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
+    const themeWatch = new MutationObserver(() => {
+      colors = null;
+      $("btn-theme").setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
+      drawSoon();
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+
+    for (const g of GRAPHS) {
+      const plot = g.canvas.parentNode;
+      plot.addEventListener("pointermove", e => graphHover(g, e));
+      plot.addEventListener("pointerleave", () => graphLeave(g));
+    }
+    if (typeof ResizeObserver === "function") {
+      const graphSizes = new ResizeObserver(() => drawSoon());
+      for (const g of GRAPHS) graphSizes.observe(g.canvas.parentNode);
+      let lastWidth = 0, chartTimer = 0;
+      const chartSizes = new ResizeObserver(() => {
+        const w = $("r-body").clientWidth;
+        if (w === lastWidth) return;
+        lastWidth = w;
+        clearTimeout(chartTimer);
+        chartTimer = setTimeout(() => { if (UI.view === "results") for (const ch of CHARTS) drawColumns(ch.box, ch.spec); }, 120);
+      });
+      chartSizes.observe($("r-body"));
+    } else {
+      window.addEventListener("resize", () => drawSoon());
+    }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && UI.graphsDirty) drawSoon(); });
+    if (typeof IntersectionObserver === "function") {
+      const onScreen = new IntersectionObserver(entries => {
+        for (const e of entries) {
+          if (e.target === $("twrap")) { UI.tableSeen = e.isIntersecting; if (e.isIntersecting && UI.tableDirty) renderTable(true); }
+          else { UI.graphsSeen = e.isIntersecting; if (e.isIntersecting && UI.graphsDirty) drawSoon(); }
+        }
+      });
+      onScreen.observe($("twrap"));
+      onScreen.observe(document.querySelector(".graphs"));
+    }
+
+    $("r-folder").addEventListener("change", e => { S.folder = e.target.value; renderResults(); });
+    $("r-body").addEventListener("click", e => {
+      const b = e.target.closest("button[data-other]");
+      if (b) { UI.otherKey = b.dataset.other; renderResults(); }
+    });
+    const tipBox = $("r-tip");
+    $("r-body").addEventListener("pointermove", e => {
+      const tip = e.target && e.target.getAttribute ? e.target.getAttribute("data-tip") : null;
+      if (!tip) { tipBox.hidden = true; return; }
+      setText(tipBox, tip);
+      tipBox.hidden = false;
+      const x = Math.min(e.clientX + 14, window.innerWidth - tipBox.offsetWidth - 8);
+      const y = e.clientY + 18 + tipBox.offsetHeight > window.innerHeight ? e.clientY - tipBox.offsetHeight - 10 : e.clientY + 18;
+      tipBox.style.left = Math.max(8, x) + "px";
+      tipBox.style.top = Math.max(8, y) + "px";
+    });
+    $("r-body").addEventListener("pointerleave", () => { tipBox.hidden = true; });
+
+    // claude.ai can export a page as Markdown: give it every process, not only the rows on screen.
+    window.addEventListener("claude:export", e => {
+      try {
+        e.detail.setRows("#ptable", S.procs.filter(p => p && isNum(p.pid)).map(p => {
+          const row = {};
+          for (const c of COLS) row[c.title] = cellText(p, c.key);
+          return row;
+        }));
+      } catch (err) { /* not on claude.ai */ }
+    });
+  }
+
+  function init() {
+    GRAPHS = [
+      { key: "wait_ms", canvas: $("cv-wait"), now: $("now-wait"), st: $("st-wait") },
+      { key: "lateness_ms", canvas: $("cv-late"), now: $("now-late"), st: $("st-late") },
+    ];
+    for (const g of GRAPHS) { const plot = g.canvas.parentNode; g.cross = plot.querySelector(".cross"); g.tip = plot.querySelector(".tip"); }
+    STEPS = Array.from($("steps").children);
+    for (const ms of PERIODS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.ms = String(ms);
+      b.textContent = String(ms);
+      b.setAttribute("aria-label", ms + " ms");
+      b.setAttribute("aria-pressed", "false");
+      b.disabled = true;
+      $("period").appendChild(b);
+      PERIOD_BUTTONS.push(b);
+    }
+    buildHeads();
+    const theme = recall("headroom.theme");
+    if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+    $("btn-theme").setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
+    if (recall("headroom.presenting") === "1") document.documentElement.classList.add("presenting");
+    $("btn-present").setAttribute("aria-pressed", String(presenting()));
+    bind();
+    renderConn(); renderStatus(); renderTools(); renderDemo(); renderMessages(); renderControls();
+    route();
+    drawSoon();
+    detect();
+  }
+
+  // The recording (the last script block) has run when the document is parsed.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+}
+</script>
+<script>
+// preview_data.js: a real recording of Headroom for the preview mode of the web page.
+// Made by scripts/make_web_preview.py from bench/results/web-session-20261219-013934. Do not edit by hand.
+window.PREVIEW_DATA = {"recorded":"19 December 2026, 01:39","about":"A real recording of Headroom, made through the web bridge in the Ubuntu VM (bench/results/web-session-20261219-013934): the system at rest, the background load, the optimizer switched on and off, then the live demo, whose frames are in its folder live-20261219-014002. Shortened: status about every 4 s, one process list per scene with only the busiest and two idle processes, and the official results without the single runs and with fewer keys.","duration_s":74.32,"events":[[0.006,"snapshot",{"latency":{"window_s":2,"visible_s":60,"points":[]},"status":{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":0,"overhead_pct":null,"dropped":0,"skipped":0,"cpus":[0.0,0.0,0.0,0.0],"cpu_pressure":2.05,"t":1797622777.624},"processes":{"t":1797622777.624,"list":[{"pid":1,"comm":"systemd","cls":"UNKNOWN","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":360,"comm":"systemd-udevd","cls":"UNKNOWN","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":749,"comm":"accounts-daemon","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":false,"cpu":0.0,"run":0.0,"tau_ms":0.26,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":1741,"comm":"panel-1-whisker","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":false,"cpu":0.0,"run":0.0,"tau_ms":0.16,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52729,"comm":"python","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":1.83,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":52730,"comm":"python","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.2,"run":0.2,"tau_ms":1.6,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52738,"comm":"headroomd","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.5,"run":0.5,"tau_ms":0.89,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""}]},"tools":{"load":false,"probe":false,"probe_pid":null,"demo":false},"demo":{"running":false,"phase":null,"phase_s":0,"text":"","result":null},"messages":[{"text":"full mode","t":1797622775.6236632}]}],[4.77,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":0,"overhead_pct":1.93,"dropped":0,"skipped":0,"cpus":[0.0,1.0,0.0,1.0],"cpu_pressure":1.12,"t":1797622782.624}],[6.01,"tools",{"load":true,"probe":false,"probe_pid":null,"demo":false}],[8.799,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":0,"overhead_pct":0.76,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":23.76,"t":1797622786.636}],[8.824,"processes",{"t":1797622786.636,"list":[{"pid":1,"comm":"systemd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.35,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":360,"comm":"systemd-udevd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52730,"comm":"python","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.2,"run":0.2,"tau_ms":1.09,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52738,"comm":"headroomd","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.5,"run":5.0,"tau_ms":0.71,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52747,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":50.0,"run":99.9,"tau_ms":199.97,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":52748,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":49.1,"run":98.1,"tau_ms":199.93,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":52749,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":48.7,"run":100.0,"tau_ms":199.96,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52750,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":50.4,"run":99.9,"tau_ms":199.93,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52751,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":50.3,"run":100.0,"tau_ms":199.96,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52752,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":48.2,"run":100.0,"tau_ms":199.89,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52753,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":51.0,"run":103.1,"tau_ms":199.96,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":52754,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":49.8,"run":99.8,"tau_ms":199.93,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""}]}],[12.786,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":0,"overhead_pct":0.76,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":48.55,"t":1797622790.622}],[13.219,"status",{"running":true,"mode":"full","enabled":true,"dry_run":false,"active":true,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":9,"overhead_pct":1.3,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":48.55,"t":1797622791.03}],[15.781,"processes",{"t":1797622793.625,"list":[{"pid":1,"comm":"systemd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.35,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":360,"comm":"systemd-udevd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52730,"comm":"python","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.3,"run":0.3,"tau_ms":0.89,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52738,"comm":"headroomd","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":1.2,"run":1.4,"tau_ms":0.87,"vol_ratio":0.6,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52747,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":51.7,"run":98.7,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":2,"act":"demote"},{"pid":52748,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":69.8,"run":99.2,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":1,"act":"demote"},{"pid":52749,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":54.4,"run":100.0,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":3,"act":"demote"},{"pid":52750,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":46.4,"run":100.1,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":2,"act":"demote"},{"pid":52751,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":47.0,"run":100.0,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":1,"act":"demote"},{"pid":52752,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":44.7,"run":100.1,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":3,"act":"demote"},{"pid":52753,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":49.6,"run":98.3,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":0,"act":"demote"},{"pid":52754,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":49.4,"run":99.8,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":0,"act":"demote"}]}],[17.795,"status",{"running":true,"mode":"full","enabled":true,"dry_run":false,"active":true,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":9,"overhead_pct":1.3,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":60.64,"t":1797622795.635}],[21.108,"tools",{"load":false,"probe":false,"probe_pid":null,"demo":false}],[21.167,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":9,"overhead_pct":1.33,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":64.3,"t":1797622799.022}],[23.775,"processes",{"t":1797622801.624,"list":[{"pid":1,"comm":"systemd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.35,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":360,"comm":"systemd-udevd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52729,"comm":"python","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":5.15,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52730,"comm":"python","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.2,"run":0.2,"tau_ms":1.86,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52738,"comm":"headroomd","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.4,"run":0.4,"tau_ms":1.12,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""}]}],[25.096,"demo",{"running":true,"phase":"warmup","phase_s":3.0,"text":"Demo: starting the background load ...","result":null}],[25.097,"tools",{"load":true,"probe":true,"probe_pid":52760,"demo":true}],[25.103,"tools",{"load":true,"probe":true,"probe_pid":52760,"demo":true}],[25.103,"tools",{"load":true,"probe":true,"probe_pid":52760,"demo":true}],[25.103,"latency_reset",{"window_s":2,"visible_s":60}],[25.196,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":9,"overhead_pct":1.06,"dropped":0,"skipped":0,"cpus":[1.0,0.0,0.0,1.0],"cpu_pressure":45.34,"t":1797622803.028}],[25.36,"latency_point",{"t":0.26,"lateness_ms":15.68,"wait_ms":3.921,"on":false}],[25.847,"latency_point",{"t":0.73,"lateness_ms":49.097,"wait_ms":32.214,"on":false}],[26.367,"latency_point",{"t":1.27,"lateness_ms":60.111,"wait_ms":23.261,"on":false}],[26.763,"latency_point",{"t":1.65,"lateness_ms":57.157,"wait_ms":23.16,"on":false}],[27.845,"latency_point",{"t":2.74,"lateness_ms":368.435,"wait_ms":35.133,"on":false}],[28.496,"processes",{"t":1797622806.052,"list":[{"pid":1,"comm":"systemd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.35,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":360,"comm":"systemd-udevd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52738,"comm":"headroomd","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":0.8,"run":0.8,"tau_ms":3.33,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52760,"comm":"latprobe","cls":"INTERACTIVE","fg":true,"spawner":false,"denied":false,"cpu":32.0,"run":73.4,"tau_ms":82.48,"vol_ratio":0.45,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":52761,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":74.7,"run":86.3,"tau_ms":199.82,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52762,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":47.6,"run":97.6,"tau_ms":199.94,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52763,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":53.0,"run":88.0,"tau_ms":199.89,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":52764,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":37.0,"run":106.5,"tau_ms":199.94,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":52766,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":46.4,"run":114.2,"tau_ms":199.86,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":52767,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":40.5,"run":86.3,"tau_ms":199.92,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":52768,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":50.9,"run":100.7,"tau_ms":199.93,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52769,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":45.0,"run":88.0,"tau_ms":199.86,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""}]}],[28.499,"latency_point",{"t":3.12,"lateness_ms":368.435,"wait_ms":35.133,"on":false}],[28.499,"demo",{"running":true,"phase":"off","phase_s":20.0,"text":"Demo: 20 s of Linux as it is ...","result":null}],[28.595,"latency_point",{"t":3.48,"lateness_ms":368.435,"wait_ms":44.697,"on":false}],[29.043,"latency_point",{"t":3.92,"lateness_ms":368.435,"wait_ms":70.95,"on":false}],[29.316,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":9,"overhead_pct":2.43,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":57.2,"t":1797622807.038}],[29.561,"latency_point",{"t":4.46,"lateness_ms":149.309,"wait_ms":57.221,"on":false}],[29.957,"latency_point",{"t":4.86,"lateness_ms":149.309,"wait_ms":57.221,"on":false}],[30.369,"latency_point",{"t":5.26,"lateness_ms":126.493,"wait_ms":45.711,"on":false}],[30.757,"latency_point",{"t":5.65,"lateness_ms":126.493,"wait_ms":45.711,"on":false}],[31.239,"latency_point",{"t":6.05,"lateness_ms":215.165,"wait_ms":45.711,"on":false}],[31.529,"latency_point",{"t":6.41,"lateness_ms":218.201,"wait_ms":57.221,"on":false}],[32.083,"latency_point",{"t":6.98,"lateness_ms":218.201,"wait_ms":43.126,"on":false}],[32.551,"latency_point",{"t":7.45,"lateness_ms":218.201,"wait_ms":54.484,"on":false}],[33.095,"latency_point",{"t":7.99,"lateness_ms":209.398,"wait_ms":54.484,"on":false}],[33.288,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":9,"overhead_pct":1.75,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":67.4,"t":1797622811.075}],[33.617,"latency_point",{"t":8.52,"lateness_ms":147.833,"wait_ms":50.969,"on":false}],[34.021,"latency_point",{"t":8.92,"lateness_ms":206.662,"wait_ms":51.379,"on":false}],[34.595,"latency_point",{"t":9.46,"lateness_ms":206.662,"wait_ms":50.969,"on":false}],[34.964,"latency_point",{"t":9.86,"lateness_ms":206.662,"wait_ms":42.12,"on":false}],[35.38,"latency_point",{"t":10.26,"lateness_ms":206.662,"wait_ms":25.498,"on":false}],[35.757,"latency_point",{"t":10.66,"lateness_ms":179.741,"wait_ms":13.872,"on":false}],[36.15,"latency_point",{"t":11.05,"lateness_ms":23.951,"wait_ms":14.153,"on":false}],[36.575,"latency_point",{"t":11.47,"lateness_ms":23.951,"wait_ms":14.73,"on":false}],[36.951,"latency_point",{"t":11.85,"lateness_ms":36.881,"wait_ms":18.5,"on":false}],[37.221,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":9,"overhead_pct":1.75,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":75.32,"t":1797622815.028}],[37.223,"processes",{"t":1797622815.028,"list":[{"pid":1,"comm":"systemd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.35,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":360,"comm":"systemd-udevd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52729,"comm":"python","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":2.5,"run":7.5,"tau_ms":3.14,"vol_ratio":0.8,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":52760,"comm":"latprobe","cls":"INTERACTIVE","fg":true,"spawner":false,"denied":false,"cpu":16.3,"run":58.8,"tau_ms":2.47,"vol_ratio":0.69,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52761,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":40.9,"run":99.8,"tau_ms":200.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52762,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":44.8,"run":99.9,"tau_ms":200.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":52763,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":41.2,"run":100.9,"tau_ms":200.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52764,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":42.2,"run":99.9,"tau_ms":200.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":52766,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":46.1,"run":100.4,"tau_ms":200.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":3,"act":""},{"pid":52767,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":46.5,"run":101.3,"tau_ms":200.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52768,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":41.9,"run":99.8,"tau_ms":200.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":52769,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":63.5,"run":99.1,"tau_ms":200.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""}]}],[37.359,"latency_point",{"t":12.26,"lateness_ms":36.881,"wait_ms":18.5,"on":false}],[37.758,"latency_point",{"t":12.66,"lateness_ms":36.881,"wait_ms":16.818,"on":false}],[38.167,"latency_point",{"t":13.07,"lateness_ms":36.881,"wait_ms":16.064,"on":false}],[38.555,"latency_point",{"t":13.45,"lateness_ms":36.881,"wait_ms":16.064,"on":false}],[38.963,"latency_point",{"t":13.86,"lateness_ms":24.077,"wait_ms":13.902,"on":false}],[39.36,"latency_point",{"t":14.26,"lateness_ms":16.43,"wait_ms":11.142,"on":false}],[39.766,"latency_point",{"t":14.67,"lateness_ms":15.156,"wait_ms":11.142,"on":false}],[40.152,"latency_point",{"t":15.05,"lateness_ms":14.74,"wait_ms":11.142,"on":false}],[40.592,"latency_point",{"t":15.46,"lateness_ms":14.74,"wait_ms":11.142,"on":false}],[40.951,"latency_point",{"t":15.85,"lateness_ms":13.831,"wait_ms":10.856,"on":false}],[41.191,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":9,"overhead_pct":1.35,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":79.79,"t":1797622819.041}],[41.37,"latency_point",{"t":16.27,"lateness_ms":13.198,"wait_ms":10.561,"on":false}],[41.77,"latency_point",{"t":16.67,"lateness_ms":30.547,"wait_ms":13.073,"on":false}],[42.186,"latency_point",{"t":17.07,"lateness_ms":31.716,"wait_ms":20.675,"on":false}],[42.569,"latency_point",{"t":17.46,"lateness_ms":33.31,"wait_ms":21.75,"on":false}],[42.983,"latency_point",{"t":17.87,"lateness_ms":33.31,"wait_ms":21.75,"on":false}],[43.355,"latency_point",{"t":18.25,"lateness_ms":33.31,"wait_ms":21.75,"on":false}],[43.764,"latency_point",{"t":18.66,"lateness_ms":31.716,"wait_ms":18.016,"on":false}],[44.193,"latency_point",{"t":19.07,"lateness_ms":29.451,"wait_ms":16.177,"on":false}],[44.566,"latency_point",{"t":19.46,"lateness_ms":22.304,"wait_ms":14.951,"on":false}],[44.96,"latency_point",{"t":19.86,"lateness_ms":15.892,"wait_ms":12.76,"on":false}],[45.2,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":9,"overhead_pct":1.46,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":81.9,"t":1797622823.029}],[45.371,"latency_point",{"t":20.26,"lateness_ms":22.469,"wait_ms":14.951,"on":false}],[45.753,"latency_point",{"t":20.65,"lateness_ms":26.821,"wait_ms":15.036,"on":false}],[46.187,"latency_point",{"t":21.07,"lateness_ms":37.562,"wait_ms":15.654,"on":false}],[46.567,"latency_point",{"t":21.46,"lateness_ms":37.562,"wait_ms":17.001,"on":false}],[47.042,"latency_point",{"t":21.88,"lateness_ms":42.037,"wait_ms":19.304,"on":false}],[47.364,"latency_point",{"t":22.27,"lateness_ms":42.037,"wait_ms":19.304,"on":false}],[47.757,"latency_point",{"t":22.66,"lateness_ms":42.037,"wait_ms":19.304,"on":false}],[48.168,"latency_point",{"t":23.05,"lateness_ms":32.592,"wait_ms":17.642,"on":false}],[48.575,"latency_point",{"t":23.46,"lateness_ms":32.592,"wait_ms":17.642,"on":false}],[48.736,"demo",{"running":true,"phase":"on","phase_s":20.0,"text":"Demo: 20 s with Headroom ...","result":null}],[48.844,"status",{"running":true,"mode":"full","enabled":true,"dry_run":false,"active":true,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":19,"overhead_pct":1.57,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":82.28,"t":1797622826.631}],[48.963,"latency_point",{"t":23.85,"lateness_ms":27.272,"wait_ms":15.686,"on":true}],[49.363,"latency_point",{"t":24.26,"lateness_ms":50.37,"wait_ms":13.419,"on":true}],[49.782,"latency_point",{"t":24.66,"lateness_ms":144.23,"wait_ms":13.21,"on":true}],[50.17,"latency_point",{"t":25.07,"lateness_ms":144.23,"wait_ms":10.467,"on":true}],[50.763,"latency_point",{"t":25.66,"lateness_ms":234.655,"wait_ms":8.601,"on":true}],[51.157,"latency_point",{"t":26.05,"lateness_ms":234.655,"wait_ms":7.665,"on":true}],[51.563,"latency_point",{"t":26.46,"lateness_ms":234.655,"wait_ms":6.171,"on":true}],[51.956,"latency_point",{"t":26.86,"lateness_ms":234.655,"wait_ms":5.732,"on":true}],[52.356,"latency_point",{"t":27.25,"lateness_ms":234.655,"wait_ms":5.281,"on":true}],[52.759,"latency_point",{"t":27.66,"lateness_ms":33.949,"wait_ms":5.432,"on":true}],[53.158,"latency_point",{"t":28.06,"lateness_ms":30.114,"wait_ms":5.432,"on":true}],[53.205,"status",{"running":true,"mode":"full","enabled":true,"dry_run":false,"active":true,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":19,"overhead_pct":1.57,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,95.7],"cpu_pressure":75.18,"t":1797622831.029}],[53.56,"latency_point",{"t":28.46,"lateness_ms":34.602,"wait_ms":5.432,"on":true}],[53.951,"latency_point",{"t":28.85,"lateness_ms":34.602,"wait_ms":5.424,"on":true}],[54.382,"latency_point",{"t":29.25,"lateness_ms":23.55,"wait_ms":5.424,"on":true}],[54.76,"latency_point",{"t":29.66,"lateness_ms":26.449,"wait_ms":4.951,"on":true}],[55.155,"latency_point",{"t":30.05,"lateness_ms":26.449,"wait_ms":4.649,"on":true}],[55.555,"latency_point",{"t":30.45,"lateness_ms":20.439,"wait_ms":4.421,"on":true}],[55.957,"latency_point",{"t":30.85,"lateness_ms":20.439,"wait_ms":4.649,"on":true}],[56.36,"latency_point",{"t":31.25,"lateness_ms":20.41,"wait_ms":5.312,"on":true}],[56.758,"latency_point",{"t":31.65,"lateness_ms":11.401,"wait_ms":3.953,"on":true}],[57.158,"latency_point",{"t":32.06,"lateness_ms":12.357,"wait_ms":5.228,"on":true}],[57.185,"status",{"running":true,"mode":"full","enabled":true,"dry_run":false,"active":true,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":19,"overhead_pct":1.87,"dropped":0,"skipped":0,"cpus":[100.0,100.0,89.3,100.0],"cpu_pressure":68.58,"t":1797622835.028}],[57.188,"processes",{"t":1797622835.028,"list":[{"pid":1,"comm":"systemd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":3.01,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":1,"act":""},{"pid":360,"comm":"systemd-udevd","cls":"IDLE","fg":false,"spawner":false,"denied":true,"cpu":0.0,"run":0.0,"tau_ms":0.0,"vol_ratio":0.0,"nice":0,"policy":"OTHER","cpu_last":0,"act":""},{"pid":52730,"comm":"python","cls":"INTERACTIVE","fg":false,"spawner":false,"denied":true,"cpu":6.5,"run":5.9,"tau_ms":0.85,"vol_ratio":1.0,"nice":0,"policy":"OTHER","cpu_last":2,"act":""},{"pid":52760,"comm":"latprobe","cls":"INTERACTIVE","fg":true,"spawner":false,"denied":false,"cpu":27.5,"run":21.6,"tau_ms":1.14,"vol_ratio":0.95,"nice":-5,"policy":"OTHER","cpu_last":2,"act":"boost"},{"pid":52761,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":26.5,"run":95.5,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":3,"act":"demote"},{"pid":52762,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":102.0,"run":99.9,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":1,"act":"demote"},{"pid":52763,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":24.6,"run":98.3,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":3,"act":"demote"},{"pid":52764,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":82.0,"run":100.3,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":0,"act":"demote"},{"pid":52766,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":32.4,"run":98.1,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":3,"act":"demote"},{"pid":52767,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":24.0,"run":101.7,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":3,"act":"demote"},{"pid":52768,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":22.0,"run":100.1,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":3,"act":"demote"},{"pid":52769,"comm":"stressgen","cls":"BATCH","fg":false,"spawner":false,"denied":false,"cpu":68.5,"run":101.4,"tau_ms":200.0,"vol_ratio":0.0,"nice":10,"policy":"BATCH","cpu_last":3,"act":"demote"}]}],[57.672,"latency_point",{"t":32.57,"lateness_ms":126.496,"wait_ms":5.228,"on":true}],[58.153,"latency_point",{"t":33.05,"lateness_ms":126.496,"wait_ms":4.348,"on":true}],[58.553,"latency_point",{"t":33.45,"lateness_ms":126.496,"wait_ms":4.348,"on":true}],[58.995,"latency_point",{"t":33.9,"lateness_ms":149.375,"wait_ms":3.739,"on":true}],[59.356,"latency_point",{"t":34.25,"lateness_ms":149.375,"wait_ms":3.637,"on":true}],[59.759,"latency_point",{"t":34.66,"lateness_ms":149.375,"wait_ms":3.739,"on":true}],[60.175,"latency_point",{"t":35.06,"lateness_ms":149.375,"wait_ms":3.739,"on":true}],[60.562,"latency_point",{"t":35.46,"lateness_ms":149.375,"wait_ms":4.143,"on":true}],[60.966,"latency_point",{"t":35.86,"lateness_ms":40.648,"wait_ms":4.471,"on":true}],[61.191,"status",{"running":true,"mode":"full","enabled":true,"dry_run":false,"active":true,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":19,"overhead_pct":1.33,"dropped":0,"skipped":0,"cpus":[96.4,100.0,100.0,100.0],"cpu_pressure":65.37,"t":1797622839.032}],[61.352,"latency_point",{"t":36.25,"lateness_ms":11.065,"wait_ms":3.725,"on":true}],[61.763,"latency_point",{"t":36.66,"lateness_ms":12.635,"wait_ms":3.725,"on":true}],[62.156,"latency_point",{"t":37.05,"lateness_ms":12.635,"wait_ms":4.471,"on":true}],[62.56,"latency_point",{"t":37.45,"lateness_ms":12.635,"wait_ms":4.37,"on":true}],[62.959,"latency_point",{"t":37.86,"lateness_ms":20.607,"wait_ms":5.351,"on":true}],[63.363,"latency_point",{"t":38.26,"lateness_ms":20.607,"wait_ms":5.351,"on":true}],[63.759,"latency_point",{"t":38.65,"lateness_ms":20.607,"wait_ms":4.37,"on":true}],[64.161,"latency_point",{"t":39.05,"lateness_ms":20.607,"wait_ms":3.932,"on":true}],[64.561,"latency_point",{"t":39.46,"lateness_ms":24.6,"wait_ms":4.817,"on":true}],[64.97,"latency_point",{"t":39.85,"lateness_ms":17.372,"wait_ms":3.932,"on":true}],[65.194,"status",{"running":true,"mode":"full","enabled":true,"dry_run":false,"active":true,"period_ms":200,"fg_pid":52760,"fg_name":"latprobe (52760)","reserved_cpu":-1,"changes":19,"overhead_pct":1.5,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,100.0],"cpu_pressure":62.99,"t":1797622843.03}],[65.361,"latency_point",{"t":40.26,"lateness_ms":17.372,"wait_ms":4.817,"on":true}],[65.76,"latency_point",{"t":40.65,"lateness_ms":17.372,"wait_ms":5.356,"on":true}],[66.172,"latency_point",{"t":41.06,"lateness_ms":17.372,"wait_ms":5.356,"on":true}],[66.572,"latency_point",{"t":41.46,"lateness_ms":13.259,"wait_ms":5.356,"on":true}],[66.989,"latency_point",{"t":41.89,"lateness_ms":15.7,"wait_ms":5.356,"on":true}],[67.351,"latency_point",{"t":42.25,"lateness_ms":39.551,"wait_ms":5.356,"on":true}],[67.751,"latency_point",{"t":42.65,"lateness_ms":39.551,"wait_ms":5.142,"on":true}],[68.163,"latency_point",{"t":43.06,"lateness_ms":39.551,"wait_ms":5.142,"on":true}],[68.557,"latency_point",{"t":43.46,"lateness_ms":39.551,"wait_ms":5.079,"on":true}],[68.739,"tools",{"load":false,"probe":true,"probe_pid":52760,"demo":true}],[68.822,"demo",{"running":false,"phase":"done","phase_s":0.0,"text":"Demo: p99 lateness 187.0 \u2192 138.9 ms (-26%), p99 wait for a CPU 18.9 \u2192 5.0 ms (-74%). All frames: bench/results/live-20261219-014002/loaded/switching-1.csv","result":{"csv":"bench/results/live-20261219-014002/loaded/switching-1.csv","lateness_ms":{"off":186.9923,"on":138.8799,"change_pct":-25.729615604492807},"wait_ms":{"off":18.8783,"on":4.9514,"change_pct":-73.77200277567366}}}],[68.826,"tools",{"load":false,"probe":false,"probe_pid":null,"demo":false}],[68.829,"tools",{"load":false,"probe":false,"probe_pid":null,"demo":false}],[68.975,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":19,"overhead_pct":1.62,"dropped":0,"skipped":0,"cpus":[100.0,100.0,100.0,96.3],"cpu_pressure":63.72,"t":1797622846.83}],[73.182,"status",{"running":true,"mode":"full","enabled":false,"dry_run":false,"active":false,"period_ms":200,"fg_pid":0,"fg_name":"none","reserved_cpu":-1,"changes":19,"overhead_pct":1.62,"dropped":0,"skipped":0,"cpus":[0.0,0.0,1.0,0.0],"cpu_pressure":42.05,"t":1797622851.031}],[74.309,"message",{"text":"ran for 76.6 s, used 1.46% of one CPU, made 19 system calls to change priorities","t":1797622852.1667926}],[74.32,"tools",{"load":false,"probe":false,"probe_pid":null,"demo":false}]],"results":[{"name":"final","official":true,"headline":"p99 lateness went from 28.7 ms to 18.1 ms (-37%), while the background throughput changed by -1.1%.","files":["summary.json","env.json","tables.md"],"figures":[{"name":"percentiles","title":"Under full load: how late is the interactive program?","url":"/api/results/final/figures/percentiles.png"},{"name":"cdf","title":"The same, all frames","url":"/api/results/final/figures/cdf.png"},{"name":"timeline","title":"Switching the optimizer on and off during a run","url":"/api/results/final/figures/timeline.png"},{"name":"scenarios","title":"Other kinds of background load","url":"/api/results/final/figures/scenarios.png"},{"name":"parts","title":"Which part of the optimizer helps, and what does it cost?","url":"/api/results/final/figures/parts.png"}]},{"name":"live-20261219-014002","official":false,"headline":"","files":["summary.json","env.json"],"figures":[]},{"name":"live-20261219-013813","official":false,"headline":"","files":["summary.json","env.json"],"figures":[]},{"name":"live-20261219-012313","official":false,"headline":"","files":["summary.json","env.json"],"figures":[]},{"name":"live-20261218-152348","official":false,"headline":"","files":["summary.json","env.json"],"figures":[]},{"name":"phase2-baseline","official":false,"headline":"","files":["summary.json","env.json"],"figures":[]}],"summaries":{"final":{"duration_s":20,"warmup_s":5,"probe":{"period_us":5000,"work_us":500},"reaction_s":{"median":0.162,"max":0.413},"scenarios":{"loaded":{"default":{"median":{"lateness_us":{"p50":4160.5,"p95":17478.8,"p99":28682.9},"runq_us":{"p50":34.2,"p95":8363.4,"p99":12105.4},"missed_pct":42.975,"cpu_units_per_s":3380.727,"workers_demoted":0},"min":{"lateness_us":{"p50":3878.4,"p95":15930.4,"p99":23928.1},"runq_us":{"p50":20.0,"p95":7817.8,"p99":11184.0},"missed_pct":39.775,"cpu_units_per_s":2665.045,"workers_demoted":0},"max":{"lateness_us":{"p50":4598.5,"p95":45662.9,"p99":169181.6},"runq_us":{"p50":38.9,"p95":9649.3,"p99":13856.2},"missed_pct":46.525,"cpu_units_per_s":3456.083,"workers_demoted":0}},"optimized":{"median":{"lateness_us":{"p50":3236.9,"p95":10201.2,"p99":18066.0},"runq_us":{"p50":43.6,"p95":236.0,"p99":4855.2},"missed_pct":32.7,"cpu_units_per_s":3343.455,"daemon_cpu_pct":0.572,"workers_demoted":8},"min":{"lateness_us":{"p50":2983.7,"p95":9361.4,"p99":14502.4},"runq_us":{"p50":41.0,"p95":212.6,"p99":2810.4},"missed_pct":31.2,"cpu_units_per_s":3043.477,"daemon_cpu_pct":0.461,"workers_demoted":8},"max":{"lateness_us":{"p50":3665.1,"p95":15937.8,"p99":69007.4},"runq_us":{"p50":45.4,"p95":369.6,"p99":6608.7},"missed_pct":36.875,"cpu_units_per_s":3413.971,"daemon_cpu_pct":0.818,"workers_demoted":8}},"floor":{"median":{"lateness_us":{"p50":3275.3,"p95":9655.3,"p99":16135.9},"runq_us":{"p50":0.0,"p95":29.7,"p99":172.4},"missed_pct":32.375,"cpu_units_per_s":3406.028,"workers_demoted":0},"min":{"lateness_us":{"p50":2610.3,"p95":9156.6,"p99":14732.1},"runq_us":{"p50":0.0,"p95":8.2,"p99":143.2},"missed_pct":26.1,"cpu_units_per_s":2972.872,"workers_demoted":0},"max":{"lateness_us":{"p50":3572.2,"p95":19093.5,"p99":95294.4},"runq_us":{"p50":0.0,"p95":41.2,"p99":204.7},"missed_pct":36.35,"cpu_units_per_s":3484.431,"workers_demoted":0}},"nice-only":{"median":{"lateness_us":{"p50":3285.3,"p95":10424.3,"p99":17773.7},"runq_us":{"p50":41.6,"p95":251.3,"p99":6735.4},"missed_pct":33.65,"cpu_units_per_s":3392.84,"daemon_cpu_pct":0.605,"workers_demoted":8},"min":{"lateness_us":{"p50":2402.3,"p95":9730.9,"p99":15228.6},"runq_us":{"p50":39.8,"p95":228.5,"p99":4551.7},"missed_pct":23.075,"cpu_units_per_s":2580.914,"daemon_cpu_pct":0.438,"workers_demoted":8},"max":{"lateness_us":{"p50":3551.0,"p95":12717.1,"p99":91731.9},"runq_us":{"p50":46.1,"p95":1669.3,"p99":9875.5},"missed_pct":35.625,"cpu_units_per_s":3471.81,"daemon_cpu_pct":0.846,"workers_demoted":8}},"nice-batch":{"median":{"lateness_us":{"p50":3336.4,"p95":10198.3,"p99":17382.0},"runq_us":{"p50":41.5,"p95":255.2,"p99":6822.5},"missed_pct":33.875,"cpu_units_per_s":3369.976,"daemon_cpu_pct":0.556,"workers_demoted":8},"min":{"lateness_us":{"p50":2756.4,"p95":9719.3,"p99":16305.9},"runq_us":{"p50":38.0,"p95":227.2,"p99":5081.4},"missed_pct":30.625,"cpu_units_per_s":2295.791,"daemon_cpu_pct":0.435,"workers_demoted":8},"max":{"lateness_us":{"p50":3527.4,"p95":16629.1,"p99":42583.8},"runq_us":{"p50":43.7,"p95":662.3,"p99":10013.7},"missed_pct":34.75,"cpu_units_per_s":3447.691,"daemon_cpu_pct":1.047,"workers_demoted":8}},"reserve-core":{"median":{"lateness_us":{"p50":1500.6,"p95":8019.9,"p99":13946.6},"runq_us":{"p50":0.0,"p95":82.2,"p99":512.1},"missed_pct":10.65,"cpu_units_per_s":2542.641,"daemon_cpu_pct":0.527,"workers_demoted":8},"min":{"lateness_us":{"p50":1379.3,"p95":6967.3,"p99":10256.5},"runq_us":{"p50":0.0,"p95":14.5,"p99":413.1},"missed_pct":7.825,"cpu_units_per_s":2049.778,"daemon_cpu_pct":0.469,"workers_demoted":8},"max":{"lateness_us":{"p50":2156.3,"p95":9878.1,"p99":21667.5},"runq_us":{"p50":0.0,"p95":114.0,"p99":641.9},"missed_pct":17.75,"cpu_units_per_s":2581.917,"daemon_cpu_pct":0.668,"workers_demoted":8}},"switching":{"median":{"cpu_units_per_s":3381.709,"daemon_cpu_pct":0.988,"workers_demoted":8},"min":{"cpu_units_per_s":1262.528,"daemon_cpu_pct":0.758,"workers_demoted":8},"max":{"cpu_units_per_s":3431.066,"daemon_cpu_pct":5.761,"workers_demoted":8}}},"loaded-spare":{"default":{"median":{"lateness_us":{"p99":15122.3},"runq_us":{"p99":8536.4},"cpu_units_per_s":2571.765},"min":{"lateness_us":{"p99":13633.9},"runq_us":{"p99":7030.2},"cpu_units_per_s":1474.053},"max":{"lateness_us":{"p99":242850.1},"runq_us":{"p99":30403.1},"cpu_units_per_s":2589.065}},"optimized":{"median":{"lateness_us":{"p99":8636.8},"runq_us":{"p99":388.3},"cpu_units_per_s":2560.985,"daemon_cpu_pct":0.415},"min":{"lateness_us":{"p99":7841.9},"runq_us":{"p99":285.3},"cpu_units_per_s":1356.506,"daemon_cpu_pct":0.378},"max":{"lateness_us":{"p99":137665.3},"runq_us":{"p99":2358.0},"cpu_units_per_s":2587.444,"daemon_cpu_pct":1.676}},"floor":{"median":{"lateness_us":{"p99":8672.1},"runq_us":{"p99":102.4},"cpu_units_per_s":2544.709},"min":{"lateness_us":{"p99":7283.7},"runq_us":{"p99":57.3},"cpu_units_per_s":2205.057},"max":{"lateness_us":{"p99":28713.1},"runq_us":{"p99":176.7},"cpu_units_per_s":2582.674}}},"compile":{"default":{"median":{"lateness_us":{"p99":21363.7},"runq_us":{"p99":10273.4},"files_per_s":3.742},"min":{"lateness_us":{"p99":18439.6},"runq_us":{"p99":9997.0},"files_per_s":2.529},"max":{"lateness_us":{"p99":424599.7},"runq_us":{"p99":12127.7},"files_per_s":3.92}},"optimized":{"median":{"lateness_us":{"p99":17113.9},"runq_us":{"p99":6544.8},"files_per_s":3.718,"daemon_cpu_pct":1.198},"min":{"lateness_us":{"p99":16230.9},"runq_us":{"p99":3407.3},"files_per_s":2.503,"daemon_cpu_pct":1.081},"max":{"lateness_us":{"p99":99338.1},"runq_us":{"p99":9428.4},"files_per_s":3.817,"daemon_cpu_pct":1.972}},"floor":{"median":{"lateness_us":{"p99":17493.4},"runq_us":{"p99":358.8},"files_per_s":3.742},"min":{"lateness_us":{"p99":15517.6},"runq_us":{"p99":273.8},"files_per_s":2.447},"max":{"lateness_us":{"p99":37529.5},"runq_us":{"p99":2288.4},"files_per_s":3.849}}},"mixed":{"default":{"median":{"lateness_us":{"p99":32463.8},"runq_us":{"p99":12916.8},"cpu_units_per_s":2576.345},"min":{"lateness_us":{"p99":25100.1},"runq_us":{"p99":11902.5},"cpu_units_per_s":2420.813},"max":{"lateness_us":{"p99":112178.9},"runq_us":{"p99":16914.8},"cpu_units_per_s":2684.723}},"optimized":{"median":{"lateness_us":{"p99":18782.4},"runq_us":{"p99":8951.6},"cpu_units_per_s":2561.777,"daemon_cpu_pct":0.905},"min":{"lateness_us":{"p99":17133.2},"runq_us":{"p99":5370.8},"cpu_units_per_s":2295.385,"daemon_cpu_pct":0.771},"max":{"lateness_us":{"p99":61644.4},"runq_us":{"p99":10381.7},"cpu_units_per_s":2620.423,"daemon_cpu_pct":1.136}},"floor":{"median":{"lateness_us":{"p99":18200.1},"runq_us":{"p99":422.1},"cpu_units_per_s":2642.58},"min":{"lateness_us":{"p99":11850.3},"runq_us":{"p99":267.2},"cpu_units_per_s":1996.718},"max":{"lateness_us":{"p99":62499.3},"runq_us":{"p99":12420.6},"cpu_units_per_s":2782.87}}},"idle":{"default":{"median":{"lateness_us":{"p99":3023.4},"runq_us":{"p99":176.0}},"min":{"lateness_us":{"p99":2958.8},"runq_us":{"p99":143.7}},"max":{"lateness_us":{"p99":34238.0},"runq_us":{"p99":231.5}}},"optimized":{"median":{"lateness_us":{"p99":3010.3},"runq_us":{"p99":181.8},"daemon_cpu_pct":0.421},"min":{"lateness_us":{"p99":2945.1},"runq_us":{"p99":167.2},"daemon_cpu_pct":0.374},"max":{"lateness_us":{"p99":49709.4},"runq_us":{"p99":237.2},"daemon_cpu_pct":0.946}},"floor":{"median":{"lateness_us":{"p99":2954.1},"runq_us":{"p99":105.9}},"min":{"lateness_us":{"p99":2902.0},"runq_us":{"p99":91.1}},"max":{"lateness_us":{"p99":28491.9},"runq_us":{"p99":135.1}}}}}}}};
+</script>
+</body>
+</html>
