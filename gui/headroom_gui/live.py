@@ -102,6 +102,7 @@ def new_folder():
 class Demo(QObject):
     """The live demo: full load, first without Headroom and then with it."""
     said = pyqtSignal(str)  # what is going on, for the user
+    phase_changed = pyqtSignal(str, float)  # warmup, off, on, done or stopped, and its length in s
     ended = pyqtSignal()
 
     def __init__(self, client, load, probe, parent=None):
@@ -112,16 +113,19 @@ class Demo(QObject):
         self._timer = QTimer(self, singleShot=True)
         self._timer.timeout.connect(self._next_phase)
         self.running = False  # until the result is there
+        self.result = None  # numbers() of the last complete demo
 
     def start(self):
         self._csv = new_folder() / "loaded" / "switching-1.csv"
         self._switches = []  # when the optimizer was switched off and on
         self._complete = False
         self.running = True
+        self.result = None
         self._client.send("disable")
         self._load.start()
         self._probe.start(self._csv)
         self.said.emit("Demo: starting the background load ...")
+        self.phase_changed.emit("warmup", WARMUP_S)
         self._timer.start(int(WARMUP_S * 1000))
 
     def _next_phase(self):
@@ -133,6 +137,7 @@ class Demo(QObject):
         self._switches.append({"t": time.monotonic(), "on": on})
         self._client.send("enable" if on else "disable")
         self.said.emit(f"Demo: {PHASE_S} s {'with Headroom' if on else 'of Linux as it is'} ...")
+        self.phase_changed.emit("on" if on else "off", PHASE_S)
         self._timer.start(int(PHASE_S * 1000))
 
     def stop(self):
@@ -155,25 +160,42 @@ class Demo(QObject):
         """The result, from the CSV file that the probe has written."""
         if self._complete:
             csv_path, switches = self._csv, self._switches
-            self.said.emit(compare(csv_path, switches))
+            self.result = numbers(csv_path, switches)
+            self.said.emit(sentence(self.result))
+            self.phase_changed.emit("done", 0)
             # Looking up the description of the machine takes a while, so not in this thread.
             QThreadPool.globalInstance().start(lambda: save_summary(csv_path, switches))
         else:
             self.said.emit("Demo stopped.")
+            self.phase_changed.emit("stopped", 0)
         self.ended.emit()
+
+
+def numbers(csv_path, switches):
+    """The p99 in ms without and with Headroom, and the change in %, from the probe's CSV file."""
+    frames = np.loadtxt(csv_path, delimiter=",", skiprows=1)
+    start = [phase["t"] for phase in switches] + [switches[-1]["t"] + PHASE_S]
+    result = {"csv": str(csv_path.relative_to(RESULTS.parents[1]))}
+    for column, key in ((1, "lateness_ms"), (2, "wait_ms")):
+        off, on = (p99(frames[(frames[:, 0] >= start[i]) & (frames[:, 0] < start[i + 1]), column])
+                   / 1000 for i in range(2))
+        result[key] = {"off": off, "on": on, "change_pct": 100 * (on / off - 1) if off else None}
+    return result
+
+
+def sentence(result):
+    """One line of text: the p99 without and with Headroom."""
+    parts = []
+    for key, name in (("lateness_ms", "p99 lateness"), ("wait_ms", "p99 wait for a CPU")):
+        off, on, change = result[key]["off"], result[key]["on"], result[key]["change_pct"]
+        parts.append(f"{name} {off:.1f} \N{RIGHTWARDS ARROW} {on:.1f} ms"
+                     + ("" if change is None else f" ({change:+.0f}%)"))
+    return f"Demo: {', '.join(parts)}. All frames: {result['csv']}"
 
 
 def compare(csv_path, switches):
     """One line of text: the p99 without and with Headroom."""
-    frames = np.loadtxt(csv_path, delimiter=",", skiprows=1)
-    start = [phase["t"] for phase in switches] + [switches[-1]["t"] + PHASE_S]
-    parts = []
-    for column, name in ((1, "p99 lateness"), (2, "p99 wait for a CPU")):
-        off, on = (p99(frames[(frames[:, 0] >= start[i]) & (frames[:, 0] < start[i + 1]), column])
-                   / 1000 for i in range(2))
-        change = 100 * (on / off - 1)
-        parts.append(f"{name} {off:.1f} \N{RIGHTWARDS ARROW} {on:.1f} ms ({change:+.0f}%)")
-    return f"Demo: {', '.join(parts)}. All frames: {csv_path.relative_to(RESULTS.parents[1])}"
+    return sentence(numbers(csv_path, switches))
 
 
 def save_summary(csv_path, switches):

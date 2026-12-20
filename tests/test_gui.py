@@ -25,7 +25,7 @@ from PyQt6.QtCore import Qt  # noqa: E402
 from PyQt6.QtTest import QAbstractItemModelTester, QTest  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QLabel  # noqa: E402
 
-from headroom_gui import app, live  # noqa: E402
+from headroom_gui import app, foreground, live  # noqa: E402
 from headroom_gui.daemon_client import DaemonClient  # noqa: E402
 from headroom_gui.models import COLUMNS, ProcessFilter, ProcessModel  # noqa: E402
 from headroom_gui.views import bench_view  # noqa: E402
@@ -151,20 +151,20 @@ class Desktop:
 
 def test_foreground_is_the_active_window_or_the_marked_app(monkeypatch):
     desktop = Desktop()
-    monkeypatch.setattr(app, "ActiveWindow", lambda: desktop)
-    foreground = app.Foreground()
-    assert foreground.pid == 100
-    changes = recorded(foreground.changed)
+    monkeypatch.setattr(foreground, "ActiveWindow", lambda: desktop)
+    fg = foreground.Foreground()
+    assert fg.pid == 100
+    changes = recorded(fg.changed)
     for window in (200, os.getpid(), None, 300):  # ours does not count, and not every one has a PID
         desktop.click(window)
         QTest.qWait(30)
     assert changes == [200, 300]
-    foreground.mark(42)
+    fg.mark(42)
     desktop.click(400)
     QTest.qWait(30)
-    assert foreground.pid == 42
-    foreground.mark(None)
-    assert foreground.pid == 400
+    assert fg.pid == 42
+    fg.mark(None)
+    assert fg.pid == 400
 
 
 def test_graph_shows_the_rolling_p99_and_who_was_in_charge():

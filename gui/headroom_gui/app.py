@@ -1,16 +1,12 @@
 """The main window: it connects the daemon, the live measurements and the views."""
 
-import os
-from pathlib import Path
-
-from PyQt6.QtCore import QObject, QSocketNotifier, Qt, pyqtSignal
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QCheckBox, QHBoxLayout, QLabel, QMainWindow, QPushButton, QSlider,
                              QSplitter, QTabWidget, QVBoxLayout, QWidget)
-from Xlib.error import DisplayError
 
 from . import style
 from .daemon_client import DaemonClient
-from .fg_detect import ActiveWindow
+from .foreground import Foreground, name_of
 from .live import Demo, Load, Probe, new_folder
 from .views.bench_view import BenchView
 from .views.latency_plot import LatencyPlot
@@ -18,52 +14,6 @@ from .views.process_table import ProcessTable
 from .views.system_panel import SystemPanel
 
 PERIODS_MS = (50, 100, 200, 500, 1000)  # what the slider can choose
-
-
-class Foreground(QObject):
-    """Which process is the foreground app? The owner of the active window, or the one that the user
-    has marked. Our own window does not count: whoever looks at Headroom wants to see what it does
-    for the app behind it."""
-    changed = pyqtSignal(int)  # its PID
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.marked = None  # PID that the user has marked
-        self._behind = 0  # PID of the last active window that was not ours, 0: none so far
-        try:
-            self._window = ActiveWindow()
-        except DisplayError:
-            return  # no X11, e.g. Wayland: the user has to mark the app
-        self._notifier = QSocketNotifier(self._window.fileno(), QSocketNotifier.Type.Read, self)
-        self._notifier.activated.connect(self._x_server_has_news)
-        self._look()
-
-    @property
-    def pid(self):
-        return self.marked or self._behind
-
-    def mark(self, pid):
-        """Makes this process the foreground app. None: follow the active window."""
-        self.marked = pid
-        self.changed.emit(self.pid)
-
-    def _x_server_has_news(self):
-        if self._window.wait_for_change(timeout=0):
-            self._look()
-
-    def _look(self):
-        pid = self._window.pid()
-        if pid not in (None, os.getpid(), self._behind):
-            self._behind = pid
-            self.changed.emit(self.pid)
-
-
-def name_of(pid):
-    """A text for this process: its name and its PID."""
-    try:
-        return f"{Path(f'/proc/{pid}/comm').read_text().strip()} ({pid})"
-    except OSError:
-        return "none"  # it has ended, or there was none
 
 
 class MainWindow(QMainWindow):
