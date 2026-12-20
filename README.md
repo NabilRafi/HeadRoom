@@ -1,5 +1,7 @@
 # Headroom: keep the foreground app smooth under heavy load
 
+*CSE323 Operating Systems project by Mohammad Nabil Ferdous*
+
 > A workload-aware CPU scheduling optimizer for Linux. It watches every process, learns which ones are
 > interactive and which are heavy background jobs, and retunes the kernel scheduler live with real
 > system calls. **Under full CPU load the p99 lateness of an interactive program fell by 37% and its
@@ -15,15 +17,15 @@ causes the peaks of the lower graph.*
 
 ## What makes Headroom stand out
 
-1. **Real.** It retunes the live Linux scheduler with real system calls (`setpriority`, `sched_setattr`,
-   cgroup v2), not a simulation.
-2. **Automatic.** It learns the class of every process from CPU-burst prediction (Silberschatz, Ch5),
-   with no list of apps to maintain.
-3. **Proven.** An A/B benchmark against the best possible: -37% p99 lateness, which is 85% of the delay
-   that any scheduler can remove on this machine.
-4. **Safe.** It saves every setting before changing it and restores it, even after `kill -9`; it never
-   uses a real-time policy.
-5. **Light.** It needs 0.57% of one CPU and reacts to a new background job in 0.16 s.
+| | What is special | The proof |
+|---|---|---|
+| **It learns** | No list of program names to maintain, unlike rule-based tools such as ananicy. It predicts the next CPU burst of every process with the exponential average of shortest-job-first scheduling (Silberschatz, Ch5) and classifies it by its behaviour. | A new CPU-bound job is demoted after 0.16 s (median of 20 trials). All 69 compiler processes of a `make -j8` were BATCH from their first class. |
+| **It is real** | It retunes the live Linux scheduler with real system calls: `setpriority`, `sched_setattr` (`SCHED_BATCH`), cgroup v2 `cpu.weight`, optionally `sched_setaffinity`. No simulation. | Every call checked with `strace`: [docs/OS_CONCEPTS.md](docs/OS_CONCEPTS.md). |
+| **It is measured against the best possible** | Every result is compared with the same program at real-time priority, which nothing can delay. So the benchmark shows how much of the delay that a scheduler *can* remove Headroom removes. | p99 lateness -37%, where the best possible is -44%: Headroom removes 85% of the removable delay. |
+| **It never leaves the system changed** | It saves the nice value, policy, CPUs and cgroup of each thread before its first change, and gives them back on exit, on a signal, when switched off, and after `kill -9` (`--restore`). It never touches PID 1 or kernel threads and never uses a real-time policy. | `scripts/verify_restore.sh`: all 435 threads of the machine had their original settings again, after SIGTERM and after SIGKILL. |
+| **It is light** | The sampler sleeps to absolute deadlines and reads the files of a process only if it ran. | 0.57% of one CPU under full load, while the background work loses only 1.1%. |
+| **It is honest** | Metrics fixed before the optimizer existed, 285 alternating runs, every raw frame in this repository, and the one missed target reported as missed. | [bench/results/final](bench/results/final/) and its [tables.md](bench/results/final/tables.md). |
+| **You can watch it work** | A desktop app and a web page show every process and its class live, and run a one-click A/B demo that saves its own CSV file. | The web page below; `bench/results/live-*`. |
 
 | Skill | Where it shows |
 |---|---|
@@ -193,4 +195,4 @@ machine it changes nothing:
 
 ## Authors
 
-CSE323 Operating Systems project. Names: *(to be filled in by the team)*.
+**Mohammad Nabil Ferdous**: CSE323 Operating Systems, solo project.
