@@ -160,3 +160,17 @@ gap explained in PROGRESS.md. **Done** (p99 target missed, explained in PROGRESS
       scheduler; document this safety property.
 - [ ] Third benchmark mode `scx`; add to plots and README.
 **Accept:** loads, survives 10 minutes of load, benchmarked against both other modes.
+
+## Phase 10: Web page (added 2026-12-19 at the team's request)
+- [x] Web bridge `gui/headroom_web`: the GUI's daemon client, foreground, probe, load and demo without a
+      window; page, Server-Sent Events, JSON requests and results over HTTP on 127.0.0.1 only.
+- [x] `docs/WEB_API.md`; `gui/web/basic.html`, a plain page that uses every part of it.
+- [x] Tests (`tests/test_web.py`): requests, events, the demo, other sites refused, nothing stays when
+      the bridge ends (also after SIGKILL: stressgen now ends with its parent).
+- [x] `scripts/web_gui.sh`: the page in the Mac's browser, the bridge in the VM over SSH.
+- [x] Preview data for designing the page without the VM: a real recording made through the bridge
+      (`scripts/record_web_session.py`, `bench/results/web-session-*`), shortened by
+      `scripts/make_web_preview.py` without changing a value.
+- [x] The presentation page `gui/web/index.html`, designed by the team (claude.ai), checked against the
+      real bridge.
+**Accept:** every control of the window works from the page; the live demo shows the drop.

@@ -166,6 +166,10 @@ If a target is missed, report the real number and explain why in the report.
     probe writes its CSV to `bench/results/live-<timestamp>/`, so live numbers also come from a CSV;
   - "Benchmark" tab that loads a results folder and shows the before/after bar charts;
   - system panel: per-CPU load, PSI cpu `some avg10`, daemon mode (user/full), overhead.
+  - Added on 2026-12-19 at the team's request: the same as a **web page**, for the presentation.
+    A bridge (`gui/headroom_web`, Python standard library plus QtCore) runs the GUI's classes without a
+    window and serves the page, Server-Sent Events and JSON requests on 127.0.0.1 only
+    (docs/WEB_API.md). The page itself is one HTML file without external resources.
 
 ### Out of scope
 Kernel patches (except the sched_ext stretch), machine learning, GPU scheduling, power management,

@@ -472,3 +472,64 @@ These "Problems and fixes" notes become the "Challenges and solutions" part of t
 - Final state: `make test` 12 programs pass; `HR_ROOT_TESTS=1 pytest tests`: 55 passed.
 - Not done: Phase 9 (sched_ext) is skipped because of the deadline. The names of the authors in README.md,
   the report and the demo video are for the team.
+
+### 2026-12-19: Phase 10, web page (added at the team's request)
+- Why: the team wants a web page for the presentation, designed on claude.ai. A page there cannot talk
+  to the daemon's pipes, so the project now has a small web bridge that runs next to the daemon.
+- Done:
+  - `gui/headroom_web/`: the bridge. A Qt program without a window that reuses the GUI's daemon client,
+    foreground detection, load, probe and demo, so the page behaves like the window. On 127.0.0.1 only,
+    it serves the page, `GET /api/state`, Server-Sent Events (`/api/events`), `POST /api/<request>` and
+    the benchmark results. It checks Host and Origin, takes only JSON of at most 1 KiB, and serves result
+    files from a fixed list.
+  - Ch6 once more: the hub keeps the newest state and gives every page a bounded queue (producer and
+    consumers, one mutex). A page that does not keep up is dropped, so the Qt thread never waits for a
+    browser. Requests reach the Qt thread through a queued signal and come back through a future.
+  - `gui/web/basic.html`: a plain page that uses the whole interface; `docs/WEB_API.md`: the interface;
+    `scripts/web_gui.sh`: the page in the Mac's browser, through an SSH tunnel to the bridge in the VM.
+  - `scripts/record_web_session.py` and `scripts/make_web_preview.py`: a real recording made through the
+    bridge (`bench/results/web-session-20261219-013934/`, with the demo's frames) and the preview data
+    made from it, so the page can be designed without the VM.
+  - `Foreground` moved to `gui/headroom_gui/foreground.py` (it needs no widgets). The demo reports its
+    phases and its numbers (`live.numbers`), which the window and the bridge share.
+  - In the VM: a menu entry and a desktop icon start the window.
+- Problems and fixes:
+  1. Killing the bridge with SIGKILL left `stressgen` running: its workers ended with their parent, but
+     its own main process did not. The same gap existed when the window was killed. `stressgen` now asks
+     for SIGTERM when its parent dies (`prctl(PR_SET_PDEATHSIG)`) and checks that the parent did not die
+     just before. Test: `test_stressgen_never_outlives_its_own_parent`.
+  2. Full test runs while the Mac was overloaded (load average 23 to 33) failed one or two timing tests,
+     a different one each time (classes under load, the probe's live frames, the warm-up time). The
+     three tests, run in turn on the last commit and on the new code (3 rounds), passed on both: it was
+     the host, not the change.
+  3. The first recording held only the requests: the script did not keep the HTTP response, and when
+     Python collected it, it closed the event stream. Fixed, and the recording made again.
+  4. The preview could leave out the foreground app when ten processes were busier. Fixed, with a test.
+  5. Headless Chrome never finished a screenshot of the page with `--virtual-time-budget`: the event
+     stream keeps the network busy. A wrapper page that loads a slow image gives the page time instead.
+  6. A race in `stressgen`: a SIGTERM that arrived between `fork()` and `execve()` ran the parent's
+     handler in the child, `execve()` forgot it, and that worker never stopped. Now SIGINT and SIGTERM
+     stay blocked from the first `fork()` until the new program has its handler, and the parent waits
+     for them without missing one. Test: `test_stressgen_stops_also_while_it_starts_its_workers`.
+  7. One GUI test crashed twice in about 17 runs on 19 Dec, inside pyqtgraph while the window built its
+     graphs (Qt's offscreen platform). Not seen in the runs of 20 Dec; not fixed.
+
+### 2026-12-20: Phase 10 complete, the designed page checked against the real bridge
+- Done:
+  - `gui/web/index.html`: the page designed on claude.ai. Its recording for the preview is the one that
+    `make_web_preview.py` makes from `bench/results/web-session-20261219-013934` (claude.ai's copy was
+    identical). Checked by hand: no outside addresses, no `Math.random`, and only the requests of
+    `docs/WEB_API.md`.
+  - Checked against the real bridge in the VM (full mode), with a copy of the page that clicks
+    "Run live demo" itself: the three phases, the live graphs with the shaded Headroom period, the
+    result panel and its CSV (`bench/results/live-20261220-115639/` in the VM; the Mac was overloaded,
+    load average 38, so the lateness was very high), the Results view with the official numbers, the
+    process table and the System panel. When the bridge ended, nothing kept running and no state file
+    was left.
+- Tests (VM, 20 Dec): `make test` 12 programs pass; `HR_ROOT_TESTS=1 pytest tests`: 66 passed, 1 failed
+  (`test_load_is_batch_and_probe_is_interactive`; the Mac's load average was 38, its swap 7 GB full).
+  Its file, run 3 times in turn on the last commit and on the new code: the last commit failed once,
+  the new code never. The same host problem as point 2 above.
+- Problem and fix: a probe that falls behind (the host stops the VM) computes its missed frames without
+  a pause and looks like a batch job for a moment. The test expects one label within 2 s, so it fails
+  when the host is overloaded. Not changed: the benchmark runs with a quiet host.

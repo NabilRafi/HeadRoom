@@ -58,6 +58,9 @@ headroom/
   scripts/
     check_env.sh  install_deps.sh  verify_restore.sh
     vm.sh                         # dev helper: edit on a host, build and test in a Linux VM over SSH
+    web_gui.sh                    # the web page in the host's browser: the bridge in the VM, over SSH
+    record_web_session.py         # records what the bridge sends during a real session (in the VM)
+    make_web_preview.py           # the web page's preview data, from such a recording
     host_log.py                   # runs on a Mac host: what else does it do during a benchmark?
   tests/
     fixtures/proc/...             # captured /proc files for parser tests
@@ -70,22 +73,31 @@ headroom/
     test_classify.py              # pytest: headroomd --dry-run with real processes
     test_daemon.py                # pytest: headroomd --json as the GUI uses it, and how that can fail
     test_gui.py                   # pytest: the GUI without a screen (Qt offscreen), with the real daemon
+    test_web.py                   # pytest: the web bridge with the real daemon, its security, its demo
     perf_sampler.c                # measures the cost of sampling (not part of make test)
   bench/
     run_bench.py  plot.py  scenarios.yaml  nice-only.conf
     results/<run id>/...          # raw CSV, env.json, summary.json, tables.md, figures/
   gui/headroom_gui/
     __main__.py                   # options, starts the window
-    app.py                        # main window; Foreground: the active window or a marked app
+    app.py                        # main window
+    foreground.py                 # Foreground: the active window or a marked app (QtCore only)
     daemon_client.py              # starts headroomd --json --disabled, reads its lines, sends commands
     live.py                       # latprobe --live, stressgen, and the live demo (20 s off, 20 s on)
     models.py                     # the process table as a Qt model, with sorting and filter
     style.py                      # colours (the same as in bench/plot.py) and style sheet
     views/process_table.py  views/latency_plot.py  views/bench_view.py  views/system_panel.py
     fg_detect.py                  # X11 active window -> pid
+  gui/headroom_web/               # web bridge: the classes above without a window, over HTTP
+    __main__.py                   # options, signals; serves on 127.0.0.1:8323
+    controller.py                 # Qt thread: daemon client, probe, load, demo -> events; requests -> commands
+    hub.py                        # newest state + one bounded event queue per page (producer-consumer)
+    server.py                     # HTTP threads: page, Server-Sent Events, requests, results; Host/Origin checks
+  gui/web/
+    basic.html                    # plain page that uses the whole API; index.html: the presentation page
   scx/                            # stretch: sched_ext BPF scheduler
   docs/  (SPEC, ARCHITECTURE, PLAN, BENCHMARKING, PROGRESS, REPORT_OUTLINE, REPORT_DATA, OS_CONCEPTS,
-         DEMO_SCRIPT, img/)
+         DEMO_SCRIPT, WEB_API, img/)
 ```
 
 ## 3. Core data structures
@@ -307,6 +319,17 @@ stopped by the kernel, and `/dev/null` would end the daemon at once.
 
 Errors go to stderr as `{"error":"...","errno":3,"pid":123}`, so stdout stays parseable. Other messages
 on stderr are plain text.
+
+**The web page** (added on 2026-12-19, docs/WEB_API.md) is a second front end for the same pipes. The web
+bridge `gui/headroom_web` runs the GUI's classes without a window (QtCore only): the daemon client, the
+foreground app, the probe, the load and the demo. Its Qt thread is the only producer of events. A hub
+keeps the newest state and gives every page that listens a bounded queue of its own (producer-consumer,
+one mutex); each page's HTTP thread is a consumer that sends Server-Sent Events, and a page that stops
+reading is dropped, so it never holds up the producer. Requests from the HTTP threads reach the Qt thread
+through a queued signal and wait for its answer. The bridge listens on 127.0.0.1 only, checks Host and
+Origin and takes only JSON, so other web sites in the same browser cannot use it. Like the window, it
+never changes a priority itself; when it ends (Ctrl+C, SIGTERM, the end of its SSH session), it stops the
+probe, the load and the daemon, and the daemon restores every process.
 
 ## 7. Privileges
 - **Full mode** (root, or CAP_SYS_NICE, which `capget` tells): everything. Only root uses a cgroup.

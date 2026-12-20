@@ -103,10 +103,15 @@ make && make test
 sudo ./build/headroomd --dry-run --verbose      # what it would do, without changing anything
 sudo ./build/headroomd                          # the real thing, until Ctrl+C
 cd gui && ../.venv/bin/python -m headroom_gui   # the GUI; press "Run live demo"
+cd gui && ../.venv/bin/python -m headroom_web   # or the web page: open http://localhost:8323
 ```
 
 The GUI starts the daemon itself, with `sudo -n` or `pkexec` (full mode). Without root the daemon runs in
 user mode: it can only lower the priority of your own processes.
+
+The web page does the same as the window, through a small bridge with the same Python classes
+(`gui/headroom_web/`, [WEB_API](docs/WEB_API.md)). With the VM on a Mac, `scripts/web_gui.sh` shows it in
+the Mac's browser: it starts the bridge in the VM over SSH and forwards its port.
 
 ## Reproduce the benchmark
 
@@ -154,7 +159,8 @@ machine it changes nothing:
 
 [SPEC](docs/SPEC.md) (requirements) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [PLAN](docs/PLAN.md) ·
 [BENCHMARKING](docs/BENCHMARKING.md) · [PROGRESS](docs/PROGRESS.md) (log, problems and solutions) ·
-[REPORT_DATA](docs/REPORT_DATA.md) · [OS_CONCEPTS](docs/OS_CONCEPTS.md) · [DEMO_SCRIPT](docs/DEMO_SCRIPT.md)
+[REPORT_DATA](docs/REPORT_DATA.md) · [OS_CONCEPTS](docs/OS_CONCEPTS.md) · [DEMO_SCRIPT](docs/DEMO_SCRIPT.md) ·
+[WEB_API](docs/WEB_API.md) (the web page and its bridge)
 
 ## Authors
 
